@@ -4169,25 +4169,6 @@ textarea:focus {
   color: #74c545;
 }
 
-.review-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 560px) minmax(0, 360px);
-  justify-content: center;
-  align-items: start;
-  gap: 24px;
-}
-
-.review-layout.wide {
-  grid-template-columns: minmax(0, 980px);
-}
-
-.review-main {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-
 .review-tag {
   padding: 2px;
 }
@@ -4229,11 +4210,6 @@ textarea:focus {
   background: rgba(14, 18, 24, 0.94);
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
   color: #f1f3f5;
-}
-
-.review-layout.wide .review-summary {
-  max-width: 420px;
-  margin: 0 auto;
 }
 
 .rs-accuracy {
@@ -4440,13 +4416,12 @@ textarea:focus {
 /* Navigation: small square buttons, then one big orange button. */
 .review-nav {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
 }
 
 .review-icon-btn {
-  flex: 1 1 0;
-  min-width: 40px;
+  flex: 0 0 44px;
+  min-width: 0;
   height: 44px;
   border: 0;
   border-radius: 10px;
@@ -4468,28 +4443,26 @@ textarea:focus {
 }
 
 .review-main-btn {
-  flex: 1 1 100%;
-  height: 48px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  padding: 0 8px;
   border: 0;
   border-radius: 12px;
   background: linear-gradient(180deg, #ff8b2c, #ff5f00);
   color: #fff;
   font: inherit;
-  font-size: 1.02rem;
+  font-size: 0.95rem;
   font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 
 .review-main-btn:disabled {
   opacity: 0.45;
   cursor: default;
-}
-
-.review-side {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
 }
 
 .review-details {
@@ -4508,12 +4481,6 @@ textarea:focus {
   margin: 6px 0;
 }
 
-@media (max-width: 960px) {
-  .review-layout {
-    grid-template-columns: minmax(0, 560px);
-  }
-}
-
 /* Two-character marks (!!, ??) need a smaller size to stay readable inside the circle. */
 .class-icon.ci-brilliant,
 .class-icon.ci-blunder {
@@ -4526,12 +4493,6 @@ textarea:focus {
 .move .badge.class-icon.ci-brilliant,
 .move .badge.class-icon.ci-blunder {
   font-size: 7.5px;
-}
-
-.review-icon-btn.summary-toggle {
-  flex-grow: 1.4;
-  font-size: 0.92rem;
-  font-weight: 800;
 }
 
 /* Trying moves on the analysis board. */
@@ -4688,4 +4649,222 @@ textarea:focus {
 
 .ep-turn.mine {
   color: #74c545;
+}
+
+/*
+ * The analysis fits one screen: the page is exactly as tall as the window, the board takes the
+ * height that is left, and only the lists inside the panel scroll.
+ */
+.review-page {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  overflow: hidden;
+}
+
+.review-page > .top-bar {
+  flex: none;
+  min-height: 40px;
+  margin-bottom: 4px;
+}
+
+.review-page > .review-status {
+  flex: none;
+  margin: 0 0 4px;
+}
+
+.review-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  gap: 18px;
+}
+
+.wide-layout .review-body {
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+}
+
+.narrow-layout .review-body {
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 6px;
+}
+
+.review-board-col {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* As wide as the space allows and as tall as the window leaves room for. */
+  --board-size: min(100%, calc(100dvh - 150px));
+}
+
+.narrow-layout .review-board-col {
+  --board-size: max(220px, min(100%, calc(100dvh - 380px)));
+}
+
+.review-page.wideboard .review-board-col {
+  --board-size: 100%;
+}
+
+.review-board-col > * {
+  width: var(--board-size);
+  max-width: 100%;
+}
+
+.review-tag {
+  padding: 2px;
+  font-size: 0.92rem;
+}
+
+.review-panel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.review-panel > * {
+  flex: none;
+}
+
+/* The explanation and the engine give way first when the window is short (they scroll inside). */
+.review-panel > .review-bar,
+.review-panel > .engine-panel,
+.review-panel > .review-summary {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.review-panel > .review-summary {
+  max-width: none;
+}
+
+.review-panel .eval-graph {
+  height: 72px;
+}
+
+.review-tabs {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--review-panel);
+}
+
+.review-tabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 7px 2px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--review-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.review-tabs button.on {
+  background: var(--review-bar);
+  color: #fff;
+}
+
+.review-tab-body {
+  flex: 1 1 0;
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+.review-tab-body > .move-list {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+}
+
+.review-tab-body > .review-summary {
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+}
+
+.review-tab-body .eval-graph {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 110px;
+}
+
+.review-panel .review-bar {
+  padding: 8px 12px;
+  gap: 3px;
+}
+
+.review-panel .engine-panel {
+  padding: 8px 10px;
+  gap: 5px;
+}
+
+.review-panel .ep-line {
+  padding: 4px 8px;
+}
+
+@media (max-width: 899px) {
+  .review-page > .top-bar h1 {
+    font-size: 1.1rem;
+  }
+
+  .review-icon-btn {
+    flex-basis: 40px;
+    height: 42px;
+  }
+
+  .review-main-btn {
+    height: 42px;
+  }
+}
+
+/* Too short for one screen (a phone turned sideways): the page scrolls as usual. */
+@media (max-height: 520px) {
+  .review-page {
+    height: auto;
+    overflow: visible;
+  }
+
+  .review-tab-body {
+    flex: none;
+    max-height: 320px;
+  }
+}
+
+.rb-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.rb-actions .arrow-legend {
+  margin: 0;
+}
+
+.rb-actions .rb-toggle {
+  margin-top: 0;
+}
+
+/* Beside the board the hint stays on one line (the whole text shows on hover). */
+.wide-layout .ep-note {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

@@ -60,6 +60,31 @@ interface Variation {
   at: number
 }
 
+type ReviewTab = 'move' | 'engine' | 'graph' | 'list' | 'summary'
+
+const TAB_LABELS: Record<ReviewTab, string> = {
+  move: 'Hamle',
+  engine: 'Motor',
+  graph: 'Grafik',
+  list: 'Liste',
+  summary: 'Özet',
+}
+
+/** Wide screens show the board and a panel side by side; narrower ones the panel under the board, in tabs. */
+const WIDE_QUERY = '(min-width: 900px)'
+
+function useWideLayout(): boolean {
+  const [wide, setWide] = useState(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.(WIDE_QUERY).matches))
+  useEffect(() => {
+    const query = window.matchMedia?.(WIDE_QUERY)
+    if (!query) return
+    const update = () => setWide(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  return wide
+}
+
 const ENGINE_KEY = 'akil-oyunlari-motor'
 
 /** Whether the engine's lines are shown (remembered; on unless switched off). */
@@ -91,7 +116,12 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
   const [quickProgress, setQuickProgress] = useState<{ done: number; total: number } | null>(null)
   const [ply, setPly] = useState(initialPly ?? -1)
   const [showAfter, setShowAfter] = useState(false)
-  const [summaryOpen, setSummaryOpen] = useState(initialPly === undefined)
+  /** The part shown in the panel; 'summary' also lays the accuracy summary over the board. */
+  const [tab, setTab] = useState<ReviewTab>(initialPly === undefined ? 'summary' : 'move')
+  const summaryOpen = tab === 'summary'
+  /** Moving on (to a move, or on the board) closes the summary. */
+  const leaveSummary = () => setTab((shown) => (shown === 'summary' ? 'move' : shown))
+  const wide = useWideLayout()
   /** The full analysis replaced the quick one while the user was looking. */
   const [upgraded, setUpgraded] = useState(false)
   /** Moves the user tries on the board, away from the game. */
@@ -245,7 +275,7 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
   function go(target: number) {
     setPly(Math.max(-1, Math.min(moveCount - 1, target)))
     setShowAfter(false)
-    setSummaryOpen(false)
+    leaveSummary()
     setVariation(null)
   }
 
@@ -257,7 +287,7 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
     if (!variation && moves[index]?.code === code) {
       setPly(index)
       setShowAfter(true)
-      setSummaryOpen(false)
+      leaveSummary()
       return true
     }
     const step: TriedMove = { code, label: result.label, side: boardTurn, before: boardPosition, after: result.position, turn: result.turn, ended: result.ended }
@@ -266,7 +296,7 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
       const kept = previous ? previous.moves.slice(0, previous.at) : []
       return { base, moves: [...kept, step], at: kept.length + 1 }
     })
-    setSummaryOpen(false)
+    leaveSummary()
     return true
   }
 
@@ -397,12 +427,86 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
     />
   )
 
+  const barArea =
+    analysis && !summaryOpen ? (
+      variation ? (
+        <TryBar variation={variation} onPick={(at) => setVariation({ ...variation, at })} onLeave={() => setVariation(null)} />
+      ) : (
+        <MoveBar module={module} move={current} showBefore={showBefore} onToggle={() => setShowAfter((value) => !value)} />
+      )
+    ) : null
+  const engineArea =
+    analysis && !summaryOpen ? (
+      <EngineLines
+        module={module}
+        view={engine}
+        on={engineOn}
+        waiting={quickProgress !== null}
+        ended={boardEnded}
+        position={boardPosition}
+        turn={boardTurn}
+        userSide={record.userSide}
+        canPass={canPlay && Boolean(module.pass)}
+        onToggle={toggleEngine}
+        onPlay={playOnBoard}
+      />
+    ) : null
+  const graphArea = graph ? (
+    <EvalGraph values={graph.values} current={index} marks={graph.marks} phases={graph.phases} onSelect={(i) => go(i - 1)} />
+  ) : null
+  const listArea = analysis ? <MoveList layout={module.moveListLayout} moves={items} current={variation ? -1 : ply} onSelect={go} /> : null
+  const detailsArea = analysis ? <Details module={module} analysis={analysis} record={record} modeLine={modeSummary(record)} /> : null
+  const tabs = (list: ReviewTab[], shown: ReviewTab) => (
+    <div className="review-tabs" role="tablist" aria-label="Analiz bölümleri">
+      {list.map((id) => (
+        <button key={id} type="button" role="tab" aria-selected={shown === id} className={shown === id ? 'on' : ''} onClick={() => setTab(id)}>
+          {wide && id === 'list' ? 'Hamleler' : TAB_LABELS[id]}
+        </button>
+      ))}
+    </div>
+  )
+  const nav = analysis ? (
+    <nav className="review-nav" aria-label="Hamleler arasında gezin">
+      <button type="button" className="review-icon-btn" onClick={() => go(-1)} disabled={ply < 0 && !summaryOpen && !variation} aria-label="Başa dön">
+        ⏮
+      </button>
+      <button type="button" className="review-icon-btn" onClick={back} disabled={ply < 0 && !variation} aria-label="Önceki hamle">
+        ◀
+      </button>
+      <button
+        type="button"
+        className="review-icon-btn"
+        onClick={forward}
+        disabled={variation ? variation.at >= variation.moves.length : ply >= moveCount - 1}
+        aria-label="Sonraki hamle"
+      >
+        ▶
+      </button>
+      <button type="button" className="review-icon-btn" onClick={() => go(moveCount - 1)} disabled={ply >= moveCount - 1 && !variation} aria-label="Sona git">
+        ⏭
+      </button>
+      {summaryOpen ? (
+        <button type="button" className="review-main-btn" onClick={() => go(ply < 0 ? 0 : ply)}>
+          Hamle hamle incele
+        </button>
+      ) : variation ? (
+        <button type="button" className="review-main-btn" onClick={() => setVariation(null)}>
+          Oyuna dön
+        </button>
+      ) : (
+        <button type="button" className="review-main-btn" onClick={nextError} disabled={!hasErrors}>
+          Sonraki hata
+        </button>
+      )}
+    </nav>
+  ) : null
+
   return (
-    <div className="page review-page">
+    <div className={`page review-page ${wide ? 'wide-layout' : 'narrow-layout'}${module.wideBoard ? ' wideboard' : ''}`}>
       {topBar(`vs. ${opponentName(record)}`, <span className={`result-chip ${outcome}`}>{OUTCOME_LABELS[outcome]}</span>)}
       <AnalysisStatus analysis={analysis} job={job} upgraded={upgraded} />
-      <div className={`review-layout${module.wideBoard ? ' wide' : ''}`}>
-        <div className="review-main">
+      <div className="review-body">
+        <div className="review-board-col">
           <div className="player-tag review-tag">
             <span className="player-dot" data-color={dotColor(module, opponentSide)} />
             {record.names[opponentSide]}
@@ -426,80 +530,42 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
             {record.names[record.userSide] === 'Sen' ? 'Sen' : `${record.names[record.userSide]} (sen)`}
             <Captures info={captures?.[record.userSide]} you />
           </div>
-          {!overBoard && (summaryOpen || !analysis) && summary}
-          {analysis &&
-            !summaryOpen &&
-            (variation ? (
-              <TryBar variation={variation} onPick={(at) => setVariation({ ...variation, at })} onLeave={() => setVariation(null)} />
-            ) : (
-              <MoveBar module={module} move={current} showBefore={showBefore} onToggle={() => setShowAfter((value) => !value)} />
-            ))}
-          {analysis && !summaryOpen && (
-            <EngineLines
-              module={module}
-              view={engine}
-              on={engineOn}
-              waiting={quickProgress !== null}
-              ended={boardEnded}
-              position={boardPosition}
-              turn={boardTurn}
-              userSide={record.userSide}
-              canPass={canPlay && Boolean(module.pass)}
-              onToggle={toggleEngine}
-              onPlay={playOnBoard}
-            />
-          )}
-          {graph && <EvalGraph values={graph.values} current={index} marks={graph.marks} phases={graph.phases} onSelect={(i) => go(i - 1)} />}
-          {analysis && (
-            <nav className="review-nav" aria-label="Hamleler arasında gezin">
-              <button type="button" className="review-icon-btn" onClick={() => go(-1)} disabled={ply < 0 && !summaryOpen && !variation} aria-label="Başa dön">
-                ⏮
-              </button>
-              <button type="button" className="review-icon-btn" onClick={back} disabled={ply < 0 && !variation} aria-label="Önceki hamle">
-                ◀
-              </button>
-              <button
-                type="button"
-                className="review-icon-btn"
-                onClick={forward}
-                disabled={variation ? variation.at >= variation.moves.length : ply >= moveCount - 1}
-                aria-label="Sonraki hamle"
-              >
-                ▶
-              </button>
-              <button type="button" className="review-icon-btn" onClick={() => go(moveCount - 1)} disabled={ply >= moveCount - 1 && !variation} aria-label="Sona git">
-                ⏭
-              </button>
-              <button
-                type="button"
-                className={`review-icon-btn summary-toggle${summaryOpen ? ' on' : ''}`}
-                onClick={() => setSummaryOpen((open) => !open)}
-                aria-pressed={summaryOpen}
-              >
-                Özet
-              </button>
-              {summaryOpen ? (
-                <button type="button" className="review-main-btn" onClick={() => go(ply < 0 ? 0 : ply)}>
-                  Hamle hamle incele
-                </button>
-              ) : variation ? (
-                <button type="button" className="review-main-btn" onClick={() => setVariation(null)}>
-                  Oyuna dön
-                </button>
-              ) : (
-                <button type="button" className="review-main-btn" onClick={nextError} disabled={!hasErrors}>
-                  Sonraki hata
-                </button>
-              )}
-            </nav>
-          )}
         </div>
 
-        {analysis && (
-          <aside className="review-side">
-            <MoveList layout={module.moveListLayout} moves={items} current={variation ? -1 : ply} onSelect={go} />
-            <Details module={module} analysis={analysis} record={record} modeLine={modeSummary(record)} />
-          </aside>
+        {wide ? (
+          // Computer: everything at once on the right, the moves and the details in two tabs below.
+          <div className="review-panel">
+            {!overBoard && (summaryOpen || !analysis) ? summary : barArea}
+            {engineArea}
+            {graphArea}
+            {nav}
+            {analysis && tabs(['list', 'summary'], summaryOpen ? 'summary' : 'list')}
+            {analysis && <div className="review-tab-body">{summaryOpen ? detailsArea : listArea}</div>}
+          </div>
+        ) : (
+          // Phone: one part at a time under the board, the buttons always at the bottom.
+          <div className="review-panel">
+            {analysis ? (
+              <>
+                {tabs(['move', 'engine', 'graph', 'list', 'summary'], tab)}
+                <div className="review-tab-body">
+                  {tab === 'move' && barArea}
+                  {tab === 'engine' && engineArea}
+                  {tab === 'graph' && graphArea}
+                  {tab === 'list' && listArea}
+                  {tab === 'summary' && (
+                    <>
+                      {!overBoard && summary}
+                      {detailsArea}
+                    </>
+                  )}
+                </div>
+                {nav}
+              </>
+            ) : (
+              !overBoard && summary
+            )}
+          </div>
         )}
       </div>
     </div>
@@ -598,9 +664,8 @@ function EngineLines({
           Pas geç
         </button>
       )}
-      <p className="ep-note">
-        Tahtada istediğin hamleyi yapabilirsin; motor yeni pozisyonu inceler. Satırlar, sırası gelen taraf için en iyiden başlar. Yüzde,
-        o yoldan gidilirse senin kazanma şansın. Bir satıra dokununca ilk hamlesi oynanır.
+      <p className="ep-note" title="Yüzde: o yoldan gidilirse senin kazanma şansın. Satıra dokununca ilk hamlesi tahtada oynanır.">
+        Yüzde: o yoldan senin kazanma şansın · satıra dokun: ilk hamlesi oynanır
       </p>
     </section>
   )
@@ -736,7 +801,7 @@ function MoveBar({
   if (!move) {
     return (
       <section className="review-bar start">
-        <p className="rb-text">Oyunun başı. ▶ ile hamle hamle ilerle ya da grafikte bir yere dokun.</p>
+        <p className="rb-text">Oyunun başı. ▶ ile hamle hamle ilerle ya da tahtada kendi hamleni dene: motor o pozisyonu inceler.</p>
       </section>
     )
   }
@@ -777,15 +842,17 @@ function MoveBar({
           percent(move.winAfter)
         )}
       </p>
-      {userError && showBefore && (
-        <p className="arrow-legend small">
-          <span className="legend-dot played" /> senin hamlen <span className="legend-dot best" /> daha iyisi: {move.bestLabel}
-        </p>
-      )}
       {userError && (
-        <button type="button" className="rb-toggle" onClick={onToggle}>
-          {showBefore ? 'Hamlenden sonraki pozisyonu göster' : 'Hamlenden önceki pozisyonu göster'}
-        </button>
+        <div className="rb-actions">
+          {showBefore && (
+            <span className="arrow-legend small">
+              <span className="legend-dot played" /> senin hamlen <span className="legend-dot best" /> daha iyisi: {move.bestLabel}
+            </span>
+          )}
+          <button type="button" className="rb-toggle" onClick={onToggle}>
+            {showBefore ? 'Hamlenden sonrasını göster' : 'Hamlenden öncesini göster'}
+          </button>
+        </div>
       )}
       {error && !move.isUserMove && move.replyMove && (
         <p className="arrow-legend small">

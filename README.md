@@ -297,16 +297,20 @@ Tek başına oynanır; bilgisayar rakibi, analizi ve bulmacası yoktur.
 
 **Hızlı analiz, sonra ayrıntılı analiz.** Bir oyunu açınca birkaç saniye içinde **hızlı analiz** gelir: daha kısa bir arama, ve cihazın birden fazla işlemci çekirdeği varsa üç motor aynı anda çalışır. Bilgisayarda 45 hamlelik bir satranç oyunu yaklaşık 1 saniyede çıkıyor; ayrıntılı analiz yaklaşık 20 saniye sürüyor. **Ayrıntılı analiz** arka planda sürer. Açtığın oyun sıranın başına geçer, sayfadan çıksan da analiz devam edip kaydedilir. Bitince ekran kendiliğinden güncellenir ("✓ Ayrıntılı analiz bitti"). Hızlı analiz yalnızca bakmak içindir: bulmacalar, puanlar ve oyuncu özeti ayrıntılı analizden gelir.
 
-Ekran, sade ve koyu renkli bir oyun incelemesi düzenindedir:
+Ekran, sade ve koyu renkli bir oyun incelemesi düzenindedir ve **tek ekrana sığar** (sayfa kaymaz, yalnızca listeler kendi içinde kayar):
+
+- **Bilgisayarda** solda tahta (pencere yüksekliğine göre boyutlanır), sağda tek bir panel: hamlenin açıklaması, motor, grafik, düğmeler ve altta **Hamleler / Özet** sekmeleri.
+- **Telefonda** tahtanın altında sekmeler: **Hamle** (açıklama ya da kendi denemen), **Motor**, **Grafik**, **Liste**, **Özet**; düğmeler hep en altta. Tahta, sekmelere yer kalacak kadar küçülür.
+- **Özet** sekmesi doğruluk kartını tahtanın üstüne koyar ve oyunun puanını, hata türlerini gösterir.
 
 - **Üstte** rakibin adı ("vs. Bilgisayar · Kolay+") ve sonuç (yeşil **Kazandın**, kırmızı **Kaybettin**).
 - **Tahtanın üstünde özet kartı:** büyük harflerle **doğruluğun** (ör. %82,7; yanında rakibinki) ve her türden kaç hamle yaptığın; her türün renkli yuvarlak bir simgesi var. Bir satıra dokununca o türdeki hamlene gider. Doğruluk, Lichess'in hesapladığı yolla bulunur: her hamle kaybettirdiği kazanma şansına göre 0-100 arası puan alır.
 - **Tahtanın altında açıklama şeridi:** tahtadaki hamle, türü ve ne yaptığı; senin hatalarında kazanma şansının ne kadar düştüğü ve daha iyisi.
 - **Oyun grafiği:** oyun boyunca kazanma şansın. Orta çizginin üstü senin üstün olduğun anlar. Oyun başı, oyun ortası ve oyun sonu ince çizgilerle ayrılır, senin hataların renkli noktalarla gösterilir. Grafikte bir yere dokunup parmağını kaydırarak o ana gidersin.
-- **Düğmeler:** ⏮ ◀ ▶ ⏭ ve **Özet**; altta büyük turuncu düğme önce **Hamle hamle incele**, sonra **Sonraki hata**.
+- **Düğmeler:** ⏮ ◀ ▶ ⏭ ve turuncu düğme: önce **Hamle hamle incele**, sonra **Sonraki hata** (kendi denemendeyken **Oyuna dön**).
 - **Tahtada hamle yap:** Analizde tahtada istediğin hamleyi yapabilirsin (iki taraf için de). Oyundaki hamleyi yaparsan oyunda bir hamle ilerlersin; başka bir hamle yaparsan **Kendi denemen** başlar: denediğin hamleler sırayla yazılır, birine dokununca tahta o ana döner, ◀ ▶ ile aralarında gezinirsin. Oyundaki hamleler değişmez; **Oyuna dön** ile oyuna geri dönersin.
 - **Motor:** Tahtadaki pozisyonu (oyunun bir anı ya da kendi denemen) inceler ve en iyi üç yolu gösterir: o yoldan gidilirse senin kazanma şansın ve ilk hamleleri. Önce hızlıca, sonra daha derine bakar. Sıranın kimde olduğu yazar; satırlar, sırası gelen taraf için en iyiden başlar. Bir satıra dokununca ilk hamlesi tahtada oynanır; en iyi hamle tahtada yeşil okla da gösterilir. **Açık/Kapalı** düğmesiyle kapatabilirsin; seçimin hatırlanır.
-- Bilgisayarda yanda, telefonda altta: hamle listesi (her hamlenin simgesiyle) ve oyun özeti (puan, hata türleri, bulmacalar).
+- Hamle listesi (her hamlenin simgesiyle) ve oyun özeti (puan, hata türleri, bulmacalar) sekmelerdedir.
 - Mangala gibi geniş tahtalarda özet kartı tahtanın üstüne değil altına gelir.
 - Oyun listesinde her analiz edilmiş oyunun doğruluğu da yazar.
 
