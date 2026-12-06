@@ -4,6 +4,7 @@ import { EngineCancelledError } from '../core/engine'
 import { checkAnswer, engineEvaluator } from '../core/puzzles/checkAnswer'
 import { explainSolution, winChangeText } from '../core/puzzles/explainSolution'
 import { moveSound, sounds } from '../core/sound'
+import { dayKey, mixedOrder, todaysPuzzles } from '../core/puzzles/daily'
 import { BOX_INTERVAL_DAYS, boxCounts, duePuzzles, nextDueAt, relativeDay, schedule } from '../core/puzzles/leitner'
 import { formatDate, opponentName } from '../core/records'
 import { PHASE_LABELS, type BoardMark, type GameModule, type GamePhase } from '../core/types'
@@ -42,10 +43,16 @@ export default function Puzzles({ game }: { game: GameModule }) {
   const phaseOf = (puzzle: PuzzleRecord): GamePhase => puzzle.phase ?? game.phaseOf?.(puzzle.position, puzzle.ply) ?? 'middlegame'
 
   function begin(which: Section) {
-    const pool = which === 'all' ? all : all.filter((p) => phaseOf(p) === which)
-    const due = duePuzzles(pool, Date.now())
-    // Nothing due today: practise the section anyway, the ones due soonest first.
-    const list = due.length > 0 ? due : [...pool].sort((a, b) => a.dueAt - b.dueAt)
+    const now = Date.now()
+    let list: PuzzleRecord[]
+    if (which === 'all') {
+      list = todaysPuzzles(all, now, game.id)
+    } else {
+      const pool = all.filter((p) => phaseOf(p) === which)
+      const due = duePuzzles(pool, now)
+      // Nothing due in this part: practise it anyway. Either way in today's mixed order.
+      list = mixedOrder(due.length > 0 ? due : pool, `${dayKey(now)}|${game.id}|${which}`)
+    }
     if (list.length === 0) return
     setSection(which)
     setQueue(list)
@@ -70,9 +77,9 @@ export default function Puzzles({ game }: { game: GameModule }) {
   } else if (phase === 'empty') {
     content = <EmptyBank game={game} />
   } else if (phase === 'menu') {
-    content = <SectionMenu puzzles={all} phaseOf={phaseOf} onStart={begin} />
+    content = <SectionMenu game={game} puzzles={all} phaseOf={phaseOf} onStart={begin} />
   } else if (phase === 'finished') {
-    content = <FinishedScreen game={game} puzzles={all} results={results} onBack={() => setPhase('menu')} />
+    content = <FinishedScreen game={game} section={section} puzzles={all} results={results} onBack={() => setPhase('menu')} />
   } else {
     const puzzle = queue[index]
     content = (
@@ -81,7 +88,7 @@ export default function Puzzles({ game }: { game: GameModule }) {
           <button type="button" className="btn subtle small-btn" onClick={() => setPhase('menu')}>
             ← Bölümler
           </button>
-          <span className="muted small">{section === 'all' ? 'Bugünkü tekrar' : PHASE_LABELS[section]}</span>
+          <span className="muted small">{section === 'all' ? 'Günün bulmacaları' : PHASE_LABELS[section]}</span>
         </div>
         <PuzzleSolver
           key={puzzle.id}
@@ -105,34 +112,48 @@ export default function Puzzles({ game }: { game: GameModule }) {
   )
 }
 
-/** The three sections (opening, middlegame, endgame) with how many puzzles each has and how many are due. */
+/**
+ * Today's puzzles (due ones, topped up with others picked for today, all mixed), then the three
+ * sections (opening, middlegame, endgame) with how many puzzles each has and how many are due.
+ */
 function SectionMenu({
+  game,
   puzzles,
   phaseOf,
   onStart,
 }: {
+  game: GameModule
   puzzles: PuzzleRecord[]
   phaseOf: (puzzle: PuzzleRecord) => GamePhase
   onStart: (section: Section) => void
 }) {
   const now = Date.now()
   const allDue = duePuzzles(puzzles, now).length
+  const today = todaysPuzzles(puzzles, now, game.id).length
   const next = nextDueAt(puzzles, now)
   return (
     <div className="puzzle-menu">
       <section className="card puzzle-today">
-        {allDue > 0 ? (
+        {today > 0 ? (
           <>
-            <h2>Bugün {allDue} bulmaca seni bekliyor</h2>
+            <h2>{allDue > 0 ? `Bugün ${today} bulmaca seni bekliyor` : 'Günün bulmacaları hazır'}</h2>
+            <p className="muted">
+              {allDue > 0
+                ? today > allDue
+                  ? `Tekrar zamanı gelen ${allDue} bulmacaya, bugün için seçilen ${today - allDue} bulmaca eklendi. `
+                  : ''
+                : `Bugün tekrar zamanı gelen bulmaca yok; bankandan senin için ${today} bulmaca seçildi. `}
+              Bulmacalar karışık sırayla gelir; seçim ve sıra her gün değişir.
+            </p>
             <button type="button" className="btn primary big" onClick={() => onStart('all')}>
-              Bugünkü tekrara başla
+              {allDue > 0 ? 'Bugünün bulmacalarına başla' : 'Günün bulmacalarını çöz'}
             </button>
           </>
         ) : (
           <>
-            <h2>Bugünlük tekrarın bitti</h2>
+            <h2>Bugünlük bulmacaların bitti</h2>
             <p className="muted">
-              {next !== null ? <>Sıradaki bulmaca {relativeDay(next, now)} hazır olacak. </> : null}
+              {next !== null ? <>Sıradaki bulmaca {relativeDay(next, now)} hazır olacak; yarın yeni bir seçim gelir. </> : null}
               İstersen aşağıdan bir bölüm seçip yine de çözebilirsin.
             </p>
           </>
@@ -450,11 +471,13 @@ function EmptyBank({ game }: { game: GameModule }) {
 
 function FinishedScreen({
   game,
+  section,
   puzzles,
   results,
   onBack,
 }: {
   game: GameModule
+  section: Section
   puzzles: PuzzleRecord[]
   results: AttemptResult[]
   onBack: () => void
@@ -467,7 +490,7 @@ function FinishedScreen({
       <div className="big-icon" aria-hidden="true">
         🎉
       </div>
-      <h2>Bugünkü tekrar bitti!</h2>
+      <h2>{section === 'all' ? 'Günün bulmacaları bitti!' : `${PHASE_LABELS[section]} bulmacaları bitti!`}</h2>
       <p>
         {results.length} bulmacadan <strong>{firstTry}</strong> tanesini ilk denemede çözdün.
         {next !== null && <> Sıradaki bulmaca {relativeDay(next, now)} hazır olacak.</>}
