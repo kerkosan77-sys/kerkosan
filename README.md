@@ -304,6 +304,8 @@ Ekran, sade ve koyu renkli bir oyun incelemesi düzenindedir:
 - **Tahtanın altında açıklama şeridi:** tahtadaki hamle, türü ve ne yaptığı; senin hatalarında kazanma şansının ne kadar düştüğü ve daha iyisi.
 - **Oyun grafiği:** oyun boyunca kazanma şansın. Orta çizginin üstü senin üstün olduğun anlar. Oyun başı, oyun ortası ve oyun sonu ince çizgilerle ayrılır, senin hataların renkli noktalarla gösterilir. Grafikte bir yere dokunup parmağını kaydırarak o ana gidersin.
 - **Düğmeler:** ⏮ ◀ ▶ ⏭ ve **Özet**; altta büyük turuncu düğme önce **Hamle hamle incele**, sonra **Sonraki hata**.
+- **Tahtada hamle yap:** Analizde tahtada istediğin hamleyi yapabilirsin (iki taraf için de). Oyundaki hamleyi yaparsan oyunda bir hamle ilerlersin; başka bir hamle yaparsan **Kendi denemen** başlar: denediğin hamleler sırayla yazılır, birine dokununca tahta o ana döner, ◀ ▶ ile aralarında gezinirsin. Oyundaki hamleler değişmez; **Oyuna dön** ile oyuna geri dönersin.
+- **Motor:** Tahtadaki pozisyonu (oyunun bir anı ya da kendi denemen) inceler ve en iyi üç yolu gösterir: o yoldan gidilirse senin kazanma şansın ve ilk hamleleri. Önce hızlıca, sonra daha derine bakar. Sıranın kimde olduğu yazar; satırlar, sırası gelen taraf için en iyiden başlar. Bir satıra dokununca ilk hamlesi tahtada oynanır; en iyi hamle tahtada yeşil okla da gösterilir. **Açık/Kapalı** düğmesiyle kapatabilirsin; seçimin hatırlanır.
 - Bilgisayarda yanda, telefonda altta: hamle listesi (her hamlenin simgesiyle) ve oyun özeti (puan, hata türleri, bulmacalar).
 - Mangala gibi geniş tahtalarda özet kartı tahtanın üstüne değil altına gelir.
 - Oyun listesinde her analiz edilmiş oyunun doğruluğu da yazar.

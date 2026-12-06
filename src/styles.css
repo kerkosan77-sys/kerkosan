@@ -4533,3 +4533,159 @@ textarea:focus {
   font-size: 0.92rem;
   font-weight: 800;
 }
+
+/* Trying moves on the analysis board. */
+.review-board.trying {
+  outline: 2px dashed rgba(255, 122, 26, 0.75);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.review-bar.trying {
+  border: 1px solid rgba(255, 122, 26, 0.45);
+}
+
+.try-moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.try-move {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.try-move.start {
+  font-weight: 600;
+  color: var(--review-muted);
+}
+
+.try-move.on {
+  border-color: var(--review-orange);
+  background: rgba(255, 122, 26, 0.18);
+  color: #fff;
+}
+
+/* The engine's best moves for the board. */
+.engine-panel {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--review-panel);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.ep-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ep-status {
+  font-size: 0.8rem;
+  color: var(--review-muted);
+}
+
+.ep-switch {
+  margin-left: auto;
+  padding: 4px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: none;
+  color: var(--review-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ep-switch.on {
+  border-color: var(--review-orange);
+  background: var(--review-orange);
+  color: #1b0f04;
+}
+
+.ep-line {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ep-line:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.ep-win {
+  padding: 3px 0;
+  border-radius: 6px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  background: #3a4048;
+  color: #fff;
+}
+
+.ep-win.good {
+  background: #3f8a26;
+}
+
+.ep-win.bad {
+  background: #b3392f;
+}
+
+.ep-moves {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #c9cfd5;
+}
+
+.ep-moves strong {
+  color: #fff;
+}
+
+.ep-mate {
+  color: var(--review-orange);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.ep-note {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--review-muted);
+}
+
+.ep-turn {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--review-muted);
+}
+
+.ep-turn.mine {
+  color: #74c545;
+}

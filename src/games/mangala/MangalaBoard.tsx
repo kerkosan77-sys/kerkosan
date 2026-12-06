@@ -129,8 +129,8 @@ export default function MangalaBoard({ position, perspective, interactive, onMov
   if (lastMove && /^\d+$/.test(lastMove)) addClass(Number(lastMove), 'last')
   if (dropAt !== null) addClass(dropAt, 'drop')
 
-  const canClick = (index: number) =>
-    interactive && !animating && target.turn === me && sideOf(index) === me && shown[index] > 0
+  // The side to move plays (in a game that is always the user; in the analysis either side may be tried).
+  const canClick = (index: number) => interactive && !animating && sideOf(index) === target.turn && shown[index] > 0
 
   const pit = (index: number, row: 'top' | 'bottom') => {
     const clickable = canClick(index)

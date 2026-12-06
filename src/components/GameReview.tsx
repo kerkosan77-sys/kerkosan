@@ -4,6 +4,7 @@ import ClassIcon, { CLASS_GLYPHS } from './ClassIcon'
 import EvalGraph from './EvalGraph'
 import MoveList, { type MoveItem } from './MoveList'
 import TopBar from './TopBar'
+import { useEngineLines, type EngineView } from './useEngineLines'
 import { analysable } from '../core/analysable'
 import { accuracyText, gameAccuracy, type GameAccuracy } from '../core/analysis/accuracy'
 import { analysisVersion } from '../core/analysis/analyzeGame'
@@ -13,8 +14,9 @@ import { sortedErrorTypes } from '../core/analysis/summary'
 import type { GameAnalysis, MoveAnalysis } from '../core/analysis/types'
 import { CLASSIFICATION_INFO, isErrorClass, type Classification } from '../core/classify'
 import { MODE_LABELS, OUTCOME_LABELS, dotColor, formatDate, modeSummary, opponentName, outcomeFor } from '../core/records'
+import { moveSound } from '../core/sound'
 import { gamePoints, signed } from '../core/stats/points'
-import { PHASE_LABELS, type BoardMark, type GameModule, type GamePhase } from '../core/types'
+import { PHASE_LABELS, opposite, type BoardMark, type EngineLine, type GameModule, type GamePhase, type MoverResult, type Side } from '../core/types'
 import { getGame } from '../db/db'
 import type { GameRecord, GameSource } from '../db/types'
 
@@ -36,6 +38,38 @@ const ALWAYS_LISTED = new Set<Classification>(['best', 'excellent', 'good', 'ina
 const PHASE_ORDER: GamePhase[] = ['opening', 'middlegame', 'endgame']
 
 const SOURCE_LABELS: Record<GameSource, string> = { play: '', pgn: 'PGN', chesscom: 'Chess.com', sgf: 'SGF' }
+
+/** A move the user tried on the analysis board. */
+interface TriedMove {
+  code: string
+  label: string
+  side: Side
+  before: string
+  after: string
+  /** Side to move after it. */
+  turn: Side
+  /** Set when the move ends the game: the result for the side that made it. */
+  ended: MoverResult | null
+}
+
+/** The user's own line, from a position of the game. */
+interface Variation {
+  base: { position: string; lastMove: string | null; turn: Side; index: number }
+  moves: TriedMove[]
+  /** How many of the moves the board shows (0 = the game position it started from). */
+  at: number
+}
+
+const ENGINE_KEY = 'akil-oyunlari-motor'
+
+/** Whether the engine's lines are shown (remembered; on unless switched off). */
+function engineSetting(): boolean {
+  try {
+    return localStorage.getItem(ENGINE_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
 
 interface GameReviewProps {
   game: GameModule
@@ -60,6 +94,9 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
   const [summaryOpen, setSummaryOpen] = useState(initialPly === undefined)
   /** The full analysis replaced the quick one while the user was looking. */
   const [upgraded, setUpgraded] = useState(false)
+  /** Moves the user tries on the board, away from the game. */
+  const [variation, setVariation] = useState<Variation | null>(null)
+  const [engineOn, setEngineOn] = useState(engineSetting)
 
   useEffect(() => {
     let alive = true
@@ -162,10 +199,96 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
     return { values, phases, marks }
   }, [analysis, module])
 
+  // The game position on the board, with its arrows.
+  const current = ply >= 0 && ply < moveCount ? moves[ply] : null
+  const flagged = isFlagged(current)
+  const showBefore = flagged && !showAfter
+  let gamePosition = moves[0]?.before ?? firstPosition ?? ''
+  let gameLastMove: string | null = null
+  let gameMarks: BoardMark[] = []
+  if (current) {
+    if (showBefore) {
+      gamePosition = current.before
+      gameLastMove = ply > 0 ? moves[ply - 1].code : null
+      gameMarks = [
+        { kind: 'played', move: current.code },
+        { kind: 'best', move: current.bestMove },
+      ]
+    } else {
+      gamePosition = current.after
+      gameLastMove = current.code
+      // After the opponent's error: the user's best reply.
+      if (!current.isUserMove && isErrorClass(current.classification) && current.replyMove) {
+        gameMarks = [{ kind: 'best', move: current.replyMove }]
+      }
+    }
+  }
+  // The game position counted from the first one (0); the graph marks it.
+  const index = current ? (showBefore ? ply : ply + 1) : 0
+  const last = moves[moveCount - 1]
+  const gameTurn: Side =
+    index < moveCount ? moves[index].side : last ? (module.playAt(last.before, last.code)?.turn ?? opposite(last.side)) : 'w'
+
+  // The board shows the user's own moves when there are any.
+  const tried = variation && variation.at > 0 ? variation.moves[variation.at - 1] : null
+  const boardPosition = variation ? (tried?.after ?? variation.base.position) : gamePosition
+  const boardLastMove = variation ? (tried?.code ?? variation.base.lastMove) : gameLastMove
+  const boardTurn: Side = variation ? (tried?.turn ?? variation.base.turn) : gameTurn
+  const boardEnded = Boolean(tried?.ended)
+
+  const engineEnabled = engineOn && Boolean(analysis) && quickProgress === null && !summaryOpen && !boardEnded
+  const engine = useEngineLines(module, boardPosition, engineEnabled)
+  const engineBest = engine?.lines[0]?.pv[0]
+  const boardMarks: BoardMark[] = variation ? [] : gameMarks
+  if (engineBest && boardMarks.length === 0) boardMarks.push({ kind: 'best', move: engineBest })
+
   function go(target: number) {
     setPly(Math.max(-1, Math.min(moveCount - 1, target)))
     setShowAfter(false)
     setSummaryOpen(false)
+    setVariation(null)
+  }
+
+  /** A move made on the board: the game's own next move steps forward, any other starts the user's line. */
+  function playOnBoard(code: string): boolean {
+    const result = module.playAt(boardPosition, code)
+    if (!result) return false
+    moveSound(module.id, result.label, module.stonesPlaced?.(boardPosition, code) ?? 1)
+    if (!variation && moves[index]?.code === code) {
+      setPly(index)
+      setShowAfter(true)
+      setSummaryOpen(false)
+      return true
+    }
+    const step: TriedMove = { code, label: result.label, side: boardTurn, before: boardPosition, after: result.position, turn: result.turn, ended: result.ended }
+    setVariation((previous) => {
+      const base = previous?.base ?? { position: boardPosition, lastMove: boardLastMove, turn: boardTurn, index }
+      const kept = previous ? previous.moves.slice(0, previous.at) : []
+      return { base, moves: [...kept, step], at: kept.length + 1 }
+    })
+    setSummaryOpen(false)
+    return true
+  }
+
+  function back() {
+    if (!variation) return go(ply - 1)
+    if (variation.at > 0) setVariation({ ...variation, at: variation.at - 1 })
+    else setVariation(null)
+  }
+
+  function forward() {
+    if (!variation) return go(ply + 1)
+    if (variation.at < variation.moves.length) setVariation({ ...variation, at: variation.at + 1 })
+  }
+
+  function toggleEngine() {
+    const on = !engineOn
+    setEngineOn(on)
+    try {
+      localStorage.setItem(ENGINE_KEY, on ? '1' : '0')
+    } catch {
+      // storage blocked: the choice lasts for this visit
+    }
   }
 
   function nextError() {
@@ -185,8 +308,8 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
       if (target && ['INPUT', 'TEXTAREA'].includes(target.tagName)) return
-      if (event.key === 'ArrowLeft') go(ply - 1)
-      else if (event.key === 'ArrowRight') go(ply + 1)
+      if (event.key === 'ArrowLeft') back()
+      else if (event.key === 'ArrowRight') forward()
       else return
       event.preventDefault()
     }
@@ -240,33 +363,6 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
     )
   }
 
-  const current = ply >= 0 && ply < moveCount ? moves[ply] : null
-  const flagged = isFlagged(current)
-  const showBefore = flagged && !showAfter
-
-  let position = moves[0]?.before ?? firstPosition ?? ''
-  let lastMove: string | null = null
-  let marks: BoardMark[] = []
-  if (current) {
-    if (showBefore) {
-      position = current.before
-      lastMove = ply > 0 ? moves[ply - 1].code : null
-      marks = [
-        { kind: 'played', move: current.code },
-        { kind: 'best', move: current.bestMove },
-      ]
-    } else {
-      position = current.after
-      lastMove = current.code
-      // After the opponent's error: the user's best reply.
-      if (!current.isUserMove && isErrorClass(current.classification) && current.replyMove) {
-        marks = [{ kind: 'best', move: current.replyMove }]
-      }
-    }
-  }
-  // The position on the board, counted from the first one (0); the graph marks it.
-  const index = current ? (showBefore ? ply : ply + 1) : 0
-
   const items: MoveItem[] = moves.map((move) => ({
     label: move.label,
     side: dotColor(module, move.side),
@@ -277,7 +373,11 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
 
   const outcome = outcomeFor(record.result, record.userSide)
   const opponentSide = record.userSide === 'w' ? 'b' : 'w'
-  const captures = module.captures?.(position, moves.slice(0, index))
+  // Taken pieces count the moves that led to the board, the user's own ones included.
+  const captures = module.captures?.(
+    boardPosition,
+    variation ? [...moves.slice(0, variation.base.index), ...variation.moves.slice(0, variation.at)] : moves.slice(0, index),
+  )
   const hasErrors = moves.some(isError)
   const source = SOURCE_LABELS[record.source]
   const meta = [formatDate(record.playedAt ?? record.createdAt), source || (record.mode ? MODE_LABELS[record.mode] : '')]
@@ -285,6 +385,7 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
     .join(' · ')
   // Tall boards carry the summary over them; wide ones (Mangala) have it below.
   const overBoard = !module.wideBoard
+  const canPlay = Boolean(analysis) && !summaryOpen && !boardEnded
 
   const summary = (
     <Summary
@@ -308,8 +409,16 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
             <Captures info={captures?.[opponentSide]} you={false} />
             <span className="review-meta">{meta}</span>
           </div>
-          <div className="review-board">
-            <Board id="review-board" position={position} perspective={record.userSide} interactive={false} lastMove={lastMove} marks={marks} />
+          <div className={`review-board${variation ? ' trying' : ''}`}>
+            <Board
+              id="review-board"
+              position={boardPosition}
+              perspective={record.userSide}
+              interactive={canPlay}
+              onMove={playOnBoard}
+              lastMove={boardLastMove}
+              marks={boardMarks}
+            />
             {overBoard && (summaryOpen || !analysis) && <div className="review-overlay">{summary}</div>}
           </div>
           <div className="player-tag review-tag">
@@ -318,22 +427,47 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
             <Captures info={captures?.[record.userSide]} you />
           </div>
           {!overBoard && (summaryOpen || !analysis) && summary}
+          {analysis &&
+            !summaryOpen &&
+            (variation ? (
+              <TryBar variation={variation} onPick={(at) => setVariation({ ...variation, at })} onLeave={() => setVariation(null)} />
+            ) : (
+              <MoveBar module={module} move={current} showBefore={showBefore} onToggle={() => setShowAfter((value) => !value)} />
+            ))}
           {analysis && !summaryOpen && (
-            <MoveBar module={module} move={current} showBefore={showBefore} onToggle={() => setShowAfter((value) => !value)} />
+            <EngineLines
+              module={module}
+              view={engine}
+              on={engineOn}
+              waiting={quickProgress !== null}
+              ended={boardEnded}
+              position={boardPosition}
+              turn={boardTurn}
+              userSide={record.userSide}
+              canPass={canPlay && Boolean(module.pass)}
+              onToggle={toggleEngine}
+              onPlay={playOnBoard}
+            />
           )}
           {graph && <EvalGraph values={graph.values} current={index} marks={graph.marks} phases={graph.phases} onSelect={(i) => go(i - 1)} />}
           {analysis && (
             <nav className="review-nav" aria-label="Hamleler arasında gezin">
-              <button type="button" className="review-icon-btn" onClick={() => go(-1)} disabled={ply < 0 && !summaryOpen} aria-label="Başa dön">
+              <button type="button" className="review-icon-btn" onClick={() => go(-1)} disabled={ply < 0 && !summaryOpen && !variation} aria-label="Başa dön">
                 ⏮
               </button>
-              <button type="button" className="review-icon-btn" onClick={() => go(ply - 1)} disabled={ply < 0} aria-label="Önceki hamle">
+              <button type="button" className="review-icon-btn" onClick={back} disabled={ply < 0 && !variation} aria-label="Önceki hamle">
                 ◀
               </button>
-              <button type="button" className="review-icon-btn" onClick={() => go(ply + 1)} disabled={ply >= moveCount - 1} aria-label="Sonraki hamle">
+              <button
+                type="button"
+                className="review-icon-btn"
+                onClick={forward}
+                disabled={variation ? variation.at >= variation.moves.length : ply >= moveCount - 1}
+                aria-label="Sonraki hamle"
+              >
                 ▶
               </button>
-              <button type="button" className="review-icon-btn" onClick={() => go(moveCount - 1)} disabled={ply >= moveCount - 1} aria-label="Sona git">
+              <button type="button" className="review-icon-btn" onClick={() => go(moveCount - 1)} disabled={ply >= moveCount - 1 && !variation} aria-label="Sona git">
                 ⏭
               </button>
               <button
@@ -348,6 +482,10 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
                 <button type="button" className="review-main-btn" onClick={() => go(ply < 0 ? 0 : ply)}>
                   Hamle hamle incele
                 </button>
+              ) : variation ? (
+                <button type="button" className="review-main-btn" onClick={() => setVariation(null)}>
+                  Oyuna dön
+                </button>
               ) : (
                 <button type="button" className="review-main-btn" onClick={nextError} disabled={!hasErrors}>
                   Sonraki hata
@@ -359,13 +497,140 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
 
         {analysis && (
           <aside className="review-side">
-            <MoveList layout={module.moveListLayout} moves={items} current={ply} onSelect={go} />
+            <MoveList layout={module.moveListLayout} moves={items} current={variation ? -1 : ply} onSelect={go} />
             <Details module={module} analysis={analysis} record={record} modeLine={modeSummary(record)} />
           </aside>
         )}
       </div>
     </div>
   )
+}
+
+/** The moves the user tried on the board; tapping one shows the board after it. */
+function TryBar({ variation, onPick, onLeave }: { variation: Variation; onPick: (at: number) => void; onLeave: () => void }) {
+  const last = variation.moves[variation.moves.length - 1]
+  return (
+    <section className="review-bar trying" aria-live="polite">
+      <div className="rb-head">
+        <strong className="rb-title">Kendi denemen</strong>
+        <span className="rb-owner">oyundaki hamleler değişmez</span>
+      </div>
+      <div className="try-moves">
+        <button type="button" className={`try-move start${variation.at === 0 ? ' on' : ''}`} onClick={() => onPick(0)}>
+          Başlangıç
+        </button>
+        {variation.moves.map((move, i) => (
+          <button key={i} type="button" className={`try-move${variation.at === i + 1 ? ' on' : ''}`} onClick={() => onPick(i + 1)}>
+            <span className="player-dot small-dot" data-color={move.side} />
+            {move.label}
+          </button>
+        ))}
+      </div>
+      {last.ended && variation.at === variation.moves.length && (
+        <p className="rb-text">{last.ended === 'win' ? 'Bu hamle oyunu kazandırıyor.' : last.ended === 'loss' ? 'Bu hamleyle oyun kaybediliyor.' : 'Bu hamleyle oyun berabere bitiyor.'}</p>
+      )}
+      <button type="button" className="rb-toggle" onClick={onLeave}>
+        ← Oyuna dön
+      </button>
+    </section>
+  )
+}
+
+/**
+ * The engine's best moves for the board: the user's winning chances after each line and its first
+ * moves. Tapping a line plays its first move on the board.
+ */
+function EngineLines({
+  module,
+  view,
+  on,
+  waiting,
+  ended,
+  position,
+  turn,
+  userSide,
+  canPass,
+  onToggle,
+  onPlay,
+}: {
+  module: GameModule
+  view: EngineView | null
+  on: boolean
+  waiting: boolean
+  ended: boolean
+  position: string
+  turn: Side
+  userSide: Side
+  canPass: boolean
+  onToggle: () => void
+  onPlay: (code: string) => boolean
+}) {
+  const lines = useMemo(() => (view ? view.lines.filter((line) => line.pv[0]).map((line) => describeLine(module, position, line, turn, userSide)) : []), [module, position, turn, userSide, view])
+  let status: string
+  if (!on) status = 'kapalı'
+  else if (waiting) status = 'hızlı analiz bitince başlar'
+  else if (ended) status = 'oyun bitti'
+  else if (!view || view.lines.length === 0) status = view && !view.thinking ? 'hamle yok' : 'düşünüyor…'
+  else status = view.thinking ? 'daha derine bakıyor…' : 'hazır'
+
+  return (
+    <section className="engine-panel" aria-label="Motorun önerileri">
+      <div className="ep-head">
+        <strong>Motor</strong>
+        <span className="ep-status">{status}</span>
+        {on && !ended && <span className={`ep-turn${turn === userSide ? ' mine' : ''}`}>{turn === userSide ? 'Sıra sende' : 'Sıra rakipte'}</span>}
+        <button type="button" className={`ep-switch${on ? ' on' : ''}`} onClick={onToggle} aria-pressed={on}>
+          {on ? 'Açık' : 'Kapalı'}
+        </button>
+      </div>
+      {on &&
+        lines.map((line, i) => (
+          <button key={i} type="button" className="ep-line" onClick={() => onPlay(line.first)} title="İlk hamleyi tahtada oyna">
+            <span className={`ep-win ${line.tone}`}>{line.win}</span>
+            <span className="ep-moves">
+              <strong>{line.labels[0]}</strong> {line.labels.slice(1).join(' ')}
+              {line.mate && <em className="ep-mate"> · {line.mate}</em>}
+            </span>
+          </button>
+        ))}
+      {on && canPass && module.pass && (
+        <button type="button" className="rb-toggle" onClick={() => onPlay(module.pass!.move)}>
+          Pas geç
+        </button>
+      )}
+      <p className="ep-note">
+        Tahtada istediğin hamleyi yapabilirsin; motor yeni pozisyonu inceler. Satırlar, sırası gelen taraf için en iyiden başlar. Yüzde,
+        o yoldan gidilirse senin kazanma şansın. Bir satıra dokununca ilk hamlesi oynanır.
+      </p>
+    </section>
+  )
+}
+
+/** One engine line in words: its first moves, the user's chances after it, and a mate if there is one. */
+function describeLine(module: GameModule, position: string, line: EngineLine, turn: Side, userSide: Side) {
+  const labels: string[] = []
+  let at = position
+  for (const code of line.pv.slice(0, 6)) {
+    const played = module.playAt(at, code)
+    if (!played) break
+    labels.push(played.label)
+    at = played.position
+    if (played.ended) break
+  }
+  const win = module.winPercent(line.score)
+  const userWin = turn === userSide ? win : 100 - win
+  let mate: string | null = null
+  if (line.score.kind === 'mate' && module.id === 'chess') {
+    const moves = Math.abs(line.score.value)
+    mate = (line.score.value > 0) === (turn === userSide) ? `${moves} hamlede mat ediyorsun` : `${moves} hamlede mat oluyorsun`
+  }
+  return {
+    first: line.pv[0],
+    labels: labels.length > 0 ? labels : [line.pv[0]],
+    win: `%${Math.round(userWin)}`,
+    tone: userWin >= 60 ? 'good' : userWin <= 40 ? 'bad' : 'even',
+    mate,
+  }
 }
 
 /** The line under the title while the quick analysis is shown, and when the full one has replaced it. */
