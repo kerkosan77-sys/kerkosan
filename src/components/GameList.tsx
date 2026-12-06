@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { analysable } from '../core/analysable'
+import { accuracyText, gameAccuracy } from '../core/analysis/accuracy'
 import { MODE_LABELS, OUTCOME_LABELS, dotColor, formatDate, opponentName, outcomeFor } from '../core/records'
 import type { GameModule } from '../core/types'
 import { listGames } from '../db/db'
@@ -35,6 +36,7 @@ export default function GameList({ game }: { game: GameModule }) {
           {games.map((record) => {
             const outcome = outcomeFor(record.result, record.userSide)
             const counts = record.analysis?.summary.counts
+            const accuracy = record.analysis ? gameAccuracy(record.analysis.moves).user : null
             return (
               <li key={record.id}>
                 <a href={`#/${game.slug}/analiz/${record.id}`} className="game-row">
@@ -51,9 +53,9 @@ export default function GameList({ game }: { game: GameModule }) {
                     <span className={`outcome ${outcome}`}>{OUTCOME_LABELS[outcome]}</span>
                     <small className="muted">
                       {counts
-                        ? `${counts.blunder} büyük hata · ${counts.mistake} hata`
+                        ? `${accuracy !== null ? `${accuracyText(accuracy)} doğruluk · ` : ''}${counts.blunder} büyük hata · ${counts.mistake} hata`
                         : analysable(game, record.record)
-                          ? 'Analiz edilmedi'
+                          ? 'Dokun: hızlı analiz'
                           : 'Analiz yok (büyük tahta)'}
                     </small>
                   </div>

@@ -203,6 +203,12 @@ export interface GameModule<S = unknown> {
   levels: Level[]
   defaultLevel: number
   analysisDepth: number
+  /**
+   * The quick analysis shown as soon as a game is opened, while the full one (analysisDepth) runs in
+   * the background: a shallower search, stopped after maxMs per position by engines that can.
+   * Missing: half the analysis depth and 300 ms.
+   */
+  quickAnalysis?: { depth: number; maxMs?: number }
   /** Error categories, most fundamental first; must include "other". `tip` says what to watch out for. */
   errorTypes: { id: string; label: string; tip?: string }[]
   /** One short piece of advice per part of the game, for the player summary. */

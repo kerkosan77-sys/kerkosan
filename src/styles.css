@@ -500,10 +500,6 @@ h3 {
   color: var(--text);
 }
 
-.game-points {
-  margin: 6px 0 10px;
-}
-
 .player-levels {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2463,90 +2459,6 @@ textarea:focus {
   transition: width 0.3s ease;
 }
 
-/* ---------- review ---------- */
-
-.nav-row {
-  display: grid;
-  grid-template-columns: repeat(4, 48px) 1fr;
-  gap: 6px;
-  margin-top: 4px;
-}
-
-.btn.icon {
-  padding: 0;
-  font-size: 1.05rem;
-}
-
-.move-card {
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 5px solid var(--border);
-}
-
-.move-card.brilliant {
-  border-left-color: var(--c-brilliant);
-}
-
-.move-card.great {
-  border-left-color: var(--c-great);
-}
-
-.move-card.best {
-  border-left-color: var(--c-best);
-}
-
-.move-card.excellent {
-  border-left-color: var(--c-excellent);
-}
-
-.move-card.good {
-  border-left-color: var(--c-good);
-}
-
-.move-card.forced {
-  border-left-color: var(--c-forced);
-}
-
-.move-card .move-owner {
-  margin-top: 2px;
-  color: var(--muted);
-}
-
-.move-card.inaccuracy {
-  border-left-color: var(--inaccuracy);
-}
-
-.move-card.mistake {
-  border-left-color: var(--mistake);
-}
-
-.move-card.blunder {
-  border-left-color: var(--blunder);
-}
-
-.move-card h3 {
-  margin: 0;
-  font-size: 1.05rem;
-}
-
-.move-card p {
-  margin: 8px 0 0;
-}
-
-.move-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.explanation {
-  font-size: 1.02rem;
-}
-
 .class-chip {
   padding: 3px 10px;
   border-radius: 999px;
@@ -2647,54 +2559,6 @@ textarea:focus {
   background: var(--blunder);
 }
 
-.summary-card {
-  margin-bottom: 0;
-}
-
-.summary-card p {
-  margin: 10px 0 0;
-}
-
-.class-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.92rem;
-}
-
-.class-table th,
-.class-table td {
-  padding: 4px 6px;
-  text-align: center;
-  border-bottom: 1px solid var(--border);
-}
-
-.class-table thead th {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.class-table tbody th {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-  text-align: left;
-}
-
-.class-table th:first-child {
-  text-align: left;
-}
-
-.class-table td {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-}
-
-.class-table .badge {
-  min-width: 1.9em;
-}
-
 .summary-counts {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -2741,13 +2605,6 @@ textarea:focus {
 }
 
 @media (max-width: 480px) {
-  .nav-row {
-    grid-template-columns: repeat(4, 1fr);
-  }
-
-  .nav-row .btn.primary {
-    grid-column: 1 / -1;
-  }
 
   .chesscom-list li {
     flex-wrap: wrap;
@@ -3461,10 +3318,6 @@ textarea:focus {
 .mode-chip.learn {
   background: var(--accent-soft);
   color: var(--accent-strong);
-}
-
-.summary-card .mode-line {
-  margin: -4px 0 10px;
 }
 
 /* ---------- Go ---------- */
@@ -4217,4 +4070,466 @@ textarea:focus {
 .mine-home-levels .level-box small,
 .mine-stats .level-box small {
   display: block;
+}
+
+/* ---------- Analysis (game review) ---------- */
+
+/* Move classes as small coloured circles, in the summary, the bar under the board and the move list. */
+.class-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.08em;
+}
+
+.class-icon.small,
+.move .badge.class-icon {
+  width: 17px;
+  height: 17px;
+  min-width: 0;
+  padding: 0;
+  font-size: 9px;
+}
+
+.ci-brilliant { background: #18a58c; }
+.ci-great { background: #3a8ee6; }
+.ci-best { background: #56a92b; }
+.ci-excellent { background: #56a92b; }
+.ci-good { background: #6c8b5a; }
+.ci-forced { background: #7b828c; }
+.ci-inaccuracy { background: #f0a92c; }
+.ci-mistake { background: #ee7d22; }
+.ci-blunder { background: #e0443d; }
+
+.c-brilliant { color: #2fd0b3; }
+.c-great { color: #5aa8f5; }
+.c-best { color: #74c545; }
+.c-excellent { color: #74c545; }
+.c-good { color: #9cbb86; }
+.c-forced { color: #aab1ba; }
+.c-inaccuracy { color: #f7bd4f; }
+.c-mistake { color: #f59a4d; }
+.c-blunder { color: #f2605a; }
+
+.review-page {
+  --review-panel: #141920;
+  --review-bar: #262c34;
+  --review-muted: #9aa4af;
+  --review-orange: #ff7a1a;
+}
+
+.result-chip {
+  flex: none;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.result-chip.win { color: #5cc73a; }
+.result-chip.loss { color: #f05a52; }
+
+.review-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: -8px 0 12px;
+  font-size: 0.88rem;
+  color: var(--review-muted);
+}
+
+.review-status-tag {
+  color: var(--review-orange);
+  font-weight: 800;
+}
+
+.review-status-bar {
+  flex: 1 1 120px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.review-status-bar span {
+  display: block;
+  height: 100%;
+  background: var(--review-orange);
+  transition: width 0.4s ease;
+}
+
+.review-status.done {
+  color: #74c545;
+}
+
+.review-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(0, 360px);
+  justify-content: center;
+  align-items: start;
+  gap: 24px;
+}
+
+.review-layout.wide {
+  grid-template-columns: minmax(0, 980px);
+}
+
+.review-main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.review-tag {
+  padding: 2px;
+}
+
+.review-meta {
+  margin-left: auto;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--review-muted);
+}
+
+.review-board {
+  position: relative;
+}
+
+/* The summary sits over the board, like a card laid on it. */
+.review-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3% 12%;
+  pointer-events: none;
+}
+
+.review-overlay > * {
+  pointer-events: auto;
+}
+
+.review-summary {
+  width: 100%;
+  max-width: 300px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 10px 12px 10px;
+  border-radius: 14px;
+  background: rgba(14, 18, 24, 0.94);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+  color: #f1f3f5;
+}
+
+.review-layout.wide .review-summary {
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.rs-accuracy {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  text-align: center;
+}
+
+.rs-accuracy strong {
+  font-size: 1.75rem;
+  line-height: 1.05;
+}
+
+.rs-accuracy span {
+  font-size: 0.76rem;
+  color: var(--review-muted);
+}
+
+.rs-group {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+
+.rs-group + .rs-group {
+  margin-top: 8px;
+}
+
+.rs-row {
+  display: grid;
+  grid-template-columns: 24px 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.94rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rs-row:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.rs-row:disabled {
+  cursor: default;
+}
+
+.rs-count {
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rs-label {
+  color: #d5dade;
+}
+
+.review-summary.loading .progress-bar {
+  margin: 10px 0 6px;
+}
+
+.rs-note {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--review-muted);
+}
+
+/* The bar under the board: the move, its class and what it did. */
+.review-bar {
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--review-bar);
+}
+
+.review-bar.start {
+  text-align: center;
+}
+
+.rb-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.rb-title {
+  font-size: 1.02rem;
+}
+
+.rb-class {
+  font-weight: 800;
+}
+
+.rb-owner {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: var(--review-muted);
+}
+
+.rb-text {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.rb-win {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--review-muted);
+}
+
+.rb-toggle {
+  justify-self: start;
+  margin-top: 2px;
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+/* The graph of the whole game. */
+.eval-graph {
+  position: relative;
+  height: 108px;
+  border-radius: 10px;
+  background: #0e1318;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.eval-graph svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.eg-area-up { fill: #4a515a; }
+.eg-area-down { fill: #20252c; }
+
+.eg-mid,
+.eg-phase {
+  stroke: rgba(255, 255, 255, 0.24);
+  stroke-width: 1;
+}
+
+.eg-line {
+  fill: none;
+  stroke: var(--review-orange);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.eg-phase-label {
+  position: absolute;
+  top: 5px;
+  margin-left: 3px;
+  writing-mode: vertical-rl;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.78);
+  pointer-events: none;
+}
+
+.eg-dot {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 2px #0e1318;
+  pointer-events: none;
+}
+
+.eg-current {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+/* Navigation: small square buttons, then one big orange button. */
+.review-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.review-icon-btn {
+  flex: 1 1 0;
+  min-width: 40px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: #2b2016;
+  color: var(--review-orange);
+  font: inherit;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.review-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.review-icon-btn.on {
+  background: var(--review-orange);
+  color: #1b0f04;
+}
+
+.review-main-btn {
+  flex: 1 1 100%;
+  height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ff8b2c, #ff5f00);
+  color: #fff;
+  font: inherit;
+  font-size: 1.02rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.review-main-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.review-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.review-details {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--review-panel);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.review-details h2 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.review-details p {
+  margin: 6px 0;
+}
+
+@media (max-width: 960px) {
+  .review-layout {
+    grid-template-columns: minmax(0, 560px);
+  }
+}
+
+/* Two-character marks (!!, ??) need a smaller size to stay readable inside the circle. */
+.class-icon.ci-brilliant,
+.class-icon.ci-blunder {
+  font-size: 10px;
+  letter-spacing: -0.02em;
+}
+
+.class-icon.small.ci-brilliant,
+.class-icon.small.ci-blunder,
+.move .badge.class-icon.ci-brilliant,
+.move .badge.class-icon.ci-blunder {
+  font-size: 7.5px;
+}
+
+.review-icon-btn.summary-toggle {
+  flex-grow: 1.4;
+  font-size: 0.92rem;
+  font-weight: 800;
 }

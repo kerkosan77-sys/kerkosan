@@ -142,6 +142,7 @@ export const reversiModule: GameModule<ReversiState> = {
   levels: LEVELS,
   defaultLevel: 3,
   analysisDepth: 7,
+  quickAnalysis: { depth: 5, maxMs: 300 },
   phaseTips: {
     opening: [
       'Az taş çevir, ortada kal.',

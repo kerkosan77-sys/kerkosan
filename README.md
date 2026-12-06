@@ -295,25 +295,35 @@ Tek başına oynanır; bilgisayar rakibi, analizi ve bulmacası yoktur.
 
 ## Analiz ekranı (bütün oyunlarda aynı)
 
-Tahtanın solundaki dikey **üstünlük çubuğu**, tahtadaki pozisyonda senin kazanma şansını gösterir. Her hamlenin yanında bir işaret durur; hamleye dokununca kısa bir açıklama çıkar:
+**Hızlı analiz, sonra ayrıntılı analiz.** Bir oyunu açınca birkaç saniye içinde **hızlı analiz** gelir: daha kısa bir arama, ve cihazın birden fazla işlemci çekirdeği varsa üç motor aynı anda çalışır. Bilgisayarda 45 hamlelik bir satranç oyunu yaklaşık 1 saniyede çıkıyor; ayrıntılı analiz yaklaşık 20 saniye sürüyor. **Ayrıntılı analiz** arka planda sürer. Açtığın oyun sıranın başına geçer, sayfadan çıksan da analiz devam edip kaydedilir. Bitince ekran kendiliğinden güncellenir ("✓ Ayrıntılı analiz bitti"). Hızlı analiz yalnızca bakmak içindir: bulmacalar, puanlar ve oyuncu özeti ayrıntılı analizden gelir.
 
-| İşaret | Etiket | Anlamı |
+Ekran, sade ve koyu renkli bir oyun incelemesi düzenindedir:
+
+- **Üstte** rakibin adı ("vs. Bilgisayar · Kolay+") ve sonuç (yeşil **Kazandın**, kırmızı **Kaybettin**).
+- **Tahtanın üstünde özet kartı:** büyük harflerle **doğruluğun** (ör. %82,7; yanında rakibinki) ve her türden kaç hamle yaptığın; her türün renkli yuvarlak bir simgesi var. Bir satıra dokununca o türdeki hamlene gider. Doğruluk, Lichess'in hesapladığı yolla bulunur: her hamle kaybettirdiği kazanma şansına göre 0-100 arası puan alır.
+- **Tahtanın altında açıklama şeridi:** tahtadaki hamle, türü ve ne yaptığı; senin hatalarında kazanma şansının ne kadar düştüğü ve daha iyisi.
+- **Oyun grafiği:** oyun boyunca kazanma şansın. Orta çizginin üstü senin üstün olduğun anlar. Oyun başı, oyun ortası ve oyun sonu ince çizgilerle ayrılır, senin hataların renkli noktalarla gösterilir. Grafikte bir yere dokunup parmağını kaydırarak o ana gidersin.
+- **Düğmeler:** ⏮ ◀ ▶ ⏭ ve **Özet**; altta büyük turuncu düğme önce **Hamle hamle incele**, sonra **Sonraki hata**.
+- Bilgisayarda yanda, telefonda altta: hamle listesi (her hamlenin simgesiyle) ve oyun özeti (puan, hata türleri, bulmacalar).
+- Mangala gibi geniş tahtalarda özet kartı tahtanın üstüne değil altına gelir.
+- Oyun listesinde her analiz edilmiş oyunun doğruluğu da yazar.
+
+| Simge | Etiket | Anlamı |
 | --- | --- | --- |
 | !! | **Parlak** | Taş veren ama doğru olan, en iyi ya da ona çok yakın bir hamle (satranç ve Dama). |
 | ! | **Harika** | Tek iyi hamle: ikinci en iyi hamle durumu belirgin şekilde kötüleştirirdi. Taş geri almak ya da şahtan kaçmak gibi doğal hamleler sayılmaz. |
 | ★ | **En iyi** | Bilgisayarın da seçeceği hamle. |
-| ✓✓ | **Çok iyi** | En iyisine çok yakın (kazanma şansı 2 puandan az düştü). |
+| ✓ | **Çok iyi** | En iyisine çok yakın (kazanma şansı 2 puandan az düştü). |
 | ✓ | **İyi** | Fena değil (5 puandan az düştü); açıklama daha iyisini söyler. |
 | □ | **Zorunlu** | Başka yasal hamle yoktu. |
-| ?! | **Yanlışlık** | 5-10 puan kaybettirdi. |
-| ? | **Hata** | 10-20 puan kaybettirdi. |
+| ? | **Yanlışlık** | 5-10 puan kaybettirdi. |
+| ✕ | **Hata** | 10-20 puan kaybettirdi. |
 | ?? | **Büyük hata** | 20 puan ya da daha fazla kaybettirdi. |
 
 - **İyi hamlelerin açıklaması** hamlenin ne yaptığını söyler: "En iyi hamle. Atı alıyor ve şah çekiyor.", "Son taş hazineye düşüyor, bir daha oynuyor.", "Atari yapıyor: karşıdaki 2 taş bir hamle sonra alınabilir.", "Dama oluyor.", "Köşeyi alıyor, bu taş bir daha çevrilemez."
 - **Senin hatalarının açıklaması** neyin ters gittiğini anlatır (aşağıda her oyunun bölümünde). Tahtada kırmızı ok senin hamleni, yeşil ok daha iyisini gösterir.
 - **Rakibin hatalarında** bunu nasıl cezalandıracağın yazar: "Rakip hata yaptı. Şimdi en iyi cevap ♘xe5: piyonu alıyor." Tahtadaki yeşil işaret o cevabı gösterir; bulduysan "Sen de bunu buldun!" der.
-- **Oyun özeti** her etiketten kaç hamle yaptığını senin ve rakibin için ayrı ayrı gösterir.
-- Bu sürümden önce analiz edilmiş oyunlar açıldıklarında kendiliğinden yeniden analiz edilir. Artık her pozisyon incelendiği için analiz eskisinden biraz uzun sürer.
+- Bu sürümden önce analiz edilmiş oyunlar açıldıklarında kendiliğinden yeniden analiz edilir.
 
 ## Dersler (bütün oyunlarda aynı)
 

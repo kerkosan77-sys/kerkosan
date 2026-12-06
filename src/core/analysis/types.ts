@@ -48,6 +48,8 @@ export interface GameSummary {
 export interface GameAnalysis {
   version: number
   depth: number
+  /** A quick, shallower analysis shown while the full one is still running (never saved). */
+  quick?: boolean
   analyzedAt: number
   moves: MoveAnalysis[]
   summary: GameSummary

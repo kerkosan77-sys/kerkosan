@@ -148,6 +148,7 @@ export const mangalaModule: GameModule<MangalaState> = {
   levels: LEVELS,
   defaultLevel: 3,
   analysisDepth: 14,
+  quickAnalysis: { depth: 10 },
   phaseTips: {
     opening: [
       'İlk hamlelerde tekrar oynama fırsatlarını kullan.',

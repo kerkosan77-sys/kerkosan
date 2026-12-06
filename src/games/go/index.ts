@@ -142,6 +142,7 @@ export const goModule: GameModule<GoState> = {
   levels: LEVELS,
   defaultLevel: 2,
   analysisDepth: 10,
+  quickAnalysis: { depth: 2 },
   // Monte Carlo search is optimistic for the side to move at the root (about 2-4 points on 9x9).
   compareAfterBest: true,
   analysisRevision: 1,

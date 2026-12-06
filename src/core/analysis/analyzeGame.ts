@@ -18,9 +18,18 @@ export function analysisVersion(game: Pick<GameModule, 'analysisRevision'>): num
 const CANDIDATE_LINES = 3
 /** Lines searched where the opponent is to move: two, to see when a move was the only good one. */
 const OPPONENT_LINES = 2
+/** The quick analysis searches fewer lines: two for the user (to spot an only move), one for the opponent. */
+const QUICK_USER_LINES = 2
+const QUICK_OPPONENT_LINES = 1
 
 export interface AnalyzeOptions {
   depth?: number
+  /** Stop each search after this many milliseconds (engines that can stop by the clock). */
+  maxMs?: number
+  /** A quick look (fewer lines per position); the result is marked as quick. */
+  quick?: boolean
+  /** More engines (each in its own worker) that search positions at the same time as the first. */
+  helpers?: GameEngine[]
   onProgress?: (done: number, total: number) => void
   signal?: AbortSignal
   /** Awaited before each position: lets a game being played have the device's engines first. */
@@ -39,13 +48,14 @@ export async function searchAfterBest(
   mover: Side,
   lines: EngineLine[],
   depth: number,
+  maxMs?: number,
 ): Promise<number | null> {
   const best = lines[0]?.pv[0]
   if (!best || lines.some((line) => line.pv[0] === played)) return null
   const next = game.playAt(position, best)
   if (!next) return null
   if (next.ended) return next.ended === 'win' ? 100 : next.ended === 'loss' ? 0 : 50
-  const line = (await engine.analyze(next.position, { depth, multiPV: 1 }))[0]
+  const line = (await engine.analyze(next.position, { depth, multiPV: 1, maxMs }))[0]
   if (!line) return null
   const win = game.winPercent(line.score)
   return next.turn === mover ? win : 100 - win
@@ -77,23 +87,40 @@ export async function analyzeGame(
   const evals = new Map<number, EngineLine[]>()
   const afterBest = new Map<number, number>()
   const total = needed.length + (game.compareAfterBest ? n : 0)
+  const { maxMs, quick } = options
   let done = 0
+  let next = 0
+  let failed = false
   options.onProgress?.(0, total)
-  for (const i of needed) {
-    await options.pause?.()
-    if (options.signal?.aborted) throw new EngineCancelledError()
-    const multiPV = sideToMove(i) === userSide ? CANDIDATE_LINES : OPPONENT_LINES
-    const lines = await engine.analyze(positions[i], { depth, multiPV })
-    if (options.signal?.aborted) throw new EngineCancelledError()
-    evals.set(i, lines)
-    options.onProgress?.(++done, total)
-    if (game.compareAfterBest && i < n) {
-      const win = await searchAfterBest(game, engine, positions[i], history[i].code, history[i].side, lines, depth)
+
+  // Every engine takes the next position not yet searched, so several engines share the work.
+  const work = async (searcher: GameEngine) => {
+    while (next < needed.length && !failed) {
+      const i = needed[next++]
+      await options.pause?.()
+      if (options.signal?.aborted || failed) throw new EngineCancelledError()
+      const forUser = sideToMove(i) === userSide
+      const multiPV = quick ? (forUser ? QUICK_USER_LINES : QUICK_OPPONENT_LINES) : forUser ? CANDIDATE_LINES : OPPONENT_LINES
+      const lines = await searcher.analyze(positions[i], { depth, multiPV, maxMs })
       if (options.signal?.aborted) throw new EngineCancelledError()
-      if (win !== null) afterBest.set(i, win)
+      evals.set(i, lines)
       options.onProgress?.(++done, total)
+      if (game.compareAfterBest && i < n) {
+        const win = await searchAfterBest(game, searcher, positions[i], history[i].code, history[i].side, lines, depth, maxMs)
+        if (options.signal?.aborted) throw new EngineCancelledError()
+        if (win !== null) afterBest.set(i, win)
+        options.onProgress?.(++done, total)
+      }
     }
   }
+  await Promise.all(
+    [engine, ...(options.helpers ?? [])].map((searcher) =>
+      work(searcher).catch((error: unknown) => {
+        failed = true
+        throw error
+      }),
+    ),
+  )
 
   const moves = history.map((move, i) =>
     evaluateMove({
@@ -113,6 +140,7 @@ export async function analyzeGame(
   return {
     version: analysisVersion(game),
     depth,
+    ...(quick ? { quick: true } : {}),
     analyzedAt: Date.now(),
     moves,
     summary: summarize(

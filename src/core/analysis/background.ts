@@ -31,7 +31,16 @@ type Listener = (job: AnalysisJob) => void
 const jobs = new Map<string, AnalysisJob>()
 const listeners = new Map<string, Set<Listener>>()
 const running = new Map<string, Promise<GameRecord | null>>()
-let queue: Promise<unknown> = Promise.resolve()
+
+interface Queued {
+  game: GameModule
+  gameId: string
+  resolve: (record: GameRecord | null) => void
+}
+
+/** Games waiting for their turn, in order; one game is analysed at a time. */
+const waitingGames: Queued[] = []
+let working = false
 
 /**
  * While a game is played, analyses wait between positions: on a phone the computer opponent and the
@@ -86,16 +95,40 @@ export function watchAnalysis(gameId: string, listener: Listener): () => void {
 
 /**
  * Queues a saved game for analysis. Resolves with the analysed game, or null if it could not be
- * analysed. Asking again while it is queued or running returns the same promise.
+ * analysed. Asking again while it is queued or running returns the same promise. `first` puts the
+ * game at the front of the queue (the game the user just opened), even if it was already waiting.
  */
-export function queueAnalysis(game: GameModule, gameId: string): Promise<GameRecord | null> {
+export function queueAnalysis(game: GameModule, gameId: string, options: { first?: boolean } = {}): Promise<GameRecord | null> {
   const existing = running.get(gameId)
-  if (existing) return existing
+  if (existing) {
+    const index = waitingGames.findIndex((item) => item.gameId === gameId)
+    if (options.first && index > 0) waitingGames.unshift(...waitingGames.splice(index, 1))
+    return existing
+  }
   update({ gameId, status: 'waiting', done: 0, total: 0 })
-  const promise = queue.then(() => run(game, gameId)).finally(() => running.delete(gameId))
-  queue = promise.catch(() => undefined)
+  const promise = new Promise<GameRecord | null>((resolve) => {
+    const item = { game, gameId, resolve }
+    if (options.first) waitingGames.unshift(item)
+    else waitingGames.push(item)
+  })
   running.set(gameId, promise)
+  void promise.then(() => running.delete(gameId))
+  void work()
   return promise
+}
+
+/** Analyses the waiting games one after the other. */
+async function work() {
+  if (working) return
+  working = true
+  try {
+    while (waitingGames.length > 0) {
+      const item = waitingGames.shift()!
+      item.resolve(await run(item.game, item.gameId).catch(() => null))
+    }
+  } finally {
+    working = false
+  }
 }
 
 async function run(game: GameModule, gameId: string): Promise<GameRecord | null> {

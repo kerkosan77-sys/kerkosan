@@ -171,6 +171,7 @@ export const chessModule: GameModule<ChessState> = {
   levels: LEVELS,
   defaultLevel: 3,
   analysisDepth: 14,
+  quickAnalysis: { depth: 10, maxMs: 250 },
   errorTypes: CHESS_ERROR_TYPES,
   phaseTips: {
     opening: [
