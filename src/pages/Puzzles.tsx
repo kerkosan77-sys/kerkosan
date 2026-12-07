@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import TopBar from '../components/TopBar'
 import { EngineCancelledError } from '../core/engine'
 import { checkAnswer, engineEvaluator } from '../core/puzzles/checkAnswer'
-import { explainSolution, winChangeText } from '../core/puzzles/explainSolution'
+import { lineLabels } from '../core/analysis/evaluateMove'
+import { quickSettings } from '../core/analysis/quick'
+import { QUIET_RIGHT_MOVE, explainSolution, winChangeText } from '../core/puzzles/explainSolution'
 import { moveSound, sounds } from '../core/sound'
 import { dayKey, mixedOrder, todaysPuzzles } from '../core/puzzles/daily'
 import { BOX_INTERVAL_DAYS, boxCounts, duePuzzles, nextDueAt, relativeDay, schedule } from '../core/puzzles/leitner'
@@ -514,6 +516,24 @@ function SolutionExplanation({ game, puzzle, source }: { game: GameModule; puzzl
   const text = explainSolution(puzzle.explanation, facts)
   const original = source?.analysis?.moves.find((m) => m.ply === puzzle.ply)
   const change = winChangeText(original?.winBefore, original?.winAfter)
+  // How the game goes on after the right move, so its point can be seen move by move.
+  const [line, setLine] = useState<string[] | null>(null)
+  useEffect(() => {
+    let alive = true
+    const after = game.playAt(puzzle.position, puzzle.bestMove)
+    if (!after || after.ended) return
+    const { depth, maxMs } = quickSettings(game)
+    game
+      .engine('coach')
+      .analyze(after.position, { depth, multiPV: 1, maxMs: maxMs ?? 1500 })
+      .then((lines) => {
+        if (alive && lines[0]) setLine(lineLabels(game, after.position, lines[0].pv, 3))
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [game, puzzle])
   return (
     <div className="explain-block solution-explain">
       <p className="muted small">Oyundaki hatan</p>
@@ -522,8 +542,13 @@ function SolutionExplanation({ game, puzzle, source }: { game: GameModule; puzzl
       </p>
       <p className="muted small">Doğru hamle ne işe yarıyor?</p>
       <p>
-        <strong>{puzzle.bestLabel}</strong>: {text.right}
+        <strong>{puzzle.bestLabel}</strong>: {text.right ?? QUIET_RIGHT_MOVE}
       </p>
+      {line && line.length > 0 && (
+        <p className="muted small">
+          Doğru hamleden sonra beklenen devam: {puzzle.bestLabel} {line.join(' ')}
+        </p>
+      )}
       {change && <p className="solution-change">{change}</p>}
     </div>
   )

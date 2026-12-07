@@ -171,7 +171,7 @@ describe('analyzeGame for engines that compare after the best move', () => {
     const e4 = analysis.moves[0]
     expect(e4.winBefore).toBe(Math.round((100 - chessModule.winPercent(cp(-100))) * 10) / 10)
     expect(e4.drop).toBeCloseTo(e4.winBefore! - e4.winAfter!, 0)
-    expect(analysis.version).toBe(2006)
+    expect(analysis.version).toBe(2007)
   })
 
   it('skips the extra search when the played move was searched next to the best one', async () => {

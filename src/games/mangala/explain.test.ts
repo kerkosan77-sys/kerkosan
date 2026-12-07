@@ -215,7 +215,7 @@ describe('explainMangalaMove', () => {
       winBefore: 52,
       winAfter: 45,
     })
-    expect(result).toEqual({ type: 'other', text: 'Bu hamle birkaç hamle sonra taş kaybına yol açıyor. Daha iyisi şuydu: 5. kuyu.' })
+    expect(result).toEqual({ type: 'other', text: 'Bu hamle kazanma şansını düşürdü. Daha iyisi şuydu: 5. kuyu.' })
   })
 })
 

@@ -383,7 +383,7 @@ Alıştırmaların doğru cevapları elle yazılmak yerine çoğu zaman oyunun k
 Ana ekran her pencere boyutunda (telefon dahil) tek ekrana sığar, aşağı yukarı kaydırma gerekmez. Telefonda ekran ya da yazı boyutu büyütülmüşse (Android o zaman sayfaları da büyütür) ya da telefon yan tutuluyorsa, hiçbir şey kesilip daralmasın diye ana ekran hafifçe kayan normal bir sayfaya döner. Diğer sayfalar da büyütülmüş ekranda yana taşmaz: dar ekranda geri düğmesi yalnızca ← olur, uzun başlıklar "…" ile kısalır. Üstte oyun sekmeleri, solda büyük yeşil **Oyna** düğmesi ve altında **Dersler**, **Analiz**, **Bulmaca** düğmeleri, sağda **oyuncu özeti** vardır (telefonda özet düğmelerin altındadır ve kısadır).
 
 **Oyuncu özeti** (seçili oyun için):
-- **Puan düzeyin:** Puanının denk geldiği düzey ve bir sonrakine doğru dolan çubuk. Dokununca bütün düzeyler ve senin yerin açılır.
+- **Düzeyin:** Düzenli olarak yenebildiğin en güçlü bot (bkz. "Düzeyler") ve bir sonrakine doğru dolan çubuk. Dokununca bütün düzeyler, senin yerin ve bir sonraki düzey için kaç galibiyet gerektiği açılır.
 - **Sana uygun bot:** Aynı seviyede son 3 oyunun 2'sini kazandıysan bir üst seviye, 2'sini kaybettiysen bir alt seviye, yoksa aynı seviye önerilir. Oyna ekranında bu seviyenin yanında "Sana uygun" yazar.
 - **Oyunun aşamaları:** Son 10 analiz edilmiş oyunda oyun başı, ortası ve sonunda 10 hamlede kaç hata ve büyük hata yaptığın; en zor aşama turuncu gösterilir.
 - **Dikkat et:** Son oyunundaki en büyük hatan (hangi hamle olduğu ve ne yapman gerektiği; dokununca analizde o an açılır), ve en zor aşaman ya da sık yaptığın başka bir hata için bir öğüt. Öğütler her oyunda her aşama için birkaç tanedir ve uygulama her açıldığında başka biri seçilir. Telefonda biri gösterilir.
@@ -411,22 +411,17 @@ Asıl puan oyunu kazanmaktan ya da kaybetmekten gelir. Hamlelerden yalnızca en 
 
 Bilgisayara karşı sonuç: kazanmak **seviye × 10**, berabere **seviye × 4**, kaybetmek **−(9 − seviye) × 6** puan. Güçlü bota kaybetmek az, zayıf bota kaybetmek çok götürür; güçlü botu yenmek çok getirir. Dışarıdan eklenen oyunlarda yalnızca hamle puanı sayılır. Hamle puanı oyun analiz edilince eklenir.
 
-### Puan düzeyleri
+### Düzeyler
 
-Her oyunun toplam puanı, botların 8 düzeyinden birine denk gelir: puanın arttıkça düzeyin yükselir. Puan çoğunlukla kazanılan oyunlardan gelir; hamleler biraz ekler, bu yüzden hamlesi çok olan oyunlarda aralıklar biraz daha geniştir. Ana ekrandaki **Puan düzeyin** kutusu düzeyini ve bir sonrakine kalan puanı gösterir; kutuya ya da ⭐ puana dokununca bütün düzeyler aralıklarıyla açılır. Oyun bitince bir üst düzeye çıktıysan bunu oyun ekranı söyler.
+Düzeyin, puana göre değil **hangi botları yenebildiğine** göre belirlenir (puan çok oynadıkça birikir; o yüzden düzeyi ölçmez):
 
-| Düzey | Mangala | Reversi | Satranç | Dama, Go |
-| --- | --- | --- | --- | --- |
-| 1. Çok kolay | 0–124 | 0–124 | 0–149 | 0–174 |
-| 2. Kolay | 125–324 | 125–349 | 150–399 | 175–449 |
-| 3. Kolay+ | 325–599 | 350–674 | 400–749 | 450–849 |
-| 4. Orta | 600–999 | 675–1.124 | 750–1.249 | 850–1.449 |
-| 5. Orta+ | 1.000–1.499 | 1.125–1.699 | 1.250–1.899 | 1.450–2.199 |
-| 6. Zor | 1.500–2.149 | 1.700–2.424 | 1.900–2.699 | 2.200–3.099 |
-| 7. Çok zor | 2.150–2.949 | 2.425–3.324 | 2.700–3.699 | 3.100–4.249 |
-| 8. Usta | 2.950+ | 3.325+ | 3.700+ | 4.250+ |
+- **Çıkmak:** Bir düzeye çıkmak için o düzeyin botunu **son 5 oyunun en az 3'ünde** yenmelisin. Daha güçlü bir botu böyle yenersen doğrudan onun düzeyine çıkarsın.
+- **İnmek:** Kendi düzeyindeki ya da daha kolay botlara **art arda 3 kez** kaybedersen bir düzey inersin. Daha güçlü botlara kaybetmek düzeyini düşürmez; beraberlik ya da galibiyet kayıp serisini bozar.
+- Başta bir düzeyin yoktur; ilk düzeyin, bir botu son 5 oyunun 3'ünde yendiğinde gelir. Yalnızca bilgisayara karşı oynadığın oyunlar sayılır; eski oyunların da hesaba katılır.
 
-Puan düzeyi ne kadar yol aldığını gösterir. **Sana uygun bot** ise son sonuçlarına bakar (aynı seviyede 3 oyunun 2'sini kazanınca bir üst seviye önerilir), yani hangi botla oynaman gerektiğini söyler.
+Ana ekrandaki **Düzeyin** kutusu düzeyini gösterir; kutuya ya da ⭐ puana dokununca bütün düzeyler ve bir sonraki düzeyin botunu son oyunlarda kaç kez yendiğin açılır ("Orta botunu son 5 oyunda 2 kez yendin; Orta düzeyi için 1 galibiyet daha"). Oyun bitince bir üst düzeye çıktıysan ya da indiysen bunu oyun ekranı söyler.
+
+**Puan** ise ne kadar oynadığını ve iyi hamlelerini gösterir; düzeyi belirlemez. **Sana uygun bot** son sonuçlarına bakar (aynı seviyede 3 oyunun 2'sini kazanınca bir üst seviye önerilir), yani hangi botla oynaman gerektiğini söyler.
 
 Puan ana ekrandaki özette (son oyunun getirdiğiyle), son oyunlar listesinde, oyun bitti ekranında ve analiz ekranında görünür. Özetteki **📈 satırı** son 10 oyundaki hata oranını önceki 10 oyunla karşılaştırır: uygulamanın işe yarayıp yaramadığını en kolay buradan görürsün.
 

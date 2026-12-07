@@ -3,6 +3,7 @@ import { sortedErrorTypes } from '../analysis/summary'
 import { outcomeFor, type RecordOutcome } from '../records'
 import type { GameModule, GamePhase, Side } from '../types'
 import { analysable } from '../analysable'
+import { levelFromGames, type BotLevel } from './level'
 import { pointsTotal } from './points'
 
 /**
@@ -41,6 +42,8 @@ export interface PlayerSummary {
   rated: number
   /** The bot level the user plays like (1..max), or null with too few games. */
   level: number | null
+  /** The level from wins against the bots (see level.ts): the strongest bot beaten regularly. */
+  botLevel: BotLevel
   /** The bot level to play next. */
   recommended: number
   /** Why that level is suggested. */
@@ -152,6 +155,7 @@ export function playerSummary(games: GameRecord[], game: ModuleInfo): PlayerSumm
   return {
     rated: rated.length,
     level,
+    botLevel: levelFromGames(games, maxLevel),
     recommended,
     reason,
     phases,

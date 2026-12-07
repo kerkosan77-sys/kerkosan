@@ -1,3 +1,4 @@
+import { generalErrorText } from '../../core/analysis/moveText'
 import type { ExplainInput, Explanation, Side } from '../../core/types'
 import { opposite } from '../../core/types'
 import { BLACK, EMPTY } from './fastboard'
@@ -320,9 +321,5 @@ export function explainGoMove(input: ExplainInput): Explanation & { type: GoErro
   }
 
   // 8. Nothing specific found.
-  let text: string
-  if (input.winBefore >= 60 && input.winAfter < 55) text = 'Bu hamleyle elindeki üstünlüğü kaybettin.'
-  else if (input.winBefore >= 40 && input.winAfter < 35) text = 'Bu hamleden sonra durumun zorlaştı.'
-  else text = 'Bu hamleden sonra rakibin durumu güçlendi.'
-  return { text: text + lostText + better, type: 'other' }
+  return { text: generalErrorText(input) + lostText + better, type: 'other' }
 }

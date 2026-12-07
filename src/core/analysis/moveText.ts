@@ -62,6 +62,37 @@ export function liveOpponentErrorText(classification: Classification, userReplie
   return join(verdict, classification === 'inaccuracy' ? 'Durumun biraz iyileşti.' : 'Senin için bir fırsat doğdu: bulabilir misin?')
 }
 
+/** "%43'e", "%40'a", "%6'ya": a percentage read aloud with the dative ending. */
+export function percentTo(n: number): string {
+  const ones = n % 10
+  const tens = Math.floor(n / 10) % 10
+  let ending: string
+  if (n === 100) ending = 'e'
+  else if (n === 0) ending = 'a'
+  else if (ones === 0) ending = ['a', 'a', 'ye', 'a', 'a', 'ye', 'a', 'e', 'e', 'a'][tens]
+  else ending = ['', 'e', 'ye', 'e', 'e', 'e', 'ya', 'ye', 'e', 'a'][ones]
+  return `%${n}'${ending}`
+}
+
+/**
+ * An error with no clearer cause (no piece lost, no mate, no double attack found): what it meant and
+ * how the game goes on, move by move, instead of a vague "pozisyonun zayıfladı". The numbers are shown
+ * next to the explanation, so the words say what they mean.
+ * "Bu hamleyle oyun rakibin lehine döndü. Rakip şimdi ♕h4 oynayabilir; bilgisayarın beklediği devam: ♕h4 ♘f5 ♕g5."
+ */
+export function generalErrorText(input: { winBefore: number; winAfter: number; replyLabels?: string[]; replyByMover?: boolean }): string {
+  let cost: string
+  if (input.winBefore >= 60 && input.winAfter < 55) cost = 'Öndeydin; bu hamleyle üstünlüğün gitti.'
+  else if (input.winBefore >= 45 && input.winAfter < 45) cost = 'Bu hamleyle oyun rakibin lehine döndü.'
+  else if (input.winBefore < 45) cost = 'Zaten zor olan durumun bu hamleyle daha da zorlaştı.'
+  else cost = 'Bu hamle kazanma şansını düşürdü.'
+  const line = input.replyLabels ?? []
+  if (line.length === 0) return cost
+  if (input.replyByMover) return `${cost} Bilgisayarın beklediği devam: ${line.join(' ')} (ilk hamle yine senin).`
+  const rest = line.length > 1 ? `; bilgisayarın beklediği devam: ${line.join(' ')}` : ''
+  return `${cost} Rakip şimdi ${line[0]} oynayabilir${rest}.`
+}
+
 const upperFirst = (text: string) => text.charAt(0).toLocaleUpperCase('tr-TR') + text.slice(1)
 const sentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`)
 

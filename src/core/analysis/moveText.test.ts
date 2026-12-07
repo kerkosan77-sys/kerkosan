@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { classifyMove, type MoveClassInput } from '../classify'
-import { factsSentence, goodMoveText, opponentErrorText } from './moveText'
+import { factsSentence, generalErrorText, goodMoveText, opponentErrorText, percentTo } from './moveText'
 
 const base: MoveClassInput = { drop: 0, isTopMove: true, winBest: 55, winAfter: 55, secondGap: 3 }
 
@@ -54,5 +54,28 @@ describe('move texts', () => {
       'Rakip hata yaptı. Şimdi en iyi cevap H4. Atari yapıyor: karşıdaki taş alınabilir.',
     )
     expect(opponentErrorText('blunder', null, '3. kuyu')).toBe('Rakip büyük bir hata yaptı. Daha iyisi 3. kuyu idi.')
+  })
+})
+
+describe('errors without a clearer cause', () => {
+  it('says what the move cost and how the game goes on', () => {
+    expect(generalErrorText({ winBefore: 54.4, winAfter: 43.2, replyLabels: ['♕h4', '♘f5', '♕g5'] })).toBe(
+      'Bu hamleyle oyun rakibin lehine döndü. Rakip şimdi ♕h4 oynayabilir; bilgisayarın beklediği devam: ♕h4 ♘f5 ♕g5.',
+    )
+    expect(generalErrorText({ winBefore: 72, winAfter: 48, replyLabels: ['d5'] })).toBe('Öndeydin; bu hamleyle üstünlüğün gitti. Rakip şimdi d5 oynayabilir.')
+    expect(generalErrorText({ winBefore: 40, winAfter: 30 })).toBe('Zaten zor olan durumun bu hamleyle daha da zorlaştı.')
+    expect(generalErrorText({ winBefore: 80, winAfter: 70 })).toBe('Bu hamle kazanma şansını düşürdü.')
+  })
+
+  it('knows when the same player moves again', () => {
+    expect(generalErrorText({ winBefore: 60, winAfter: 58, replyLabels: ['4. kuyu', '2. kuyu'], replyByMover: true })).toBe(
+      'Bu hamle kazanma şansını düşürdü. Bilgisayarın beklediği devam: 4. kuyu 2. kuyu (ilk hamle yine senin).',
+    )
+  })
+
+  it('writes the ending of a percentage read aloud', () => {
+    expect([0, 3, 6, 9, 10, 20, 30, 40, 43, 50, 60, 70, 80, 90, 100].map(percentTo)).toEqual([
+      "%0'a", "%3'e", "%6'ya", "%9'a", "%10'a", "%20'ye", "%30'a", "%40'a", "%43'e", "%50'ye", "%60'a", "%70'e", "%80'e", "%90'a", "%100'e",
+    ])
   })
 })

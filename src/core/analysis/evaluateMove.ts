@@ -102,6 +102,7 @@ export function evaluateMove(input: EvaluateMoveInput): MoveAnalysis {
   const betterLabel = isTopMove ? null : analysis.bestLabel
 
   if (analysis.isUserMove && isErrorClass(classification)) {
+    const replyLabels = reply ? lineLabels(game, move.after, reply.pv, 3) : undefined
     const explanation = game.explain({
       before: move.before,
       move: move.code,
@@ -111,6 +112,8 @@ export function evaluateMove(input: EvaluateMoveInput): MoveAnalysis {
       winBefore: winBest,
       winAfter,
       endedInDraw: ended === 'draw',
+      replyLabels,
+      replyByMover: input.sideAfter === mover,
     })
     analysis.explanation = explanation.text
     analysis.errorType = explanation.type
@@ -157,6 +160,21 @@ export function winForSide(game: Pick<GameModule, 'winPercent'>, lines: EngineLi
   if (!best) return null
   const win = game.winPercent(best.score)
   return toMove === side ? win : 100 - win
+}
+
+/** The first moves of an engine line as the labels the user sees ("♕h4", "4. kuyu"). */
+export function lineLabels(game: Pick<GameModule, 'playAt'>, position: string, pv: string[], count: number): string[] {
+  const labels: string[] = []
+  let at = position
+  for (const code of pv.slice(0, count)) {
+    // Simple stand-in games in tests may not have playAt.
+    const played = game.playAt?.(at, code)
+    if (!played) break
+    labels.push(played.label)
+    at = played.position
+    if (played.ended) break
+  }
+  return labels
 }
 
 function round1(value: number): number {

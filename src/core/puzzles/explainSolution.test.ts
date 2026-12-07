@@ -15,10 +15,10 @@ describe('puzzle solution text', () => {
     expect(text.right).toBe('Amacı: taşlarını kaçırmak.')
   })
 
-  it('always has something to say', () => {
+  it('says plainly when the right move does nothing that stands out', () => {
     expect(explainSolution('', null)).toEqual({
-      mistake: 'Bu hamle durumunu kötüleştirdi.',
-      right: 'Oyundaki tehlikeyi önlüyor ve durumunu koruyor.',
+      mistake: 'Bu hamle kazanma şansını düşürdü.',
+      right: null,
     })
   })
 

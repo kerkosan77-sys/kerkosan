@@ -12,7 +12,7 @@ import { playerSummary, type PlayerSummary } from './player'
  */
 
 /** Bump when the player summary changes shape or meaning: stored summaries are then worked out again. */
-export const SUMMARY_VERSION = 2
+export const SUMMARY_VERSION = 3
 
 export interface Progress {
   gameId: GameId

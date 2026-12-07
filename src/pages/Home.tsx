@@ -28,7 +28,7 @@ import {
 import { cachedProgress, loadProgress, type Progress } from '../core/stats/homeCache'
 import type { PlayerSummary } from '../core/stats/player'
 import { MOVE_POINTS, RESULT_POINTS, signed } from '../core/stats/points'
-import { pointsRank, rangeText, rankLadder } from '../core/stats/rank'
+import { LOSSES_TO_DROP, WINDOW, WINS_NEEDED, nextLevelText, type BotLevel } from '../core/stats/level'
 import { CLASSIFICATION_INFO, type Classification } from '../core/classify'
 import { setGameTheme } from '../core/theme'
 import { navigate } from '../router'
@@ -254,7 +254,7 @@ export default function Home() {
           {panel === 'data' && <DataCard onRestored={() => setDataVersion((v) => v + 1)} />}
           {panel === 'install' && <InstallCard />}
           {panel === 'cloud' && <CloudCard onSynced={() => setDataVersion((v) => v + 1)} />}
-          {panel === 'ranks' && module && <RankCard game={module} points={current?.summary.points ?? 0} />}
+          {panel === 'ranks' && module && current && <RankCard game={module} points={current.summary.points} state={current.summary.botLevel} />}
         </Modal>
       )}
     </div>
@@ -399,7 +399,8 @@ function PlayerCard({ game, progress, onShowRanks }: { game: GameModule; progres
   const tips = tipsFor(game, summary)
   const hasPhases = summary.phases.some((p) => p.moves > 0)
   const top = Math.max(1, ...summary.phases.map((p) => p.per10))
-  const rank = pointsRank(summary.points, game.id, game.levels)
+  const state = summary.botLevel
+  const levelProgress = state.next ? (WINS_NEEDED - state.next.winsNeeded) / WINS_NEEDED : 1
 
   return (
     <section className="player-card">
@@ -407,7 +408,7 @@ function PlayerCard({ game, progress, onShowRanks }: { game: GameModule; progres
         <h2>
           Oyuncu özeti<span className="player-game-name"> · {game.name}</span>
         </h2>
-        <button type="button" className="points-badge" onClick={onShowRanks} title="Puan düzeylerini gör">
+        <button type="button" className="points-badge" onClick={onShowRanks} title="Düzeyleri ve puanı gör">
           ⭐ {summary.points.toLocaleString('tr-TR')} puan
           {summary.lastPoints !== null && summary.lastPoints !== 0 && (
             <small className={summary.lastPoints > 0 ? 'up' : 'down'}>{signed(summary.lastPoints)}</small>
@@ -415,14 +416,20 @@ function PlayerCard({ game, progress, onShowRanks }: { game: GameModule; progres
         </button>
       </div>
       <div className="player-levels">
-        <button type="button" className="level-box rank-box" onClick={onShowRanks} title="Puan düzeylerini gör">
-          <span>Puan düzeyin</span>
+        <button type="button" className="level-box rank-box" onClick={onShowRanks} title="Düzeyleri gör">
+          <span>Düzeyin</span>
           <strong>
-            <span className="rank-number">{rank.level}. düzey · </span>
-            {rank.name}
+            {state.level > 0 ? (
+              <>
+                <span className="rank-number">{state.level}. düzey · </span>
+                {levelName(game, state.level)}
+              </>
+            ) : (
+              'Henüz yok'
+            )}
           </strong>
           <span className="rank-bar" aria-hidden="true">
-            <span style={{ width: `${Math.round(rank.progress * 100)}%` }} />
+            <span style={{ width: `${Math.round(levelProgress * 100)}%` }} />
           </span>
         </button>
         <div className="level-box suggested">
@@ -695,7 +702,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   )
 }
 
-const PANEL_TITLES = { data: 'Verilerin', install: 'Uygulama olarak kur', cloud: 'Google ile eşitleme', ranks: 'Puan düzeyleri' } as const
+const PANEL_TITLES = { data: 'Verilerin', install: 'Uygulama olarak kur', cloud: 'Google ile eşitleme', ranks: 'Düzeyler' } as const
 
 function syncedText(result: SyncResult): string {
   if (result.games === 0 && result.puzzles === 0) return 'Eşitlendi. Her şey güncel.'
@@ -813,36 +820,64 @@ function CloudCard({ onSynced }: { onSynced: () => void }) {
 /** Moves that change the points, best first (moves worth 0 are left out). */
 const POINT_MOVES = (Object.keys(MOVE_POINTS) as Classification[]).filter((c) => MOVE_POINTS[c] !== 0)
 
-/** Every level of the game with its points range, where the user is, and how points are earned. */
-function RankCard({ game, points }: { game: GameModule; points: number }) {
-  const rank = pointsRank(points, game.id, game.levels)
+/** Every level of the game, where the user is and what the next level needs; then how points are earned. */
+function RankCard({ game, points, state }: { game: GameModule; points: number; state: BotLevel }) {
+  const nameOf = (level: number) => levelName(game, level)
   return (
     <section className="rank-card">
       <p className="small">
-        <strong>{points.toLocaleString('tr-TR')} puan</strong> ile <strong>{rank.name}</strong> düzeyindesin.
-        {rank.next && <> {rank.next.name} için {rank.toNext.toLocaleString('tr-TR')} puan daha topla.</>}
+        {state.level > 0 ? (
+          <>
+            Şu an <strong>{nameOf(state.level)}</strong> düzeyindesin.
+          </>
+        ) : (
+          'Henüz bir düzeyin yok.'
+        )}{' '}
+        {nextLevelText(state, nameOf)}
       </p>
+      {state.level > 0 && state.lossStreak > 0 && (
+        <p className="muted small">
+          Kendi düzeyindeki ya da daha kolay botlara art arda {state.lossStreak} kez kaybettin; {LOSSES_TO_DROP} olursa bir düzey inersin.
+        </p>
+      )}
       <ol className="rank-ladder">
-        {rankLadder(game.id, game.levels)
-          .slice()
-          .reverse()
+        {[...game.levels]
+          .sort((a, b) => b.id - a.id)
           .map((step) => (
-            <li key={step.level} className={step.level === rank.level ? 'current' : step.level < rank.level ? 'passed' : ''}>
+            <li key={step.id} className={step.id === state.level ? 'current' : step.id < state.level ? 'passed' : ''}>
               <span className="rank-name">
-                {step.level}. {step.name}
+                {step.id}. {step.name}
               </span>
-              <span className="rank-range">{rangeText(step)}</span>
-              {step.level === rank.level && <span className="rank-here">sen buradasın</span>}
+              <span className="rank-range">
+                {step.id === state.next?.level
+                  ? state.next.played === 0
+                    ? 'henüz oynamadın'
+                    : `son ${state.next.played} oyunda ${state.next.wins} galibiyet`
+                  : step.id < state.level
+                    ? '✓'
+                    : ''}
+              </span>
+              {step.id === state.level && <span className="rank-here">sen buradasın</span>}
             </li>
           ))}
       </ol>
+      <h3>Düzey nasıl değişir?</h3>
+      <p className="muted small">
+        Bir düzeye çıkmak için o düzeyin botunu son {WINDOW} oyunun en az {WINS_NEEDED}'ünde yenmelisin. Daha güçlü bir botu böyle
+        yenersen doğrudan onun düzeyine çıkarsın. Kendi düzeyindeki ya da daha kolay botlara art arda {LOSSES_TO_DROP} kez kaybedersen bir
+        düzey inersin; daha güçlü botlara kaybetmek düzeyini düşürmez.
+      </p>
       <h3>Puan nasıl kazanılır?</h3>
+      <p className="small">
+        Toplam <strong>{points.toLocaleString('tr-TR')} puan</strong>. Puan düzeyini belirlemez: ne kadar oynadığını ve iyi hamlelerini
+        gösterir.
+      </p>
       <p className="muted small">
         Her hamlen analiz edilir:{' '}
         {POINT_MOVES.map((c) => `${CLASSIFICATION_INFO[c].label} ${signed(MOVE_POINTS[c])}`).join(', ')}; İyi ve Çok iyi hamleler 0. Asıl
         puan sonuçtan gelir: bilgisayarı yenmek {RESULT_POINTS.win} × bot seviyesi kadar puan getirir, berabere {RESULT_POINTS.draw} × bot
         seviyesi, kaybetmek {RESULT_POINTS.loss} × (9 − bot seviyesi) kadar götürür: güçlü bota kazanmak daha değerli, zayıf bota
-        kaybetmek daha pahalı. Hamlesi çok olan oyunlarda aralıklar biraz daha geniş.
+        kaybetmek daha pahalı.
       </p>
     </section>
   )

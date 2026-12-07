@@ -11,7 +11,7 @@ import { CLASSIFICATION_INFO, isErrorClass } from '../core/classify'
 import { moveSound, sounds } from '../core/sound'
 import { cachedProgress, loadProgress } from '../core/stats/homeCache'
 import { pointsTotal, signed } from '../core/stats/points'
-import { pointsRank, type PointsRank } from '../core/stats/rank'
+import { WINDOW, WINS_NEEDED, levelFromGames, nextLevelText, type BotLevel } from '../core/stats/level'
 import { EngineCancelledError } from '../core/engine'
 import { MODE_LABELS, dotColor, newId, resignation } from '../core/records'
 import type { CoachWarning, GameEnd, GameModule, Level, MoveRecord, Side } from '../core/types'
@@ -117,9 +117,10 @@ export default function Play({ game }: { game: GameModule }) {
       listGames(game.id)
         .then((games) => {
           if (!alive) return
-          const { total, perGame } = pointsTotal(games)
-          const before = pointsRank(total - (perGame.get(savedGameId) ?? 0), game.id, game.levels)
-          setEndRank({ total, rank: pointsRank(total, game.id, game.levels), previousLevel: before.level })
+          const { total } = pointsTotal(games)
+          const state = levelFromGames(games, Math.max(...game.levels.map((l) => l.id)))
+          const nameOf = (id: number) => game.levels.find((l) => l.id === id)?.name ?? `${id}. düzey`
+          setEndRank({ text: rankText(total, state, nameOf), up: state.level > state.previous })
         })
         .catch(() => undefined)
     })
@@ -862,18 +863,25 @@ function CoachPanel({
 }
 
 interface EndRank {
-  total: number
-  rank: PointsRank
-  previousLevel: number
+  text: string
+  /** The game moved the player up a level. */
+  up: boolean
 }
 
-/** "Toplam 340 puan · Kolay+ düzeyi (Orta'ya 160 puan kaldı)", with a cheer when the game moved the player up a level. */
-function rankText({ total, rank, previousLevel }: EndRank): string {
-  const where = `Toplam ${total.toLocaleString('tr-TR')} puan · ${rank.level}. düzey ${rank.name}`
-  const left = rank.next ? ` (${rank.next.name} düzeyine ${rank.toNext.toLocaleString('tr-TR')} puan kaldı).` : ' (en üst düzey).'
-  if (rank.level > previousLevel) return `🎉 Tebrikler, ${rank.name} düzeyine çıktın! ${where}${left}`
-  if (rank.level < previousLevel) return `${where}${left} Bir düzey indin: acele etme, tekrar çıkarsın.`
-  return `${where}${left}`
+/**
+ * The level after the game (the strongest bot beaten regularly) and what the next one needs, with a
+ * cheer when the game moved the player up; then the points total.
+ */
+function rankText(total: number, state: BotLevel, nameOf: (level: number) => string): string {
+  const points = ` Toplam ${total.toLocaleString('tr-TR')} puan.`
+  if (state.level > state.previous) {
+    return `🎉 Tebrikler, ${nameOf(state.level)} düzeyine çıktın: bu botu son ${WINDOW} oyunun en az ${WINS_NEEDED}'ünde yendin!${points}`
+  }
+  if (state.level < state.previous) {
+    return `Bir düzey indin${state.level > 0 ? ` (${nameOf(state.level)})` : ''}: acele etme, tekrar çıkarsın. ${nextLevelText(state, nameOf)}${points}`
+  }
+  const where = state.level > 0 ? `Düzeyin: ${nameOf(state.level)}.` : 'Henüz bir düzeyin yok.'
+  return `${where} ${nextLevelText(state, nameOf)}${points}`
 }
 
 /** Progress of the background analysis of the game that just ended, how many puzzles it saved, and the points level. */
@@ -886,7 +894,7 @@ function EndAnalysisStatus({ job, rank, cloudSaved }: { job: AnalysisJob; rank: 
           ✓ Oyun kaydedildi.{job.points !== undefined && ` Sonucundan ${signed(job.points)} puan.`} Bu tahta boyutunda hamle analizi
           yapılmıyor.
         </p>
-        {rank && <p className={`end-rank${rank.rank.level > rank.previousLevel ? ' level-up' : ''}`}>{rankText(rank)}</p>}
+        {rank && <p className={`end-rank${rank.up ? ' level-up' : ''}`}>{rank.text}</p>}
         {cloudSaved && <p className="end-cloud">☁️ Google Drive'a kaydedildi.</p>}
       </div>
     )
@@ -899,7 +907,7 @@ function EndAnalysisStatus({ job, rank, cloudSaved }: { job: AnalysisJob; rank: 
           ✓ Analiz hazır.{job.points !== undefined && ` Bu oyundan ${signed(job.points)} puan.`}{' '}
           {n > 0 ? `Hatalarından ${n} yeni bulmaca kaydedildi.` : 'Bu oyundan yeni bulmaca çıkmadı: büyük bir hata yapmadın.'}
         </p>
-        {rank && <p className={`end-rank${rank.rank.level > rank.previousLevel ? ' level-up' : ''}`}>{rankText(rank)}</p>}
+        {rank && <p className={`end-rank${rank.up ? ' level-up' : ''}`}>{rank.text}</p>}
         {cloudSaved && <p className="end-cloud">☁️ Google Drive'a kaydedildi.</p>}
       </div>
     )

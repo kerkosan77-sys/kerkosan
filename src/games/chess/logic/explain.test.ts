@@ -181,7 +181,7 @@ describe('explainMove', () => {
       winAfter: 45,
     })
     expect(result.type).toBe('other')
-    expect(result.text).toBe('Bu hamle pozisyonunu zayıflattı. Daha iyisi şuydu: e4.')
+    expect(result.text).toBe('Bu hamle kazanma şansını düşürdü. Daha iyisi şuydu: e4.')
   })
 
   it('works from black\'s side too', () => {

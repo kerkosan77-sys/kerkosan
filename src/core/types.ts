@@ -120,6 +120,10 @@ export interface ExplainInput {
   winBefore: number
   winAfter: number
   endedInDraw?: boolean
+  /** The engine's expected continuation after the move, as move labels (a few moves). */
+  replyLabels?: string[]
+  /** The player who made the move also makes the first move of that continuation (an extra turn). */
+  replyByMover?: boolean
 }
 
 /**

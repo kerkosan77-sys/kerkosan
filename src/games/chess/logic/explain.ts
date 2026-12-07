@@ -1,4 +1,5 @@
 import { Chess, type Color, type Move } from 'chess.js'
+import { generalErrorText } from '../../../core/analysis/moveText'
 import type { Score } from '../engine/uci'
 import type { ChessErrorType as ErrorType } from './errorTypes'
 import { formatSan, joinTurkish, PIECE_VALUE, PIECE_WORDS } from './pieces'
@@ -18,6 +19,8 @@ export interface ExplainInput {
   winAfter: number
   /** The move ended the game in a draw (stalemate, repetition, ...). */
   endedInDraw?: boolean
+  /** The engine's expected continuation after the move, as move labels. */
+  replyLabels?: string[]
 }
 
 export interface Explanation {
@@ -110,12 +113,8 @@ export function explainMove(input: ExplainInput): Explanation {
   let text: string
   if (input.endedInDraw && input.winBefore >= 65) {
     text = 'Bu hamle oyunu berabereye götürdü, oysa kazanma şansın yüksekti.'
-  } else if (input.winBefore >= 60 && input.winAfter < 55) {
-    text = 'Bu hamleyle elindeki avantajı kaybettin.'
-  } else if (input.winBefore >= 40 && input.winAfter < 35) {
-    text = 'Bu hamleden sonra pozisyonun zorlaştı.'
   } else {
-    text = 'Bu hamle pozisyonunu zayıflattı.'
+    text = generalErrorText(input)
   }
   return { text: text + better, type: 'other' }
 }

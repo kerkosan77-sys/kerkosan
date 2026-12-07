@@ -1,3 +1,4 @@
+import { generalErrorText } from '../../core/analysis/moveText'
 import type { ExplainInput, Explanation, Score, Side } from '../../core/types'
 import { STORE, applyMove, decode, pitNumber, winner, type MoveResult, type Position } from './rules'
 
@@ -239,9 +240,5 @@ export function explainMangalaMove(input: ExplainInput): Explanation & { type: M
       type: 'other',
     }
   }
-  let text: string
-  if (input.winBefore >= 60 && input.winAfter < 55) text = 'Bu hamleyle elindeki avantajı kaybettin.'
-  else if (input.winBefore >= 40 && input.winAfter < 35) text = 'Bu hamleden sonra durumun zorlaştı.'
-  else text = 'Bu hamle birkaç hamle sonra taş kaybına yol açıyor.'
-  return { text: text + better, type: 'other' }
+  return { text: generalErrorText(input) + better, type: 'other' }
 }

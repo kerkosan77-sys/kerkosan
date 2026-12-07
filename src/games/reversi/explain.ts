@@ -1,3 +1,4 @@
+import { generalErrorText } from '../../core/analysis/moveText'
 import type { ExplainInput, Explanation, Score, Side } from '../../core/types'
 import {
   CORNERS,
@@ -122,9 +123,5 @@ export function explainReversiMove(input: ExplainInput): Explanation & { type: R
   }
 
   // 7. Nothing specific found.
-  let text: string
-  if (input.winBefore >= 60 && input.winAfter < 55) text = 'Bu hamleyle elindeki üstünlüğü kaybettin.'
-  else if (input.winBefore >= 40 && input.winAfter < 35) text = 'Bu hamleden sonra durumun zorlaştı.'
-  else text = 'Bu hamleden sonra rakibin durumu güçlendi.'
-  return { text: text + better, type: 'other' }
+  return { text: generalErrorText(input) + better, type: 'other' }
 }

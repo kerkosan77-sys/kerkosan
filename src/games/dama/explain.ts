@@ -1,3 +1,4 @@
+import { generalErrorText } from '../../core/analysis/moveText'
 import type { ExplainInput, Explanation, Score, Side } from '../../core/types'
 import {
   KING,
@@ -197,9 +198,5 @@ export function explainDamaMove(input: ExplainInput): Explanation & { type: Dama
   }
 
   // 6. Nothing specific found.
-  let text: string
-  if (input.winBefore >= 60 && input.winAfter < 55) text = 'Bu hamleyle elindeki üstünlüğü kaybettin.'
-  else if (input.winBefore >= 40 && input.winAfter < 35) text = 'Bu hamleden sonra durumun zorlaştı.'
-  else text = 'Bu hamleden sonra rakibin durumu güçlendi.'
-  return { text: prefix(text) + better, type: 'other' }
+  return { text: prefix(generalErrorText(input)) + better, type: 'other' }
 }

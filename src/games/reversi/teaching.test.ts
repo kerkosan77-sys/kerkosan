@@ -64,7 +64,7 @@ describe('Reversi explanations', () => {
     const start = encode(initialPosition())
     expect(explainReversiMove(input(start, 'c4', ['d3'], ['c3'], { winBefore: 50, winAfter: 44 }))).toEqual({
       type: 'other',
-      text: 'Bu hamleden sonra rakibin durumu güçlendi. Daha iyisi d3 (+1) idi.',
+      text: 'Bu hamleyle oyun rakibin lehine döndü. Daha iyisi d3 (+1) idi.',
     })
   })
 })
