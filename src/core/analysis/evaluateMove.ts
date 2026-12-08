@@ -1,6 +1,7 @@
 import { classifyMove, isErrorClass } from '../classify'
+import { findOpening, isBookMove } from '../openings'
 import type { EngineLine, GameModule, MoverResult, MoveRecord, Side } from '../types'
-import { goodMoveText, liveOpponentErrorText, opponentErrorText, type BestReply } from './moveText'
+import { bookMoveText, goodMoveText, liveOpponentErrorText, opponentErrorText, type BestReply } from './moveText'
 import type { CandidateMove, MoveAnalysis } from './types'
 
 /** A candidate counts as "as good as the best move" within this many winning-chance points. */
@@ -90,6 +91,7 @@ export function evaluateMove(input: EvaluateMoveInput): MoveAnalysis {
     forced: facts?.forced,
     sacrifice: facts?.sacrifice,
     obvious: facts?.obvious,
+    book: isBookMove(game, move.after),
   })
 
   const forUser = (win: number) => (mover === userSide ? win : 100 - win)
@@ -135,6 +137,8 @@ export function evaluateMove(input: EvaluateMoveInput): MoveAnalysis {
       }
       analysis.explanation = opponentErrorText(classification, bestReply, betterLabel)
     }
+  } else if (classification === 'book') {
+    analysis.explanation = bookMoveText(findOpening(game, [move.before, move.after])?.opening.name ?? null, facts?.text ?? null)
   } else {
     analysis.explanation = goodMoveText(classification, facts?.text ?? null, betterLabel)
   }

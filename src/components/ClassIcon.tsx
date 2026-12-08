@@ -7,6 +7,7 @@ export const CLASS_GLYPHS: Record<Classification, string> = {
   best: '★',
   excellent: '✓',
   good: '✓',
+  book: '',
   forced: '□',
   inaccuracy: '?',
   mistake: '✕',

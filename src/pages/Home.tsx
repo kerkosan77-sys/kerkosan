@@ -210,7 +210,13 @@ export default function Home() {
                 className="play"
               />
               {module.lessons && module.lessons.length > 0 && (
-                <HomeButton href={`#/${module.slug}/dersler`} icon="📘" title="Dersler" className="lessons" />
+                <HomeButton
+                  href={`#/${module.slug}/dersler`}
+                  icon="📘"
+                  title="Dersler"
+                  text={module.openings ? 'Dersler ve ünlü açılışlar' : undefined}
+                  className="lessons"
+                />
               )}
               <HomeButton href={`#/${module.slug}/analiz`} icon="🔍" title="Analiz" />
               <HomeButton

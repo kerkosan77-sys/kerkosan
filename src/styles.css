@@ -44,6 +44,7 @@
   --c-excellent: #73a052;
   --c-good: #6f8466;
   --c-forced: #6b7280;
+  --c-book: #a88865;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }
@@ -1810,6 +1811,7 @@ button.level-box:hover,
 .coach-move.excellent { border-left-color: var(--c-excellent); }
 .coach-move.good { border-left-color: var(--c-good); }
 .coach-move.forced { border-left-color: var(--c-forced); }
+.coach-move.book { border-left-color: var(--c-book); }
 .coach-move.inaccuracy { border-left-color: var(--inaccuracy); }
 .coach-move.mistake { border-left-color: var(--mistake); }
 .coach-move.blunder { border-left-color: var(--blunder); }
@@ -2496,6 +2498,11 @@ textarea:focus {
 .class-chip.forced,
 .badge-forced {
   background: var(--c-forced);
+}
+
+.class-chip.book,
+.badge-book {
+  background: var(--c-book);
 }
 
 .class-chip.inaccuracy {
@@ -4104,6 +4111,13 @@ textarea:focus {
 .ci-excellent { background: #56a92b; }
 .ci-good { background: #6c8b5a; }
 .ci-forced { background: #7b828c; }
+/* An open book drawn in white: the emoji would bring its own colours into the circle. */
+.ci-book {
+  background: #a88865
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.5 5.5c3.2-1.2 6.4-1 9.5 1 3.1-2 6.3-2.2 9.5-1v13c-3.2-1.2-6.4-1-9.5 1-3.1-2-6.3-2.2-9.5-1z' fill='white'/%3E%3Cpath d='M12 6.8v12' stroke='%23a88865' stroke-width='1.6'/%3E%3C/svg%3E")
+    center / 66% no-repeat;
+  color: transparent;
+}
 .ci-inaccuracy { background: #f0a92c; }
 .ci-mistake { background: #ee7d22; }
 .ci-blunder { background: #e0443d; }
@@ -4114,6 +4128,7 @@ textarea:focus {
 .c-excellent { color: #74c545; }
 .c-good { color: #9cbb86; }
 .c-forced { color: #aab1ba; }
+.c-book { color: #d0ac85; }
 .c-inaccuracy { color: #f7bd4f; }
 .c-mistake { color: #f59a4d; }
 .c-blunder { color: #f2605a; }
@@ -4906,4 +4921,184 @@ textarea:focus {
 .confirm-card p {
   margin: 0 0 12px;
   line-height: 1.45;
+}
+
+/* Lessons and openings: the two parts of a game's training. */
+.training-tabs {
+  display: flex;
+  gap: 6px;
+  max-width: 640px;
+  margin: 0 auto 12px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.training-tabs a {
+  flex: 1 1 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.training-tabs a.selected {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.opening-search {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.opening-card .lesson-number {
+  font-size: 0.85rem;
+}
+
+.opening-aka {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.opening-moves {
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-chip.trap {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.opening-panel {
+  gap: 10px;
+}
+
+.opening-head h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.opening-head p {
+  margin: 2px 0 0;
+}
+
+.opening-learned {
+  margin-left: 8px;
+}
+
+.lesson-text-card.trap {
+  border-color: var(--warn);
+}
+
+.opening-panel .lesson-text-card p {
+  font-size: 1.05rem;
+}
+
+.opening-moves-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opening-move {
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.opening-move.played {
+  color: var(--text);
+}
+
+.opening-move.current {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+
+.opening-move:disabled {
+  cursor: default;
+}
+
+.opening-note {
+  font-size: 0.98rem;
+}
+
+.opening-nav {
+  flex-wrap: nowrap;
+}
+
+.opening-nav .btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: 8px;
+}
+
+.opening-practice {
+  display: grid;
+  gap: 8px;
+}
+
+.opening-practice p {
+  margin: 0;
+}
+
+.opening-related {
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.opening-related p {
+  margin: 4px 0;
+}
+
+.opening-related ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.opening-related li {
+  margin: 3px 0;
+}
+
+/* The game's opening at the top of the analysis summary. */
+.rs-opening {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(168, 136, 101, 0.16);
+  color: #f1f3f5;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.rs-opening:hover {
+  background: rgba(168, 136, 101, 0.28);
+}
+
+.opening-left {
+  align-self: center;
+  padding: 0 4px;
 }

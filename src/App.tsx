@@ -7,6 +7,7 @@ import Play from './pages/Play'
 import Analysis from './pages/Analysis'
 import Puzzles from './pages/Puzzles'
 import Lessons from './pages/Lessons'
+import Openings from './pages/Openings'
 import Minesweeper from './pages/Minesweeper'
 
 /** Addresses from the chess-only version ("#/oyna", "#/analiz/<id>") now live under "#/satranc/...". */
@@ -42,6 +43,8 @@ export default function App() {
       return <Puzzles key={game.id} game={game} />
     case 'dersler':
       return <Lessons key={`${game.id}/${param ?? ''}`} game={game} lessonId={param} />
+    case 'acilislar':
+      return <Openings key={`${game.id}/${param ?? ''}`} game={game} openingId={param} />
     default:
       return <Home />
   }

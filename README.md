@@ -4,10 +4,10 @@ Kendi oyunlarından öğrenmek için kişisel bir akıl oyunları çalışma uyg
 
 Bilgisayara karşı beş oyun var: **Satranç**, **Mangala**, **Go**, **Dama** ve **Reversi**. Bir de tek başına oynanan **Mayın Tarlası** var (bkz. aşağıda). Ana ekranın üstündeki sekmelerden oyun seçilir; bilgisayara karşı oynanan her oyunun aynı dört bölümü vardır:
 
-- **Dersler:** Temel bilgileri bir kurs gibi adım adım öğreten kısa dersler: kısa açıklamalar ve tahtada "sıra sende" alıştırmaları.
+- **Dersler:** Temel bilgileri bir kurs gibi adım adım öğreten kısa dersler: kısa açıklamalar ve tahtada "sıra sende" alıştırmaları. Satranç, Go ve Reversi'de yanında bir de **Açılışlar** bölümü vardır (bkz. aşağıda).
 
 - **Oyna:** Bilgisayara karşı, 8 zorluk seviyesinde. Koç modu her hamleden önce kısa bir hatırlatma gösterir, bir şey kaptıracak bir hamle yaparsan seni uyarır ve **↶ Geri al** ile hamleni geri alabilirsin. Satranç, Go ve Dama'da oyuncu adlarının yanında **alınan taşlar** görünür: satrançta her oyuncunun aldığı taşlar ve öndeki tarafın kaç puan önde olduğu (piyon 1, at ve fil 3, kale 5, vezir 9; ör. "♟♞ +4"), Go ve Dama'da kaç taş aldığı ("×5"). Analizde de tahtadaki hamleye göre değişir. Mangala ve Reversi'de gösterilmez.
-- **Analiz:** Chess.com'un oyun incelemesi gibi: senin ve rakibinin **her hamlesine** bir etiket (Parlak, Harika, En iyi, Çok iyi, İyi, Zorunlu, Yanlışlık, Hata, Büyük hata) ve kısa, sade Türkçe bir açıklama verir.
+- **Analiz:** Chess.com'un oyun incelemesi gibi: senin ve rakibinin **her hamlesine** bir etiket (Parlak, Harika, En iyi, Çok iyi, İyi, Kitap, Zorunlu, Yanlışlık, Hata, Büyük hata) ve kısa, sade Türkçe bir açıklama verir.
 - **Bulmaca:** Kendi hatalarından oluşan bulmacalar, aralıklı tekrarla (1, 3, 7, 14, 30 gün) yeniden karşına çıkar.
 
 Her şey bilgisayarında çalışır. Hesap, API anahtarı ya da ücretli bir servis gerekmez. İstersen **bilgisayarına uygulama olarak kurabilirsin**: masaüstünde simgesi olur, kendi penceresinde açılır ve internetsiz de çalışır (bkz. "Uygulama olarak kurmak").
@@ -316,11 +316,12 @@ Ekran, sade ve koyu renkli bir oyun incelemesi düzenindedir ve **tek ekrana sı
 
 | Simge | Etiket | Anlamı |
 | --- | --- | --- |
-| !! | **Parlak** | Taş veren ama doğru olan, en iyi ya da ona çok yakın bir hamle (satranç ve Dama). |
+| !! | **Parlak** | Taş veren ama doğru olan, en iyi ya da ona çok yakın bir hamle (satranç ve Dama). Satrançta hamle yapılan taşın alınabilmesi de, hamlenin başka bir taşı korumasız bırakması da (koruyan taş gidince ya da bir hat açılınca) sayılır. |
 | ! | **Harika** | Tek iyi hamle: ikinci en iyi hamle durumu belirgin şekilde kötüleştirirdi. Taş geri almak ya da şahtan kaçmak gibi doğal hamleler sayılmaz. |
 | ★ | **En iyi** | Bilgisayarın da seçeceği hamle. |
 | ✓ | **Çok iyi** | En iyisine çok yakın (kazanma şansı 2 puandan az düştü). |
 | ✓ | **İyi** | Fena değil (5 puandan az düştü); açıklama daha iyisini söyler. |
+| 📖 | **Kitap** | Bilinen bir açılış hamlesi (yalnızca satrançta): oyun Açılışlar bölümündeki hatlardan birinin pozisyonuna geliyor, başka bir hamle sırasıyla gelse bile. Çok kaybettiren bir kitap hamlesi (kötü bir gambit) yine hata sayılır. Açıklamada, hamle bir açılışın son hamlesiyse adı da yazar ("Kitap hamlesi: Philidor Savunması."). |
 | □ | **Zorunlu** | Başka yasal hamle yoktu. |
 | ? | **Yanlışlık** | 5-10 puan kaybettirdi. |
 | ✕ | **Hata** | 10-20 puan kaybettirdi. |
@@ -329,7 +330,24 @@ Ekran, sade ve koyu renkli bir oyun incelemesi düzenindedir ve **tek ekrana sı
 - **İyi hamlelerin açıklaması** hamlenin ne yaptığını söyler: "En iyi hamle. Atı alıyor ve şah çekiyor.", "Son taş hazineye düşüyor, bir daha oynuyor.", "Atari yapıyor: karşıdaki 2 taş bir hamle sonra alınabilir.", "Dama oluyor.", "Köşeyi alıyor, bu taş bir daha çevrilemez."
 - **Senin hatalarının açıklaması** neyin ters gittiğini anlatır (aşağıda her oyunun bölümünde). Tahtada kırmızı ok senin hamleni, yeşil ok daha iyisini gösterir.
 - **Rakibin hatalarında** bunu nasıl cezalandıracağın yazar: "Rakip hata yaptı. Şimdi en iyi cevap ♘xe5: piyonu alıyor." Tahtadaki yeşil işaret o cevabı gösterir; bulduysan "Sen de bunu buldun!" der.
+- Satranç, Go ve Reversi'de oyun özetinin üstünde oyunun **açılışı** yazar ("Açılış: İtalyan Oyunu"); dokununca o açılışın sayfası açılır. Oyunun geldiği, bilinen bir açılışın son pozisyonu olan en son pozisyon seçilir.
 - Bu sürümden önce analiz edilmiş oyunlar açıldıklarında kendiliğinden yeniden analiz edilir.
+
+## Açılışlar (satranç, Go, Reversi)
+
+Dersler sayfasının üstünde **Dersler / Açılışlar** sekmeleri var (ana ekrandaki Dersler düğmesinin altında "Dersler ve ünlü açılışlar" yazar). Açılışlar bölümünde ünlü açılışlar gruplar halinde listelenir; en üstte yeni başlayanlar için "Önce bunları öğren" seçkisi, satrançta bir de arama kutusu vardır.
+
+- **İzle:** Bir açılışa dokununca tahtada son pozisyonu, hamleleri, açılışın fikri ve bazı hamlelerin notları görünür. Hamlelere dokunarak ya da ⏮ ◀ ▶ ⏭ ve **▶ Oynat** ile hamle hamle gezilir.
+- **Kendin oyna:** Açılışı ezberden oynarsın; rakibin hamlelerini uygulama yapar. Sıradaki hamleler gizlenir. Yanlış hamlede uyarı çıkar, iki yanlıştan sonra doğru hamle okla gösterilir. Açılışı oksuz baştan sona oynarsan **Öğrendin** olarak kaydedilir (ilerleme yedeğe ve Google eşitlemesine girer). İki renkle de denenebilir.
+- **Devamları:** Her açılışın sayfasında hangi açılışın devamı olduğu ve kendi devamları (ör. Sicilya → Açık Sicilya → Najdorf) bağlantı olarak yazar.
+
+| Oyun | Açılışlar |
+| --- | --- |
+| Satranç | 1.e4 e5 açık oyunlar (İtalyan, İspanyol, İskoç, Şah Gambiti, Petrov, Viyana…), 1.e4 yarı açık oyunlar (Sicilya ve varyantları, Fransız, Caro-Kann, İskandinav, Pirc, Alekhine…), 1.d4 d5 (Vezir Gambiti, Slav, Londra Sistemi…), Hint savunmaları (Şah Hint, Nimzo-Hint, Grünfeld, Katalan, Benoni…), Hollanda, kanat açılışları (İngiliz, Réti, Bird…) ve bilinen tuzaklar (Çoban Matı, Aptal Matı, Legal Tuzağı, Blackburne-Shilling, Englund ve Lasker tuzakları, Fil Tuzağı). |
+| Go | 19×19 fuseki (Nirensei, Sanrensei, alçak ve yüksek Çin açılışı, Mini Çin, Kobayashi, Shusaku, Tasuki, Tengen), temel joseki (3-3 girişi, çapraz yapışma, kıskaç) ve 9×9 ilk hamle seçenekleri. |
+| Reversi | Bilinen adlı açılışlar listesinden f5 ile başlayan dik, çapraz ve paralel açılışlar: Kaplan, Gül, Bufalo, İnek, Heath, Kedi, At, Yarasa, Baca, Yılan, Stephenson, No-Kung… |
+
+Açılışların adları oyunun döndürülmüş ya da aynalanmış halinde de tanınır: Reversi'de siyahın dört ilk hamlesi (f5, d3, c4, e6) aynı oyunun döndürülmüş halidir, Go'da açılış hangi köşede oynanırsa oynansın aynı addır. Satrançta aynı pozisyona başka bir hamle sırasıyla gelmek de sayılır. Mangala ve Dama'da yaygın olarak bilinen adlı açılışlar olmadığı için bu bölüm yok. Açılışlar her oyunun `openings.ts` dosyasındadır; testler her hattın kurallara uygun oynandığını ve adının bulunduğunu denetler.
 
 ## Dersler (bütün oyunlarda aynı)
 
@@ -403,7 +421,7 @@ Asıl puan oyunu kazanmaktan ya da kaybetmekten gelir. Hamlelerden yalnızca en 
 | --- | --- |
 | !! Parlak | +5 |
 | ! Harika | +3 |
-| ★ En iyi | +1 |
+| ★ En iyi, 📖 Kitap | +1 |
 | ✓✓ Çok iyi, ✓ İyi, □ Zorunlu | 0 |
 | ?! Yanlışlık | −1 |
 | ? Hata | −3 |
@@ -476,7 +494,7 @@ Bulmaca düğmesinde o gün seni bekleyen bulmaca sayısı görünür.
 
 ## Nasıl çalışır (kısaca)
 
-- **Sınıflandırma** ham puan farkına değil, **kazanma şansındaki düşüşe** göre yapılır. Düşüş 5 puan ve üstü **Yanlışlık**, 10 ve üstü **Hata**, 20 ve üstü **Büyük hata** sayılır; 0,5 puanın altı **En iyi**, 2 puanın altı **Çok iyi**, geri kalanı **İyi**. **Harika** için en iyi hamle ile ikinci en iyi hamle arasında en az 15 puan olmalı; **Parlak** için hamle taş vermeli (satrançta karşı tarafın alıp en az 2 piyon değerinde kazanabileceği bir taş) ve oyun zaten tamamen kazanılmış olmamalı. Böylece zaten kazandığın bir oyunda "daha hızlı kazanabilirdin" diye ceza yemezsin. Zorla kazanılan/kaybedilen durumlar %100 / %0 sayılır. Eşikler `src/core/classify.ts` dosyasında, bütün oyunlar için ortaktır. Hamlelerin ne yaptığını her oyunun `describe.ts` dosyası söyler.
+- **Sınıflandırma** ham puan farkına değil, **kazanma şansındaki düşüşe** göre yapılır. Düşüş 5 puan ve üstü **Yanlışlık**, 10 ve üstü **Hata**, 20 ve üstü **Büyük hata** sayılır; 0,5 puanın altı **En iyi**, 2 puanın altı **Çok iyi**, geri kalanı **İyi**. **Harika** için en iyi hamle ile ikinci en iyi hamle arasında en az 15 puan olmalı; **Parlak** için hamle taş vermeli (satrançta karşı tarafın alıp en az 2 piyon değerinde kazanabileceği bir taş: hamle yapılan taş ya da hamlenin korumasız bıraktığı başka bir taş) ve oyun zaten tamamen kazanılmış olmamalı. Böylece zaten kazandığın bir oyunda "daha hızlı kazanabilirdin" diye ceza yemezsin. Zorla kazanılan/kaybedilen durumlar %100 / %0 sayılır. Eşikler `src/core/classify.ts` dosyasında, bütün oyunlar için ortaktır. Hamlelerin ne yaptığını her oyunun `describe.ts` dosyası söyler.
 - **Kazanma şansı:** Satrançta motor puanından (Lichess'in eğrisi), Mangala'da hazineler arasındaki taş farkından (5 taş önde ≈ %73), Go'da beklenen alan farkından (8 alan önde ≈ %73), Dama'da taş farkından (1 taş önde ≈ %65, bir dama önde ≈ %86), Reversi'de pozisyon değerlendirmesinden (bir köşe önde ≈ %62) hesaplanır.
 - **Satranç motoru:** Stockfish 19'un tek çekirdekli "lite" WASM sürümü, Web Worker içinde.
 - **Mangala motoru:** Uygulamaya özel yazıldı: alfa-beta araması, derinleşen arama ve daha önce hesaplanan pozisyonları hatırlama. Tekrar oynama kuralını hesaba katar (aynı oyuncu tekrar oynadığında puanı ters çevirmez). 14 hamle derinliğe bir saniyenin altında iner ve Web Worker içinde çalışır.

@@ -13,6 +13,7 @@ import { cachedQuickAnalysis, quickAnalysis } from '../core/analysis/quick'
 import { sortedErrorTypes } from '../core/analysis/summary'
 import type { GameAnalysis, MoveAnalysis } from '../core/analysis/types'
 import { CLASSIFICATION_INFO, isErrorClass, type Classification } from '../core/classify'
+import { findOpening } from '../core/openings'
 import { MODE_LABELS, OUTCOME_LABELS, dotColor, formatDate, modeSummary, opponentName, outcomeFor } from '../core/records'
 import { moveSound } from '../core/sound'
 import { gamePoints, signed } from '../core/stats/points'
@@ -30,7 +31,7 @@ const percent = (value: number | undefined) => `%${Math.round(value ?? 0)}`
 
 /** The summary's rows: good moves, then errors. Rare classes are listed only when they happened. */
 const SUMMARY_GROUPS: Classification[][] = [
-  ['brilliant', 'great', 'best', 'excellent', 'good', 'forced'],
+  ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'forced'],
   ['inaccuracy', 'mistake', 'blunder'],
 ]
 const ALWAYS_LISTED = new Set<Classification>(['best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'])
@@ -189,6 +190,11 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
   const analysis = full ?? quick
   const moves = analysis?.moves ?? []
   const moveCount = moves.length
+  // The known opening the game went into (for games with a list of openings).
+  const opening = useMemo(
+    () => (module.openings && moves.length > 0 ? (findOpening(module, [moves[0].before, ...moves.map((m) => m.after)])?.opening ?? null) : null),
+    [module, moves],
+  )
 
   // Before any analysis the board still shows the game's first position.
   const firstPosition = useMemo(() => {
@@ -424,6 +430,7 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
       progress={quickProgress ?? (job && job.status === 'running' ? { done: job.done, total: job.total } : null)}
       error={!analysis && job?.status === 'error' ? (job.error ?? 'Analiz sırasında bir sorun oluştu.') : null}
       onRow={nextOfClass}
+      opening={opening ? { name: opening.name, href: `#/${module.slug}/acilislar/${opening.id}` } : null}
     />
   )
 
@@ -731,12 +738,15 @@ function Summary({
   progress,
   error,
   onRow,
+  opening,
 }: {
   analysis: GameAnalysis | null
   accuracy: GameAccuracy | null
   progress: { done: number; total: number } | null
   error: string | null
   onRow: (classification: Classification) => void
+  /** The known opening of the game, with a link to it in the openings. */
+  opening: { name: string; href: string } | null
 }) {
   if (!analysis) {
     const pct = progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0
@@ -767,6 +777,14 @@ function Summary({
         <strong>{accuracy?.user != null ? accuracyText(accuracy.user) : '–'}</strong>
         <span>Doğruluğun{accuracy?.opponent != null && ` · rakibin ${accuracyText(accuracy.opponent)}`}</span>
       </div>
+      {opening && (
+        <a className="rs-opening" href={opening.href}>
+          <span className="class-icon ci-book small" aria-hidden="true" />
+          <span>
+            Açılış: <strong>{opening.name}</strong>
+          </span>
+        </a>
+      )}
       {SUMMARY_GROUPS.map((group, i) => (
         <ul key={i} className="rs-group">
           {group

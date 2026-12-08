@@ -11,6 +11,7 @@ const VERDICT: Partial<Record<Classification, string>> = {
   best: 'En iyi hamle.',
   excellent: 'Çok iyi hamle.',
   good: 'İyi hamle.',
+  book: 'Kitap hamlesi: bilinen bir açılış hamlesi.',
   forced: 'Başka yasal hamle yoktu.',
 }
 
@@ -24,6 +25,11 @@ export function goodMoveText(classification: Classification, facts: string | nul
   if (betterLabel && classification === 'excellent') better = `En iyisi ${betterLabel} idi.`
   if (betterLabel && classification === 'good') better = `Daha iyisi ${betterLabel} idi.`
   return join(verdict, facts, better)
+}
+
+/** "Kitap hamlesi: İtalyan Oyunu. Fili oyuna sokuyor." — with the opening's name when the move reaches the end of a known line. */
+export function bookMoveText(openingName: string | null, facts: string | null): string {
+  return join(openingName ? `Kitap hamlesi: ${openingName}.` : VERDICT.book, facts)
 }
 
 const OPPONENT_ERROR: Partial<Record<Classification, string>> = {

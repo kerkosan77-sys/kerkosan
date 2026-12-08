@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import TopBar from '../components/TopBar'
+import TrainingTabs from '../components/TrainingTabs'
 import { LEVEL_TITLES, levelOf, stepPosition, type Lesson } from '../core/lessons'
 import type { BoardMark, GameModule } from '../core/types'
 import { moveSound, sounds } from '../core/sound'
@@ -41,6 +42,7 @@ export default function Lessons({ game, lessonId }: { game: GameModule; lessonId
   return (
     <div className="page">
       <TopBar title={`${game.name} · Dersler`} />
+      <TrainingTabs game={game} current="lessons" />
       <LessonList game={game} lessons={lessons} done={done ?? []} />
     </div>
   )

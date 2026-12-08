@@ -4,6 +4,7 @@ import { chessEngine } from './engine/adapter'
 import { LEVELS } from './engine/levels'
 import { CHESS_LESSONS } from './lessons'
 import { CHESS_LESSONS_2 } from './lessons2'
+import { CHESS_OPENINGS } from './openings'
 import { attackersOf, chessCoachTip, coachQuestions, hangingWarningText } from './logic/coach'
 import { CHESS_ERROR_TYPES } from './logic/errorTypes'
 import { explainMove } from './logic/explain'
@@ -172,6 +173,8 @@ export const chessModule: GameModule<ChessState> = {
   defaultLevel: 3,
   analysisDepth: 14,
   quickAnalysis: { depth: 10, maxMs: 250 },
+  // 1: book moves, and sacrifices ("Parlak") found also when another piece is left to be taken.
+  analysisRevision: 1,
   errorTypes: CHESS_ERROR_TYPES,
   phaseTips: {
     opening: [
@@ -269,6 +272,7 @@ export const chessModule: GameModule<ChessState> = {
     }),
   describeMove: describeChessMove,
   lessons: [...CHESS_LESSONS, ...CHESS_LESSONS_2],
+  openings: CHESS_OPENINGS,
   captures: (position) => chessCaptures(position),
   phaseOf: (position) => chessPhase(position),
   statusNote: (state, userSide) =>

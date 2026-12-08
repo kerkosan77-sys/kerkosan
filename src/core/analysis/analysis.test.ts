@@ -69,13 +69,13 @@ describe('analyzeGame with the chess module', () => {
     expect(analysis.summary.topErrorType).toBe('allowed_mate')
   })
 
-  it("gives zero drop when the user plays the engine's best move", async () => {
+  it("gives zero drop when the user plays the engine's best move, a known opening move here", async () => {
     const { engine } = fakeEngine({
       'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w': [line(['e2e4'], cp(30))],
       'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b': [line(['c7c5'], cp(60))],
     })
     const analysis = await analyzeGame(chessModule as GameModule, engine, '1. e4 *', 'w')
-    expect(analysis.moves[0]).toMatchObject({ classification: 'best', drop: 0, explanation: 'En iyi hamle. Merkezi tutuyor.' })
+    expect(analysis.moves[0]).toMatchObject({ classification: 'book', drop: 0, explanation: 'Kitap hamlesi: bilinen bir açılış hamlesi. Merkezi tutuyor.' })
   })
 
   it("analyses from black's side and turns mistakes into puzzles", async () => {
@@ -131,13 +131,14 @@ describe('analyzeGame with the chess module', () => {
     })
     const analysis = await analyzeGame(chessModule as GameModule, engine, '1. e4 Nf6 2. e5 *', 'w')
     const [e4, nf6, e5] = analysis.moves
-    expect(e4.classification).toBe('best')
+    expect(e4.classification).toBe('book')
+    // 1...♞f6 is a known opening (Alekhine), but the engine here calls it a blunder: that wins.
     expect(nf6).toMatchObject({ isUserMove: false, classification: 'blunder', replyMove: 'e4e5' })
     expect(nf6.explanation).toBe('Rakip büyük bir hata yaptı. Şimdi en iyi cevap e5: ata saldırıyor ve tehlikedeki piyonu kurtarıyor. Sen de bunu buldun!')
     // The user's chances go up after the opponent's error.
     expect(nf6.winAfter!).toBeGreaterThan(nf6.winBefore!)
-    // e5 was far better than the next choice (Nc3): the only good move.
-    expect(e5).toMatchObject({ classification: 'great', explanation: 'Harika! Tek iyi hamle buydu. Ata saldırıyor ve tehlikedeki piyonu kurtarıyor.' })
+    // e5 is the Alekhine's main line: a book move, with what it does.
+    expect(e5).toMatchObject({ classification: 'book', explanation: 'Kitap hamlesi: bilinen bir açılış hamlesi. Ata saldırıyor ve tehlikedeki piyonu kurtarıyor.' })
   })
 
   it('rejects a game without moves', async () => {

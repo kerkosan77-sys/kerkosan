@@ -6,6 +6,7 @@ import { explainReversiMove, labelFor } from './explain'
 import { LEVELS } from './levels'
 import { REVERSI_LESSONS } from './lessons'
 import { REVERSI_LESSONS_2 } from './lessons2'
+import { REVERSI_OPENINGS } from './openings'
 import ReversiBoard from './ReversiBoard'
 import {
   COLOR_NAMES,
@@ -219,6 +220,7 @@ export const reversiModule: GameModule<ReversiState> = {
   explain: explainReversiMove,
   describeMove: describeReversiMove,
   lessons: [...REVERSI_LESSONS, ...REVERSI_LESSONS_2],
+  openings: REVERSI_OPENINGS,
   phaseOf: (position) => reversiPhase(position),
   statusNote(state, userSide) {
     if (state.position.turn !== userSide || winnerOf(state.position) !== null) return null

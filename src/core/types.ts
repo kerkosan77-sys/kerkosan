@@ -1,4 +1,5 @@
 import type { Lesson } from './lessons'
+import type { OpeningSet } from './openings'
 import type { ComponentType } from 'react'
 
 export type GameId = 'chess' | 'mangala' | 'go' | 'dama' | 'reversi'
@@ -266,6 +267,8 @@ export interface GameModule<S = unknown> {
   Board: ComponentType<BoardProps>
   /** Short lessons teaching the basics, in order. */
   lessons?: Lesson[]
+  /** Well-known openings, for the "Açılışlar" part of the lessons (chess also uses them as its book). */
+  openings?: OpeningSet
   /** Optional extra ways to add games for analysis (PGN, online accounts). */
   ImportPanel?: ComponentType
 

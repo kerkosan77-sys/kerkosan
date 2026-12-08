@@ -1,4 +1,4 @@
-import { Chess, type Color, type PieceSymbol } from 'chess.js'
+import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js'
 import type { GamePhase, MoveFacts } from '../../../core/types'
 import { factsSentence } from '../../../core/analysis/moveText'
 import { findHangingPieces, staticExchange } from './hanging'
@@ -25,7 +25,6 @@ export function describeChessMove(fen: string, uci: string): MoveFacts | null {
   const { move } = played
   const after = new Chess(played.fen)
   const mover = move.color
-  const enemy = opposite(mover)
 
   if (after.isCheckmate()) return { text: 'Mat! Oyunu bitiriyor.', forced }
 
@@ -67,15 +66,28 @@ export function describeChessMove(fen: string, uci: string): MoveFacts | null {
     }
   }
 
-  // Material put where the other side can win it: worth noting as a sacrifice when it is a good move.
-  const offered = staticExchange(played.fen, move.to, enemy) - (captured ? PIECE_VALUE[captured] : 0)
-  const sacrifice = offered >= 2 && !move.promotion
+  const sacrifice = !move.promotion && offeredMaterial(fen, played.fen, move.to, mover, captured) >= 2
   // Natural moves: taking a piece worth at least as much as the taker (often taking back), the king
   // taking a piece, or getting out of check.
   const obvious =
     before.inCheck() || (!!captured && (move.piece === 'k' || PIECE_VALUE[captured] >= PIECE_VALUE[move.piece]))
 
   return { text: factsSentence(facts), forced, sacrifice, obvious }
+}
+
+/**
+ * Material the move puts where the other side can win it (in pawns, after what the move took): the
+ * moved piece itself, or another piece the move leaves to be taken (it stopped guarding it, opened a
+ * line to it or let a pin through). A good move that does this is a sacrifice ("Parlak").
+ */
+export function offeredMaterial(fenBefore: string, fenAfter: string, to: Square, mover: Color, captured?: PieceSymbol): number {
+  const enemy = opposite(mover)
+  const taken = captured ? PIECE_VALUE[captured] : 0
+  const offered = staticExchange(fenAfter, to, enemy) - taken
+  if (offered >= 2) return offered
+  const before = new Set(findHangingPieces(fenBefore, mover, 2).map((piece) => piece.square))
+  const left = findHangingPieces(fenAfter, mover, 2).find((piece) => piece.square !== to && !before.has(piece.square))
+  return left ? Math.max(offered, left.loss - taken) : offered
 }
 
 /** Opening while most pieces are still on and it is early; endgame once six pieces or fewer (pawns and kings aside) are left. */

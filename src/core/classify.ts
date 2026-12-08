@@ -1,7 +1,7 @@
 /**
  * Move classes, close to Chess.com's game review. Every move of both players gets one.
- * "Kitap" (opening book) and "kaçırılan fırsat" are left out: there is no opening book, and a
- * missed chance already shows up as a mistake.
+ * "Kitap" is a known opening move (chess only, from the openings of the lessons). "Kaçırılan fırsat"
+ * is left out: a missed chance already shows up as a mistake.
  */
 export type Classification =
   | 'brilliant'
@@ -9,6 +9,7 @@ export type Classification =
   | 'best'
   | 'excellent'
   | 'good'
+  | 'book'
   | 'forced'
   | 'inaccuracy'
   | 'mistake'
@@ -21,6 +22,7 @@ export const CLASSIFICATIONS: Classification[] = [
   'best',
   'excellent',
   'good',
+  'book',
   'forced',
   'inaccuracy',
   'mistake',
@@ -71,12 +73,15 @@ export interface MoveClassInput {
   sacrifice?: boolean
   /** A natural move anyone would play (taking back a piece): never called "Harika". */
   obvious?: boolean
+  /** A known opening move. Still an error when it loses too much (a line of a bad gambit). */
+  book?: boolean
 }
 
 export function classifyMove(input: MoveClassInput): Classification {
   if (input.forced) return 'forced'
   const band = classifyDrop(input.drop)
   if (band !== 'good') return band
+  if (input.book) return 'book'
   // A sacrifice that holds up, in a game that was not already won anyway.
   if (input.sacrifice && input.drop <= THRESHOLDS.excellent && input.winAfter >= 35 && input.winBest <= 90) return 'brilliant'
   if (input.isTopMove && !input.obvious && input.secondGap !== null && input.secondGap >= ONLY_MOVE_GAP && input.winAfter >= 30) {
@@ -98,6 +103,7 @@ export const CLASSIFICATION_INFO: Record<Classification, { label: string; symbol
   best: { label: 'En iyi', symbol: '★', className: 'best' },
   excellent: { label: 'Çok iyi', symbol: '✓✓', className: 'excellent' },
   good: { label: 'İyi', symbol: '✓', className: 'good' },
+  book: { label: 'Kitap', symbol: '📖', className: 'book' },
   forced: { label: 'Zorunlu', symbol: '□', className: 'forced' },
   inaccuracy: { label: 'Yanlışlık', symbol: '?!', className: 'inaccuracy' },
   mistake: { label: 'Hata', symbol: '?', className: 'mistake' },

@@ -239,6 +239,19 @@ export async function markLessonDone(game: GameId, lessonId: string): Promise<st
   return done
 }
 
+/** Ids of the openings the user has played through from memory in a game. */
+export async function loadOpeningProgress(game: GameId): Promise<string[]> {
+  return (await getValue<{ done: string[] }>(`openings:${game}`))?.done ?? []
+}
+
+/** Marks an opening learned; returns the updated list. */
+export async function markOpeningLearned(game: GameId, openingId: string): Promise<string[]> {
+  const done = await loadOpeningProgress(game)
+  if (!done.includes(openingId)) done.push(openingId)
+  await setValue(`openings:${game}`, { done })
+  return done
+}
+
 const lessonList = (value: unknown): string[] =>
   Array.isArray((value as { done?: unknown })?.done) ? (value as { done: unknown[] }).done.filter((id): id is string => typeof id === 'string') : []
 
@@ -300,8 +313,8 @@ export async function importBackup(backup: Backup): Promise<{ games: number; puz
     if (deviceOnly(row.key)) continue
     const existing = await kvStore.get(row.key)
     if (!existing) await kvStore.put(row)
-    else if (row.key.startsWith('lessons:')) {
-      // Lessons finished on either device count as finished.
+    else if (row.key.startsWith('lessons:') || row.key.startsWith('openings:')) {
+      // Lessons finished (and openings learned) on either device count as finished.
       const done = new Set([...lessonList(existing.value), ...lessonList(row.value)])
       await kvStore.put({ key: row.key, value: { done: [...done] } })
     }

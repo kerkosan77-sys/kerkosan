@@ -26,6 +26,12 @@ describe('classifyMove', () => {
     expect(classifyMove({ ...base, sacrifice: true, isTopMove: false, drop: 15 })).toBe('mistake')
     expect(classifyMove({ ...base, forced: true, secondGap: null })).toBe('forced')
   })
+
+  it('calls known opening moves book moves, unless they lose too much', () => {
+    expect(classifyMove({ ...base, book: true })).toBe('book')
+    expect(classifyMove({ ...base, book: true, isTopMove: false, drop: 3 })).toBe('book')
+    expect(classifyMove({ ...base, book: true, isTopMove: false, drop: 25 })).toBe('blunder')
+  })
 })
 
 describe('move texts', () => {

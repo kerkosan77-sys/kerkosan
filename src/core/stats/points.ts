@@ -16,6 +16,8 @@ export const MOVE_POINTS: Record<Classification, number> = {
   best: 1,
   excellent: 0,
   good: 0,
+  // Knowing the opening is worth as much as finding the best move.
+  book: 1,
   forced: 0,
   inaccuracy: -1,
   mistake: -3,

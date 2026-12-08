@@ -6,6 +6,7 @@ import GoBoard from './GoBoard'
 import { LEVELS } from './levels'
 import { GO_LESSONS } from './lessons'
 import { GO_LESSONS_2 } from './lessons2'
+import { GO_OPENINGS } from './openings'
 import {
   COLOR_NAMES,
   PASS_MOVE,
@@ -239,6 +240,7 @@ export const goModule: GameModule<GoState> = {
   describeMove: describeGoMove,
   territory: (state) => territoryView(state.position),
   lessons: [...GO_LESSONS, ...GO_LESSONS_2],
+  openings: GO_OPENINGS,
   captures: (_position, history) => goCaptures(history),
   phaseOf: (position) => goPhase(position),
   statusNote(state, userSide) {
