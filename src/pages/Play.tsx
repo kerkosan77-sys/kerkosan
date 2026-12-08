@@ -574,7 +574,44 @@ export default function Play({ game }: { game: GameModule }) {
 
   return (
     <div className="page">
-      <TopBar title={title} />
+      <TopBar
+        title={title}
+        aside={
+          !end && (
+            <button
+              type="button"
+              className="btn resign-btn"
+              onClick={() => setConfirmResign(true)}
+              disabled={history.length === 0}
+              title={history.length === 0 ? 'İlk hamleden sonra teslim olabilirsin' : 'Oyunu bırak (kaybetmiş sayılırsın)'}
+            >
+              🏳 Teslim ol
+            </button>
+          )
+        }
+      />
+      {confirmResign && !end && (
+        <div className="confirm-overlay" role="dialog" aria-modal="true" aria-label="Teslim ol">
+          <div className="confirm-card">
+            <p>Teslim olmak istediğine emin misin? Oyunu kaybetmiş sayılırsın; oyun yine kaydedilir ve analiz edilir.</p>
+            <div className="button-row">
+              <button
+                type="button"
+                className="btn danger"
+                onClick={() => {
+                  setConfirmResign(false)
+                  void finish(resignation(userSide))
+                }}
+              >
+                Evet, teslim ol
+              </button>
+              <button type="button" className="btn" onClick={() => setConfirmResign(false)}>
+                Vazgeç
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <div className={game.wideBoard ? 'game-layout wide' : 'game-layout'}>
         <div className="board-column">
           <div className="player-tag">
@@ -703,30 +740,6 @@ export default function Play({ game }: { game: GameModule }) {
             layout={game.moveListLayout}
             moves={history.map((move) => ({ label: move.label, side: dotColor(game, move.side) }))}
           />
-
-          {!end &&
-            (confirmResign ? (
-              <div className="confirm-row">
-                <span>Teslim olmak istediğine emin misin?</span>
-                <div className="button-row">
-                  <button type="button" className="btn danger" onClick={() => void finish(resignation(userSide))}>
-                    Evet, teslim ol
-                  </button>
-                  <button type="button" className="btn" onClick={() => setConfirmResign(false)}>
-                    Vazgeç
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="btn subtle"
-                onClick={() => setConfirmResign(true)}
-                disabled={history.length === 0}
-              >
-                Teslim ol
-              </button>
-            ))}
 
           {!end && gameMode === 'learn' && (
             <details className="coach-settings">
