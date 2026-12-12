@@ -33,7 +33,7 @@ export function cachedQuickAnalysis(record: Pick<GameRecord, 'id' | 'record'>): 
 
 export async function quickAnalysis(
   game: GameModule,
-  record: Pick<GameRecord, 'id' | 'record' | 'userSide'>,
+  record: Pick<GameRecord, 'id' | 'record' | 'userSide' | 'twoPlayer'>,
   options: { onProgress?: (done: number, total: number) => void; signal?: AbortSignal } = {},
 ): Promise<GameAnalysis> {
   const cached = cachedQuickAnalysis(record)
@@ -48,6 +48,7 @@ export async function quickAnalysis(
       depth,
       maxMs,
       quick: true,
+      bothPlayers: record.twoPlayer,
       helpers: engines.slice(1),
       onProgress: options.onProgress,
       signal: options.signal,

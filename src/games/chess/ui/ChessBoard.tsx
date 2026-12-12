@@ -2,6 +2,8 @@ import { memo, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Chessboard, type Arrow, type PieceDropHandlerArgs, type SquareHandlerArgs } from 'react-chessboard'
 import { Chess, type Square } from 'chess.js'
 import type { Side as Color } from '../../../core/types'
+import { circleColor } from '../../../core/circles'
+import { useBoardCircles } from '../../../components/useBoardCircles'
 
 export interface BoardMove {
   from: string
@@ -26,6 +28,8 @@ const SELECTED_COLOR = 'rgba(255, 214, 10, 0.7)'
 const DOT = 'radial-gradient(circle, rgba(20, 30, 20, 0.28) 22%, transparent 24%)'
 const RING = 'radial-gradient(circle, transparent 72%, rgba(20, 30, 20, 0.3) 74%)'
 const CHECK = 'radial-gradient(circle, rgba(230, 40, 40, 0.95) 0%, rgba(230, 40, 40, 0.55) 45%, transparent 75%)'
+/** A circle drawn with a right-click: a ring along the square's edge, around the piece. */
+const drawnCircle = (color: string) => `radial-gradient(circle closest-side, transparent 80%, ${color} 82%, ${color} 95%, transparent 97%)`
 
 /**
  * A drag starts only after the finger or mouse moves this far. The library starts at 1 pixel, and a
@@ -67,6 +71,8 @@ function Board({
   const chess = useMemo(() => new Chess(fen), [fen])
   const [selected, setSelected] = useState<string | null>(null)
   const [promotion, setPromotion] = useState<{ from: string; to: string } | null>(null)
+  // Right-click a square: a circle (again: the next color). Right-drag: an arrow (the library draws those).
+  const { circles, rightClick, clear: clearCircles, onPointerDown } = useBoardCircles()
 
   useEffect(() => {
     setSelected(null)
@@ -126,7 +132,10 @@ function Board({
   const styles = useMemo(() => {
     const result: Record<string, CSSProperties> = {}
     const add = (square: string, style: CSSProperties) => {
+      const before = result[square]?.backgroundImage
       result[square] = { ...result[square], ...style }
+      // Background pictures (move dots, check, circles) are stacked, the newest on top.
+      if (before && style.backgroundImage) result[square].backgroundImage = `${style.backgroundImage}, ${before}`
     }
     if (lastMove) {
       add(lastMove.from, { backgroundColor: LAST_MOVE_COLOR })
@@ -143,11 +152,20 @@ function Board({
     if (squareStyles) {
       for (const [square, style] of Object.entries(squareStyles)) add(square, style)
     }
+    for (const [square, color] of Object.entries(circles)) add(square, { backgroundImage: drawnCircle(circleColor(color)) })
     return result
-  }, [chess, lastMove, selected, targets, squareStyles])
+  }, [chess, lastMove, selected, targets, squareStyles, circles])
 
   return (
-    <div className="board">
+    <div
+      className="board"
+      onPointerDown={onPointerDown}
+      onContextMenu={(event) => {
+        // Squares handle their own right-clicks; off the squares it wipes the circles.
+        event.preventDefault()
+        if (!(event.target instanceof Element && event.target.closest('[data-square]'))) clearCircles()
+      }}
+    >
       <Chessboard
         options={{
           id,
@@ -161,6 +179,9 @@ function Board({
           },
           onPieceDrop: handleDrop,
           onSquareClick: handleSquareClick,
+          onSquareRightClick: ({ square }) => rightClick(square),
+          // Drawn arrows, like circles, stay until a click wipes them.
+          clearArrowsOnPositionChange: false,
           squareStyles: styles,
           arrows: arrows ?? [],
           darkSquareStyle: { backgroundColor: '#779556' },

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { searchAfterBest } from '../core/analysis/analyzeGame'
 import { evaluateMove, winForSide } from '../core/analysis/evaluateMove'
 import type { MoveAnalysis } from '../core/analysis/types'
+import { evalFor, type Eval } from '../core/evalScore'
 import type { EngineLine, GameModule, MoveRecord, Side } from '../core/types'
 
 /** Recent moves the coach keeps evaluated (enough for the user's move and the computer's replies). */
@@ -18,6 +19,8 @@ const LIVE_MAX_MS = 800
 export interface LiveCoach {
   /** The user's winning chances in the current position, or null until the engine has looked. */
   win: number | null
+  /** The engine's score for the current position, from the first player's point of view (null until known). */
+  eval: Eval | null
   /** Evaluations of recent moves, by ply (only those already worked out). */
   moves: Map<number, MoveAnalysis>
 }
@@ -30,7 +33,10 @@ interface Options {
   history: MoveRecord[]
   position: string
   turn: Side
+  /** The side the bar is shown for (the user; in two-player games the player at the bottom). */
   userSide: Side
+  /** Two people on one device: each move is judged and explained for the player who made it. */
+  bothPlayers?: boolean
 }
 
 /**
@@ -38,7 +44,7 @@ interface Options {
  * "coach" engine, so it never slows the computer's moves) and recent moves are classified the
  * same way as in the analysis, without ever naming the move the user should play now.
  */
-export function useLiveCoach({ game, enabled, gameKey, history, position, turn, userSide }: Options): LiveCoach {
+export function useLiveCoach({ game, enabled, gameKey, history, position, turn, userSide, bothPlayers = false }: Options): LiveCoach {
   const linesRef = useRef(new Map<string, EngineLine[]>())
   const afterBestRef = useRef(new Map<string, number | null>())
   /**
@@ -46,14 +52,14 @@ export function useLiveCoach({ game, enabled, gameKey, history, position, turn, 
    * a phone), and the moves are looked at again every time the engine finishes a position.
    */
   const evaluatedRef = useRef(new Map<string, MoveAnalysis>())
-  const [coach, setCoach] = useState<LiveCoach>({ win: null, moves: new Map() })
+  const [coach, setCoach] = useState<LiveCoach>({ win: null, eval: null, moves: new Map() })
 
   // A new game starts with nothing known.
   useEffect(() => {
     linesRef.current = new Map()
     afterBestRef.current = new Map()
     evaluatedRef.current = new Map()
-    setCoach({ win: null, moves: new Map() })
+    setCoach({ win: null, eval: null, moves: new Map() })
   }, [gameKey, game])
 
   useEffect(() => {
@@ -81,7 +87,10 @@ export function useLiveCoach({ game, enabled, gameKey, history, position, turn, 
         if (game.compareAfterBest && !afterBest.has(key)) continue
         const sideAfter = i + 1 < n ? history[i + 1].side : turn
         const nextCode = history[i + 1]?.code ?? null
-        const known = `${i}|${key}|${sideAfter}|${nextCode}|${after ? 1 : 0}|${afterBest.get(key) ?? '-'}`
+        // Two players: the latest move is told to the player now to move, so it never names the
+        // reply they should find; once answered, it is explained in full to the player who made it.
+        const judgedFor = bothPlayers ? (i === n - 1 && turn !== move.side ? turn : move.side) : userSide
+        const known = `${i}|${key}|${sideAfter}|${nextCode}|${after ? 1 : 0}|${afterBest.get(key) ?? '-'}|${judgedFor}`
         const done = evaluated.get(known)
         if (done) {
           moves.set(i, done)
@@ -91,7 +100,7 @@ export function useLiveCoach({ game, enabled, gameKey, history, position, turn, 
           game,
           ply: i,
           move,
-          userSide,
+          userSide: judgedFor,
           lines: before,
           afterBestWin: afterBest.get(key) ?? null,
           ended,
@@ -104,8 +113,10 @@ export function useLiveCoach({ game, enabled, gameKey, history, position, turn, 
         moves.set(i, analysis)
       }
       const current = lines.get(position)
+      const top = current?.[0]
       setCoach((previous) => ({
         win: current ? winForSide(game, current, turn, userSide) : previous.win,
+        eval: top ? evalFor(top.score, turn) : current ? null : previous.eval,
         moves,
       }))
     }
@@ -144,7 +155,7 @@ export function useLiveCoach({ game, enabled, gameKey, history, position, turn, 
     }
     // history is read through its length and the position: both change with every move.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, game, gameKey, history.length, position, turn, userSide])
+  }, [enabled, game, gameKey, history.length, position, turn, userSide, bothPlayers])
 
   return coach
 }

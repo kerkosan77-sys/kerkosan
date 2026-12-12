@@ -34,18 +34,23 @@ import { setGameTheme } from '../core/theme'
 import { navigate } from '../router'
 import { PHASE_LABELS, type GameModule, type GamePhase } from '../core/types'
 import { backupFileName, restoredText } from '../db/backup'
-import type { MineStats } from '../db/types'
+import type { MergeStats, MineStats, SudokuStats } from '../db/types'
 import {
   exportBackup,
   importBackup,
   listGames,
   loadAppSettings,
+  loadMergeStats,
   loadMineStats,
+  loadSudokuStats,
   readBackup,
   updateAppSettings,
 } from '../db/db'
-import { GAMES, MINESWEEPER, TABS, UPCOMING, gameById, isSoloGame, type SoloGame } from '../games/registry'
+import { GAMES, MERGE, MINESWEEPER, SUDOKU, TABS, UPCOMING, gameById, isSoloGame, soloById, type SoloGame } from '../games/registry'
 import { MINE_LEVELS, levelById, timeText } from '../games/minesweeper/logic'
+import { MERGE_LEVELS, mergeLevelById } from '../games/merge/logic'
+import { SUDOKU_LEVELS, sudokuLevelById } from '../games/sudoku/logic'
+import type { GameId } from '../core/types'
 
 /** Work done once when the app opens (not on every return to the home screen): sync, and analysing missed games. */
 let startedThisVisit = false
@@ -69,7 +74,7 @@ export default function Home() {
 
   useEffect(() => {
     loadAppSettings().then((settings) =>
-      setSelected(settings.lastGame === MINESWEEPER.id ? MINESWEEPER : (gameById(settings.lastGame) ?? GAMES[0])),
+      setSelected(soloById(settings.lastGame) ?? gameById(settings.lastGame as GameId) ?? GAMES[0]),
     )
     if (startedThisVisit) return
     startedThisVisit = true
@@ -198,7 +203,9 @@ export default function Home() {
       </div>
 
       <main className="home-main">
-        {selected && isSoloGame(selected) && <MineHome />}
+        {selected?.id === 'minesweeper' && <MineHome />}
+        {selected?.id === 'merge' && <MergeHome />}
+        {selected?.id === 'sudoku' && <SudokuHome />}
         {module && (
           <>
             <nav className="home-buttons">
@@ -313,6 +320,116 @@ function MineHome() {
         <p className="muted small mine-home-note">
           Süreler ipucusuz kazandığın en hızlı oyunlar. Takılınca oyundaki 💡 İpucu düğmesi hangi karenin kesin güvenli olduğunu ve
           nedenini gösterir.
+        </p>
+      </section>
+    </>
+  )
+}
+
+/** The Sayı Birleştir tab: a play button and the best scores on every level. */
+function MergeHome() {
+  const [stats, setStats] = useState<MergeStats | null>(null)
+  useEffect(() => {
+    let alive = true
+    loadMergeStats()
+      .then((loaded) => alive && setStats(loaded))
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [])
+  const level = mergeLevelById(stats?.level ?? 2)
+
+  return (
+    <>
+      <nav className="home-buttons solo">
+        <HomeButton
+          href={`#/${MERGE.slug}`}
+          icon={MERGE.icon}
+          title="Oyna"
+          text={`${level.name} · aynı sayıları birleştir, ${level.target} taşını yap`}
+          className="play"
+        />
+      </nav>
+      <section className="player-card" aria-busy={stats ? undefined : true}>
+        <div className="player-head">
+          <h2>
+            Sonuçların<span className="player-game-name"> · {MERGE.name}</span>
+          </h2>
+        </div>
+        <div className="player-levels mine-home-levels solo-home-levels three">
+          {MERGE_LEVELS.map((option) => {
+            const entry = stats?.levels[String(option.id)]
+            return (
+              <div key={option.id} className={`level-box${option.id === level.id ? ' suggested' : ''}`}>
+                <span>
+                  {option.name} · {option.size}×{option.size}
+                </span>
+                <strong>{entry?.best != null ? `${entry.best.toLocaleString('tr-TR')} puan` : '—'}</strong>
+                <small>
+                  {entry && entry.bestTile > 0
+                    ? `en büyük taş ${entry.bestTile}${entry.reached > 0 ? ` · ${entry.reached} kez hedef` : ''}`
+                    : 'henüz oynamadın'}
+                </small>
+              </div>
+            )
+          })}
+        </div>
+        <p className="muted small mine-home-note">
+          Puanlar ipucusuz ve geri almadan oynadığın en iyi oyunlar. Takılınca oyundaki 💡 İpucu düğmesi hangi yöne kaydırmanın
+          iyi olduğunu ve nedenini söyler.
+        </p>
+      </section>
+    </>
+  )
+}
+
+/** The Sudoku tab: a play button and the results on every level. */
+function SudokuHome() {
+  const [stats, setStats] = useState<SudokuStats | null>(null)
+  useEffect(() => {
+    let alive = true
+    loadSudokuStats()
+      .then((loaded) => alive && setStats(loaded))
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [])
+  const level = sudokuLevelById(stats?.level ?? 2)
+
+  return (
+    <>
+      <nav className="home-buttons solo">
+        <HomeButton
+          href={`#/${SUDOKU.slug}`}
+          icon={SUDOKU.icon}
+          title="Oyna"
+          text={`${level.name} · her satıra, sütuna ve kutuya 1-9`}
+          className="play"
+        />
+      </nav>
+      <section className="player-card" aria-busy={stats ? undefined : true}>
+        <div className="player-head">
+          <h2>
+            Sonuçların<span className="player-game-name"> · {SUDOKU.name}</span>
+          </h2>
+        </div>
+        <div className="player-levels mine-home-levels">
+          {SUDOKU_LEVELS.map((option) => {
+            const entry = stats?.levels[String(option.id)]
+            return (
+              <div key={option.id} className={`level-box${option.id === level.id ? ' suggested' : ''}`}>
+                <span>{option.name}</span>
+                <strong>{entry?.best != null ? timeText(entry.best) : '—'}</strong>
+                <small>{entry && entry.solved > 0 ? `${entry.solved} bulmaca çözdün` : 'henüz çözmedin'}</small>
+              </div>
+            )
+          })}
+        </div>
+        <p className="muted small mine-home-note">
+          Süreler ipucusuz çözdüğün en hızlı bulmacalar. Takılınca oyundaki 💡 İpucu düğmesi sıradaki kolay adımı ve nedenini
+          gösterir.
         </p>
       </section>
     </>

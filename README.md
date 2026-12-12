@@ -2,7 +2,7 @@
 
 Kendi oyunlarından öğrenmek için kişisel bir akıl oyunları çalışma uygulaması. Puan ya da sıralama yok; amaç daha iyi oynamak.
 
-Bilgisayara karşı beş oyun var: **Satranç**, **Mangala**, **Go**, **Dama** ve **Reversi**. Bir de tek başına oynanan **Mayın Tarlası** var (bkz. aşağıda). Ana ekranın üstündeki sekmelerden oyun seçilir; bilgisayara karşı oynanan her oyunun aynı dört bölümü vardır:
+Bilgisayara karşı beş oyun var: **Satranç**, **Mangala**, **Go**, **Dama** ve **Reversi**. Bir de tek başına oynanan **Mayın Tarlası**, **Sayı Birleştir** ve **Sudoku** var (bkz. aşağıda). Ana ekranın üstündeki sekmelerden oyun seçilir; bilgisayara karşı oynanan her oyunun aynı dört bölümü vardır:
 
 - **Dersler:** Temel bilgileri bir kurs gibi adım adım öğreten kısa dersler: kısa açıklamalar ve tahtada "sıra sende" alıştırmaları. Satranç, Go ve Reversi'de yanında bir de **Açılışlar** bölümü vardır (bkz. aşağıda).
 
@@ -17,13 +17,29 @@ Her oyundan önce **"Nasıl oynamak istersin?"** diye sorulur (son seçimin işa
 - **🎓 Öğrenme modu:** Bir kurs gibi. Koç her hamlede şunları yapar:
   - **Koçun notu:** Her hamleden önce büyük harflerle tek, kısa bir not çıkar. Örnekler: "Bir taşın tehlikede. Önce onu kurtar ya da koru.", "Alabileceğin bir köşe var. Bulabilir misin?" Koç **hangi hamleyi oynaman gerektiğini asla söylemez**; neye bakman gerektiğini söyler. Rakip hata yaptıysa "Rakip hata yaptı! Bunu cezalandıracak hamleyi bul." der.
   - **Hamle analizi:** Notun altında son hamlen ve bilgisayarın cevabı, analiz ekranındaki etiketlerle (En iyi, Çok iyi, Hata…) ve kısa bir açıklamayla görünür.
-  - **Üstünlük çubuğu:** Tahtanın solundaki dikey çubuk kimin önde olduğunu gösterir. Alttaki senin rengin; yüzde senin kazanma şansın.
+  - **Üstünlük çubuğu:** Tahtanın solundaki dikey çubuk kimin önde olduğunu gösterir. Alttaki senin rengin. Satrançta üstünde Chess.com'daki gibi **puan** yazar (1.2: önde olan taraf yaklaşık 1 piyon önde, M3: 3 hamlede mat); diğer oyunlarda senin kazanma şansın (yüzde).
   - **Geri al:** **↶ Geri al** düğmesi son hamleni (ve bilgisayarın cevabını) geri alır; bilgisayar düşünürken de çalışır. Hamleler bekletilmez: bir şey kaptıracak bir hamle yaparsan hamle oynanır, koç altında kısa bir uyarı gösterir ve Geri al düğmesi öne çıkar. (Go'da erken pas uyarısı, pas onayının içinde gösterilir.)
 
   Bu yardımları "Koç ayarları"ndan ayrı ayrı kapatabilirsin. Koç kendi motorunu kullanır, bilgisayarın hamlelerini yavaşlatmaz.
 - **♟ Oynama modu:** Hiç yardım yok, gerçek bir oyun gibi.
 
 İki modda da oyun kaydedilir, analiz edilir ve bulmacalar üretilir. Her oyun için hangi modda oynandığı ve öğrenme modunda koçun kaç kez uyardığı / kaç kez geri aldığın saklanır; analiz ekranında ve oyun listesinde görünür. Ana ekrandaki büyük hata ortalaması, iki modda da oyunun varsa **yardımsız oyunlar** (oynama modu ve dışarıdan eklenen oyunlar) ile **öğrenme modu** için ayrı ayrı da gösterilir. Bir oyunun modu başladıktan sonra değişmez.
+
+### İki kişi (aynı cihazda)
+Satranç, Mangala, Go, Dama ve Reversi'de oyundan önce **"Kiminle oynayacaksın?"** sorusunda **👥 İki kişi** seçilirse iki kişi aynı telefonda ya da bilgisayarda sırayla oynar (Mayın Tarlası tek kişiliktir).
+- **Oyuncular:** İki oyuncunun ismi yazılabilir; boş bırakılırsa "Beyaz/Siyah" (Mangala'da "Birinci/İkinci oyuncu") yazılır. Durum kutusu sıranın kimde olduğunu söyler ("Sıra: Ayşe").
+- **Tahta dönmez:** İlk başlayan oyuncu (Beyaz; Mangala'da birinci oyuncu) hep alttadır, rakibi üstte.
+- **Öğrenme modu iki oyuncu için de çalışır:** koçun notu sırası gelen oyuncuya, hamle analizi iki oyuncunun hamlelerine (isimleriyle), üstünlük çubuğu alttaki oyuncuya göre. Son hamlenin açıklaması, rakip cevap verene kadar onu cezalandıracak hamleyi söylemez. Taş kaptırma uyarısı çıkarsa hamleyi yapan **Geri al** ile hamlesini geri alabilir ya da **Devam et** ile uyarıyı kapatır. **Geri al** son hamleyi (kim yaptıysa) geri alır.
+- **Bitir:** Üstteki **🏳 Bitir** düğmesiyle sırası gelen oyuncu teslim olur ya da oyun berabere bitirilir.
+- **Analiz:** Oyun kaydedilir ve iki oyuncunun hamleleri de, bilgisayara karşı oyundaki senin hamlelerin gibi açıklanır (ne ters gitti, daha iyisi neydi). Özet, Chess.com'daki gibi iki oyuncunun doğruluğunu ve hamle türlerini yan yana gösterir; hamle sayısına dokununca o oyuncunun o türdeki hamlesine gidilir. Tahtada denenen hamleler de oynayan tarafa göre değerlendirilir.
+- İki kişilik oyunlar **puana, düzeye, oyuncu özetine ve bulmaca bankasına sayılmaz**; oyun listesinde "👥 İki kişi" diye görünür.
+
+### Tahtaya daire çizmek (sağ tık)
+Satranç, Mangala, Go, Dama ve Reversi'de tahta nerede görünürse görünsün (oyun, analiz, bulmaca, dersler, açılışlar) fareyle daire çizilebilir:
+- Bir kareye, noktaya ya da kuyuya (Mangala'da hazineye de) **sağ tıkla**: yeşil bir daire çıkar. Aynı yere tekrar sağ tıklarsan sırayla **kırmızı, mavi, sarı, mor** olur; mordan sonraki sağ tık daireyi kaldırır.
+- Tahtanın **boş bir yerine** (karelerin dışına, kenara) sağ tıklarsan ya da tahtada herhangi bir yere **sol tıklarsan** bütün daireler silinir.
+- Satrançta sağ tuşa basılı tutup başka bir kareye sürüklersen **ok** çizilir; oklar da aynı şekilde silinir.
+- Mayın Tarlası'nda sağ tık bayrak koyduğu için orada daire yoktur. Telefonda sağ tık olmadığı için bu özellik fareyle kullanılır.
 
 ---
 
@@ -291,6 +307,32 @@ Tek başına oynanır; bilgisayar rakibi, analizi ve bulmacası yoktur.
 - **Mayına basınca** koç ne olduğunu söyler: o karenin mayın olduğu belli miydi, açılabilecek kesin güvenli kareler var mıydı (yeşil çerçeveyle gösterir), yoksa kaçınılmaz bir tahmin miydi.
 - Her zorluk için kazandığın oyunlar, üst üste galibiyetler ve **ipucusuz** en iyi süren saklanır; ana ekrandaki Mayın Tarlası sekmesinde görünür. İpucu kullanılan oyunlar en iyi süreye sayılmaz.
 
+## Sayı Birleştir
+
+Tek başına oynanan sayı kaydırma oyunu (bilinen 2048 oyununun kurallarıyla, kendi görünüşüyle).
+
+- Her hamlede bütün taşlar aynı yöne kayar: bilgisayarda **ok tuşları** (ya da W A S D), telefonda tahtada **parmağını kaydır** (fareyle sürüklemek de olur).
+- Aynı sayılı iki taş çarpışınca tek taş olur (2+2 → 4, 4+4 → 8); yeni sayı puana eklenir. Bir hamlede bir taş yalnızca bir kez birleşir. Her hamleden sonra boş bir kareye 2 (onda bir 4) gelir.
+- Üç zorluk: **Kolay** (5×5, hedef 2048), **Normal** (4×4, hedef 2048), **Zor** (3×3, hedef 256). Hedefe ulaşınca oyun bitmez, istersen devam edersin. Hiçbir yöne kayamazsan oyun biter.
+- **💡 İpucu:** Koç iki hamle ileriye bakar (aradaki yeni taşın gelebileceği her yeri hesaba katarak) ve hangi yöne kaydırmanın iyi olduğunu nedeniyle söyler: kaç birleşme yaptığı, en büyük taşın köşede kalıp kalmadığı, kaç karenin boşaldığı. Önerilen yön tahtanın üstünde büyük bir okla da görünür. Tahta neredeyse doluysa üç hamle ileriye bakar.
+- **↶ Geri al** son hamleleri geri alır. İpucu ya da Geri al kullanılan oyunlar en iyi puana sayılmaz.
+- Yarım kalan oyun her hamleden sonra saklanır; sayfa kapansa da kaldığın yerden devam edersin. Yarım bir oyunu bırakıp yenisine başlamadan önce sorar.
+- Her zorluk için ipucusuz en iyi puanın, en büyük taşın ve hedefe kaç kez ulaştığın saklanır; ana ekrandaki Sayı Birleştir sekmesinde görünür.
+
+## Sudoku
+
+Tek başına oynanır. Her bulmaca uygulamanın içinde yeni üretilir.
+
+- Amaç: her satırda, her sütunda ve kalın çizgili her 3×3 kutuda 1-9 arası sayıların her biri bir kez olacak şekilde boş kareleri doldurmak.
+- Kareye dokun, alttan sayıyı seç (bilgisayarda klavyeden yazabilir, oklarla kare değiştirebilirsin; Backspace siler, N notları açıp kapatır). Aynı sayıya tekrar basmak siler. Sayı tuşlarının altında o sayıdan kaç tane kaldığı yazar.
+- **✏️ Not:** açıkken seçilen sayılar karenin köşesine küçük not olarak yazılır. Bir sayı yazınca aynı satır, sütun ve kutudaki o sayının notları kendiliğinden silinir.
+- Seçilen karenin satırı, sütunu ve kutusu hafifçe, aynı sayılar daha belirgin boyanır. Kurala uymayan sayılar hep kırmızıdır; **Yanlışları hemen göster** açıksa (varsayılan) çözüme uymayan sayılar da hemen kırmızı olur ve yanlış sayısı sayılır.
+- Dört zorluk: **Çok kolay** (46 sayı verili), **Kolay** (38), **Orta** (32), **Zor** (verilebilecek en az sayı, genelde 26-30).
+- Bulmacalar şöyle üretilir: rastgele dolu bir tablo kurulur, sonra sayılar merkeze göre simetrik çiftler halinde silinir. Bir sayı ancak bulmacanın **tek çözümü** kalıyorsa ve bulmaca **tahmin etmeden**, aşağıdaki iki adımla hâlâ çözülebiliyorsa silinir.
+- **💡 İpucu:** Önce yanlış bir sayı varsa onu gösterir (aynı satırda/sütunda/kutuda ikinci kez mi, yoksa çözüme mi uymuyor). Yoksa sıradaki kolay adımı nedeniyle gösterir: "Bu kutuda 5 yalnızca buraya gelebilir: kutunun diğer boş karelerinin her birinin satırında ya da sütununda zaten bir 5 var" ya da "Bu kareye yalnızca 7 gelebilir: satırında, sütununda ve kutusunda diğer bütün sayılar var". İlgili satır/sütun/kutu ve nedeni olan sayılar tahtada işaretlenir; **"7 yaz"** düğmesi sayıyı yerine koyar.
+- **↶ Geri al**, süre ve yarım kalan bulmaca: Bulmaca her değişiklikte saklanır, sayfa kapansa da devam edersin; süre yalnızca sayfa açıkken işler. Yarım bir bulmacayı bırakmadan önce sorar.
+- Her zorluk için çözdüğün bulmacalar, hatasız-ipucusuz çözdüklerin ve **ipucusuz** en iyi süren saklanır; ana ekrandaki Sudoku sekmesinde görünür.
+
 ---
 
 ## Analiz ekranı (bütün oyunlarda aynı)
@@ -305,11 +347,13 @@ Ekran, sade ve koyu renkli bir oyun incelemesi düzenindedir ve **tek ekrana sı
 
 - **Üstte** rakibin adı ("vs. Bilgisayar · Kolay+") ve sonuç (yeşil **Kazandın**, kırmızı **Kaybettin**).
 - **Tahtanın üstünde özet kartı:** büyük harflerle **doğruluğun** (ör. %82,7; yanında rakibinki) ve her türden kaç hamle yaptığın; her türün renkli yuvarlak bir simgesi var. Bir satıra dokununca o türdeki hamlene gider. Doğruluk, Lichess'in hesapladığı yolla bulunur: her hamle kaybettirdiği kazanma şansına göre 0-100 arası puan alır.
-- **Tahtanın altında açıklama şeridi:** tahtadaki hamle, türü ve ne yaptığı; senin hatalarında kazanma şansının ne kadar düştüğü ve daha iyisi.
+- **Tahtanın solunda üstünlük çubuğu:** tahtadaki pozisyonda kimin önde olduğu (alttaki senin rengin). Kendi denemende motorun o pozisyon için bulduğu değeri gösterir.
+- **Satrançta puan, Chess.com'daki gibi:** Satrançta yüzde yerine motorun puanı yazar: **+1.20** beyaz yaklaşık 1 piyon önde, **−0.50** siyah yarım piyon önde, **M3** 3 hamlede mat, **1-0 / 0-1** oyun bitti. Puan hep beyazın gözünden yazılır (artı beyaz, eksi siyah önde). Çubukta, açıklama şeridinde, motor satırlarında, öğrenme modundaki koçta ve bulmaca açıklamalarında böyle. Diğer oyunlarda senin kazanma şansın (yüzde) yazar.
+- **Tahtanın altında açıklama şeridi:** tahtadaki hamle, türü ve ne yaptığı; senin hatalarında puanın (diğer oyunlarda kazanma şansının) ne kadar düştüğü ve daha iyisi.
 - **Oyun grafiği:** oyun boyunca kazanma şansın. Orta çizginin üstü senin üstün olduğun anlar. Oyun başı, oyun ortası ve oyun sonu ince çizgilerle ayrılır, senin hataların renkli noktalarla gösterilir. Grafikte bir yere dokunup parmağını kaydırarak o ana gidersin.
 - **Düğmeler:** ⏮ ◀ ▶ ⏭ ve turuncu düğme: önce **Hamle hamle incele**, sonra **Sonraki hata** (kendi denemendeyken **Oyuna dön**).
-- **Tahtada hamle yap:** Analizde tahtada istediğin hamleyi yapabilirsin (iki taraf için de). Oyundaki hamleyi yaparsan oyunda bir hamle ilerlersin; başka bir hamle yaparsan **Kendi denemen** başlar: denediğin hamleler sırayla yazılır, birine dokununca tahta o ana döner, ◀ ▶ ile aralarında gezinirsin. Oyundaki hamleler değişmez; **Oyuna dön** ile oyuna geri dönersin.
-- **Motor:** Tahtadaki pozisyonu (oyunun bir anı ya da kendi denemen) inceler ve en iyi üç yolu gösterir: o yoldan gidilirse senin kazanma şansın ve ilk hamleleri. Önce hızlıca, sonra daha derine bakar. Sıranın kimde olduğu yazar; satırlar, sırası gelen taraf için en iyiden başlar. Bir satıra dokununca ilk hamlesi tahtada oynanır; en iyi hamle tahtada yeşil okla da gösterilir. **Açık/Kapalı** düğmesiyle kapatabilirsin; seçimin hatırlanır.
+- **Tahtada hamle yap:** Analizde tahtada istediğin hamleyi yapabilirsin (iki taraf için de). Oyundaki hamleyi yaparsan oyunda bir hamle ilerlersin; başka bir hamle yaparsan **Kendi denemen** başlar: denediğin hamleler sırayla yazılır, birine dokununca tahta o ana döner, ◀ ▶ ile aralarında gezinirsin. **Denediğin her hamle oyundaki hamleler gibi değerlendirilir:** türü (En iyi, Yanlışlık, Hata…, hamlenin yanında renkli simgesiyle), kısa açıklaması ve puanı (satrançta "Puan: +1.10 → +0.43"). Motor kapalıyken de değerlendirilir; o zaman yalnızca motorun satırları ve oku gizli kalır. Oyundaki hamleler değişmez; **Oyuna dön** ile oyuna geri dönersin.
+- **Motor:** Tahtadaki pozisyonu (oyunun bir anı ya da kendi denemen) inceler ve en iyi üç yolu gösterir: o yoldan gidilirse durum (satrançta puan, diğer oyunlarda senin kazanma şansın) ve ilk hamleleri. Önce hızlıca, sonra daha derine bakar. Sıranın kimde olduğu yazar; satırlar, sırası gelen taraf için en iyiden başlar. Bir satıra dokununca ilk hamlesi tahtada oynanır; en iyi hamle tahtada yeşil okla da gösterilir. **Açık/Kapalı** düğmesiyle kapatabilirsin; seçimin hatırlanır.
 - Hamle listesi (her hamlenin simgesiyle) ve oyun özeti (puan, hata türleri, bulmacalar) sekmelerdedir.
 - Mangala gibi geniş tahtalarda özet kartı tahtanın üstüne değil altına gelir.
 - Oyun listesinde her analiz edilmiş oyunun doğruluğu da yazar.
@@ -393,7 +437,7 @@ Alıştırmaların doğru cevapları elle yazılmak yerine çoğu zaman oyunun k
 
 - **Bulmaca sayfası:** Önce bugün tekrar edilecek bulmacaların hepsine birden başlayabilirsin. İstersen bir bölüm seçip yalnızca onu çözebilirsin. Bugün tekrarı olmayan bir bölümü seçersen, en yakında tekrarı gelecek bulmacalardan başlanır.
 - **Çözerken:** Bulmaca yalnızca pozisyonu gösterir ("En iyi hamleyi bul"); oyunda ne oynadığın söylenmez. İstediğin kadar deneyebilirsin: yanlışta tahta geri gelir, **3. yanlıştan sonra ipucu** çıkar. **Çözümü göster** her zaman var.
-- **Bitince:** Üç şey yazar: oyundaki hamlenin neden kötü olduğu, doğru hamlenin ne işe yaradığı ve doğru hamleyle kazanma şansının ne kadar korunduğu ("%88 kalıyordu; oyundaki hamlenle %41'e düştü").
+- **Bitince:** Üç şey yazar: oyundaki hamlenin neden kötü olduğu, doğru hamlenin ne işe yaradığı ve doğru hamleyle kazanma şansının ne kadar korunduğu ("%88 kalıyordu; oyundaki hamlenle %41'e düştü"; satrançta puanla: "puan +1.20 olacaktı; oyundaki hamlenle −0.80 oldu").
 - Tekrar düzeni aynı: ilk denemede doğru çözdükçe bulmaca üst kutuya çıkar (1, 3, 7, 14, 30 gün); yanlış denemeyle çözülen ya da çözümü gösterilen bulmaca ertesi gün döner.
 - Kayıtların **kalıcı olması için uygulamayı kur** ve oyunlarını orada oyna (bkz. "Uygulama olarak kurmak"). Arada bir **Yedekle** düğmesiyle yedek almayı da unutma.
 
@@ -495,7 +539,7 @@ Bulmaca düğmesinde o gün seni bekleyen bulmaca sayısı görünür.
 ## Nasıl çalışır (kısaca)
 
 - **Sınıflandırma** ham puan farkına değil, **kazanma şansındaki düşüşe** göre yapılır. Düşüş 5 puan ve üstü **Yanlışlık**, 10 ve üstü **Hata**, 20 ve üstü **Büyük hata** sayılır; 0,5 puanın altı **En iyi**, 2 puanın altı **Çok iyi**, geri kalanı **İyi**. **Harika** için en iyi hamle ile ikinci en iyi hamle arasında en az 15 puan olmalı; **Parlak** için hamle taş vermeli (satrançta karşı tarafın alıp en az 2 piyon değerinde kazanabileceği bir taş: hamle yapılan taş ya da hamlenin korumasız bıraktığı başka bir taş) ve oyun zaten tamamen kazanılmış olmamalı. Böylece zaten kazandığın bir oyunda "daha hızlı kazanabilirdin" diye ceza yemezsin. Zorla kazanılan/kaybedilen durumlar %100 / %0 sayılır. Eşikler `src/core/classify.ts` dosyasında, bütün oyunlar için ortaktır. Hamlelerin ne yaptığını her oyunun `describe.ts` dosyası söyler.
-- **Kazanma şansı:** Satrançta motor puanından (Lichess'in eğrisi), Mangala'da hazineler arasındaki taş farkından (5 taş önde ≈ %73), Go'da beklenen alan farkından (8 alan önde ≈ %73), Dama'da taş farkından (1 taş önde ≈ %65, bir dama önde ≈ %86), Reversi'de pozisyon değerlendirmesinden (bir köşe önde ≈ %62) hesaplanır.
+- **Kazanma şansı:** Sınıflandırma ve doğruluk her oyunda kazanma şansıyla hesaplanır; satrançta ekranda yine de motorun puanı gösterilir. Satrançta motor puanından (Lichess'in eğrisi), Mangala'da hazineler arasındaki taş farkından (5 taş önde ≈ %73), Go'da beklenen alan farkından (8 alan önde ≈ %73), Dama'da taş farkından (1 taş önde ≈ %65, bir dama önde ≈ %86), Reversi'de pozisyon değerlendirmesinden (bir köşe önde ≈ %62) hesaplanır.
 - **Satranç motoru:** Stockfish 19'un tek çekirdekli "lite" WASM sürümü, Web Worker içinde.
 - **Mangala motoru:** Uygulamaya özel yazıldı: alfa-beta araması, derinleşen arama ve daha önce hesaplanan pozisyonları hatırlama. Tekrar oynama kuralını hesaba katar (aynı oyuncu tekrar oynadığında puanı ters çevirmez). 14 hamle derinliğe bir saniyenin altında iner ve Web Worker içinde çalışır.
 - **Go motoru:** Uygulamaya özel yazıldı: Monte Carlo ağaç araması (RAVE ile). Her pozisyondan binlerce rastgele oyunu sonuna kadar oynayıp en çok kazandıran hamleyi seçer; rastgele oyunlar bile basit kurallara uyar (atarideki grubu kurtar, yakalanabilecek taşı al, kendi gözünü doldurma). Seviyeler düşünülen oyun sayısıyla ayrılır (1. seviye 150, 8. seviye 30.000 oyun); 8. seviye bilgisayarda hamle başına 1,5-2 saniye düşünür. Analizde pozisyon başına 10.000 oyun oynanır ve aynı pozisyon hep aynı sonucu verir.

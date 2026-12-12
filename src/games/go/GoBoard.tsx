@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { BoardMark, BoardProps } from '../../core/types'
+import { circleColor, gridCellAt } from '../../core/circles'
+import { contextMenuHandler, svgPointAt, useBoardCircles } from '../../components/useBoardCircles'
 import { BLACK, EMPTY, WHITE } from './fastboard'
 import { COLUMNS, PASS_MOVE, colorOf, decode, indexOf, initialPosition, legalPoints, type GoPosition } from './rules'
 
@@ -46,6 +48,14 @@ export default function GoBoard({ position, interactive, onMove, onMark, lastMov
   const [hover, setHover] = useState<number | null>(null)
   const legal = useMemo(() => (interactive ? new Set(legalPoints(pos)) : new Set<number>()), [interactive, pos])
   const extent = MARGIN * 2 + (size - 1) * CELL
+  const svgRef = useRef<SVGSVGElement>(null)
+  const { circles, rightClick, onPointerDown } = useBoardCircles()
+  // The point nearest a right-click (its index), or null out on the board's edge.
+  const cellAt = (event: { clientX: number; clientY: number }) => {
+    const p = svgPointAt(svgRef.current, event)
+    const cell = p && gridCellAt(p.x, p.y, { left: MARGIN - CELL / 2, top: MARGIN - CELL / 2, cell: CELL, columns: size, rows: size })
+    return cell ? String(cell.row * size + cell.col) : null
+  }
   const at = (i: number) => {
     const x = i % size
     const y = (i - x) / size
@@ -90,8 +100,13 @@ export default function GoBoard({ position, interactive, onMove, onMark, lastMov
   const lines = Array.from({ length: size }, (_, k) => MARGIN + k * CELL)
 
   return (
-    <div className={`go-board${interactive ? ' my-turn' : ''}${onMark ? ' marking' : ''}`} id={id}>
-      <svg viewBox={`0 0 ${extent} ${extent}`} role="img" aria-label="Go tahtası" onMouseLeave={() => setHover(null)}>
+    <div
+      className={`go-board${interactive ? ' my-turn' : ''}${onMark ? ' marking' : ''}`}
+      id={id}
+      onPointerDown={onPointerDown}
+      onContextMenu={contextMenuHandler(cellAt, rightClick)}
+    >
+      <svg ref={svgRef} viewBox={`0 0 ${extent} ${extent}`} role="img" aria-label="Go tahtası" onMouseLeave={() => setHover(null)}>
         <defs>
           <radialGradient id="go-black" cx="35%" cy="30%" r="70%">
             <stop offset="0%" stopColor="#666" />
@@ -175,6 +190,15 @@ export default function GoBoard({ position, interactive, onMove, onMark, lastMov
               strokeDasharray={dashed ? '6 4' : undefined}
               className="go-ring"
             />
+          )
+        })}
+
+        {Object.entries(circles).map(([cell, color]) => {
+          const i = Number(cell)
+          if (i >= size * size) return null
+          const { cx, cy } = at(i)
+          return (
+            <circle key={`dc${cell}`} className="drawn-ring" cx={cx} cy={cy} r={CELL * 0.45} stroke={circleColor(color)} pointerEvents="none" />
           )
         })}
 

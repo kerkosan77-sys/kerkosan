@@ -4,7 +4,7 @@ import { EngineCancelledError } from '../core/engine'
 import { checkAnswer, engineEvaluator } from '../core/puzzles/checkAnswer'
 import { lineLabels } from '../core/analysis/evaluateMove'
 import { quickSettings } from '../core/analysis/quick'
-import { QUIET_RIGHT_MOVE, explainSolution, winChangeText } from '../core/puzzles/explainSolution'
+import { QUIET_RIGHT_MOVE, explainSolution, pointChangeText, winChangeText } from '../core/puzzles/explainSolution'
 import { moveSound, sounds } from '../core/sound'
 import { dayKey, mixedOrder, todaysPuzzles } from '../core/puzzles/daily'
 import { BOX_INTERVAL_DAYS, boxCounts, duePuzzles, nextDueAt, relativeDay, schedule } from '../core/puzzles/leitner'
@@ -515,7 +515,10 @@ function SolutionExplanation({ game, puzzle, source }: { game: GameModule; puzzl
   const facts = game.describeMove?.(puzzle.position, puzzle.bestMove)?.text ?? null
   const text = explainSolution(puzzle.explanation, facts)
   const original = source?.analysis?.moves.find((m) => m.ply === puzzle.ply)
-  const change = winChangeText(original?.winBefore, original?.winAfter)
+  const percentChange = winChangeText(original?.winBefore, original?.winAfter)
+  // Chess says it in points, like Chess.com (analyses saved before points were stored say it in percent).
+  const change =
+    percentChange && game.pointScores && original?.evalBefore && original.evalAfter ? pointChangeText(original.evalBefore, original.evalAfter) : percentChange
   // How the game goes on after the right move, so its point can be seen move by move.
   const [line, setLine] = useState<string[] | null>(null)
   useEffect(() => {

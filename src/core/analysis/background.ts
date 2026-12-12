@@ -151,6 +151,7 @@ async function run(game: GameModule, gameId: string): Promise<GameRecord | null>
     const engine = game.engine('analysis')
     await engine.start()
     const analysis = await analyzeGame(game, engine, found.record, found.userSide, {
+      bothPlayers: found.twoPlayer,
       onProgress: (done, total) => update({ gameId, status: 'running', done, total }),
       pause: whenFree,
     })
@@ -160,7 +161,8 @@ async function run(game: GameModule, gameId: string): Promise<GameRecord | null>
     if (latest.record !== found.record) return run(game, gameId)
     const updated: GameRecord = { ...latest, analysis }
     await saveGame(updated)
-    const newPuzzles = await addPuzzles(buildPuzzles(updated, Date.now(), game.phaseOf))
+    // Two-player games make no puzzles: the puzzle bank is the user's own mistakes.
+    const newPuzzles = updated.twoPlayer ? 0 : await addPuzzles(buildPuzzles(updated, Date.now(), game.phaseOf))
     // The home screen's summary is worked out now, once, instead of every time the home screen opens.
     await refreshSummary(game).catch(() => undefined)
     update({ gameId, status: 'done', done: 1, total: 1, newPuzzles, points: gamePoints(updated).total })

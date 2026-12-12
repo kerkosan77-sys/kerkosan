@@ -64,6 +64,14 @@ describe('analyzeGame with the chess module', () => {
     // e4 and Nc3 are both close to best; the played move is never a candidate.
     expect(g4.candidates?.map((c) => c.label)).toEqual(['e4', '♘c3'])
 
+    // The engine's scores from White's point of view, for showing points like Chess.com.
+    expect([f3, e5, g4, qh4].map((m) => [m.evalBefore, m.evalAfter])).toEqual([
+      [cp(30), cp(-20)],
+      [cp(-20), cp(-30)],
+      [cp(-30), mate(-1)],
+      [mate(-1), { kind: 'over', value: -1 }],
+    ])
+
     expect(analysis.summary.counts).toMatchObject({ best: 0, good: 1, inaccuracy: 0, mistake: 0, blunder: 1 })
     expect(analysis.summary.opponentCounts).toMatchObject({ best: 2, blunder: 0 })
     expect(analysis.summary.topErrorType).toBe('allowed_mate')
@@ -139,6 +147,30 @@ describe('analyzeGame with the chess module', () => {
     expect(nf6.winAfter!).toBeGreaterThan(nf6.winBefore!)
     // e5 is the Alekhine's main line: a book move, with what it does.
     expect(e5).toMatchObject({ classification: 'book', explanation: 'Kitap hamlesi: bilinen bir açılış hamlesi. Ata saldırıyor ve tehlikedeki piyonu kurtarıyor.' })
+  })
+
+  it('explains both players\' errors as their own in a two-player game', async () => {
+    // The same 1.e4 Nf6?! 2.e5, played by two people on one device.
+    const { engine, calls } = fakeEngine({
+      'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w': [line(['e2e4'], cp(30)), line(['d2d4'], cp(25)), line(['g1f3'], cp(20))],
+      'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b': [line(['c7c5'], cp(-30)), line(['e7e5'], cp(-28))],
+      'rnbqkb1r/pppppppp/5n2/8/4P3/8/PPPP1PPP/RNBQKBNR w': [line(['e4e5'], cp(300)), line(['b1c3'], cp(100)), line(['d2d3'], cp(60))],
+      'rnbqkb1r/pppppppp/5n2/4P3/8/8/PPPP1PPP/RNBQKBNR b': [line(['f6d5'], cp(-300)), line(['f6g8'], cp(-350))],
+    })
+    const analysis = await analyzeGame(chessModule as GameModule, engine, '1. e4 Nf6 2. e5 *', 'w', { bothPlayers: true })
+    // Both players' positions get the full set of lines.
+    expect(calls.every((call) => call.multiPV === 3)).toBe(true)
+    const nf6 = analysis.moves[1]
+    // Still the second player's move (the two players stay apart in the summary)…
+    expect(nf6).toMatchObject({ isUserMove: false, classification: 'blunder' })
+    expect(analysis.summary.opponentCounts?.blunder).toBe(1)
+    // …but explained to the mover as their own error, with the better move, not as "Rakip hata yaptı".
+    expect(nf6.replyMove).toBeUndefined()
+    expect(nf6.errorType).toBeTruthy()
+    expect(nf6.explanation).toBe('Bu hamleyle oyun rakibin lehine döndü. Rakip şimdi e5 oynayabilir. Daha iyisi şuydu: c5.')
+    expect(nf6.candidates?.map((c) => c.move)).toEqual(['c7c5', 'e7e5'])
+    // The winning chances are still the first player's, so the graph and accuracy read as before.
+    expect(nf6.winAfter!).toBeGreaterThan(nf6.winBefore!)
   })
 
   it('rejects a game without moves', async () => {

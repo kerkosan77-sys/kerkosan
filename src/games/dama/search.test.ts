@@ -41,5 +41,6 @@ describe('Dama engine', () => {
     const lines = analyzeDama(encode(initialPosition()), { depth: 9, multiPV: 3 })
     expect(lines).toHaveLength(3)
     expect(Date.now() - started).toBeLessThan(15000)
-  })
+    // The runner's own 5 s limit would fail a busy machine long before the 15 s checked above.
+  }, 20000)
 })

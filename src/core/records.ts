@@ -4,7 +4,8 @@ import type { CoachStats, PlayMode } from '../db/types'
 export const MODE_LABELS: Record<PlayMode, string> = { learn: 'Öğrenme modu', play: 'Oynama modu' }
 
 /** "Öğrenme modunda oynandı · Koç 3 kez uyardı, 2 kez geri aldın." (null for imported games) */
-export function modeSummary(game: { mode?: PlayMode; coachStats?: CoachStats }): string | null {
+export function modeSummary(game: { mode?: PlayMode; coachStats?: CoachStats; twoPlayer?: boolean }): string | null {
+  if (game.twoPlayer) return `İki kişi aynı cihazda oynandı · ${MODE_LABELS[game.mode ?? 'play']}.`
   if (game.mode === 'play') return 'Oynama modunda oynandı (yardımsız).'
   if (game.mode !== 'learn') return null
   const stats = game.coachStats
@@ -43,6 +44,24 @@ export const OUTCOME_LABELS: Record<RecordOutcome, string> = {
 
 export function opponentName(game: { names: Record<Side, string>; userSide: Side }): string {
   return game.userSide === 'w' ? game.names.b : game.names.w
+}
+
+/** Two-player games: "Ali kazandı", "Berabere". */
+export function duoResultText(result: string, names: Record<Side, string>): string {
+  if (result === '1-0') return `${names.w} kazandı`
+  if (result === '0-1') return `${names.b} kazandı`
+  if (result === '1/2-1/2') return 'Berabere'
+  return 'Sonuç yok'
+}
+
+/** The heading of a saved game: "vs. Bilgisayar (Kolay)", or both names for two-player games. */
+export function matchTitle(game: { names: Record<Side, string>; userSide: Side; twoPlayer?: boolean }): string {
+  return game.twoPlayer ? `${game.names.w} – ${game.names.b}` : `vs. ${opponentName(game)}`
+}
+
+/** A two-player game's name for a side: what the player typed, or the side's own name. */
+export function playerName(names: Partial<Record<Side, string>> | undefined, side: Side, sideLabels: Record<Side, string>): string {
+  return names?.[side]?.trim() || sideLabels[side]
 }
 
 export function formatDate(timestamp: number): string {

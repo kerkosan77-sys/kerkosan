@@ -1,20 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import Captures from '../components/Captures'
 import EvalBar from '../components/EvalBar'
+import EvalChange from '../components/EvalChange'
 import MoveList from '../components/MoveList'
 import Toggle from '../components/Toggle'
 import TopBar from '../components/TopBar'
 import { useLiveCoach, type LiveCoach } from '../components/useLiveCoach'
 import { holdAnalysis, queueAnalysis, watchAnalysis, type AnalysisJob } from '../core/analysis/background'
 import { autoSave } from '../core/cloud'
+import { evalBarText, evalWords } from '../core/evalScore'
 import { CLASSIFICATION_INFO, isErrorClass } from '../core/classify'
 import { moveSound, sounds } from '../core/sound'
 import { cachedProgress, loadProgress } from '../core/stats/homeCache'
 import { pointsTotal, signed } from '../core/stats/points'
 import { WINDOW, WINS_NEEDED, levelFromGames, nextLevelText, type BotLevel } from '../core/stats/level'
 import { EngineCancelledError } from '../core/engine'
-import { MODE_LABELS, dotColor, newId, resignation } from '../core/records'
-import type { CoachWarning, GameEnd, GameModule, Level, MoveRecord, Side } from '../core/types'
+import { MODE_LABELS, dotColor, lossResult, newId, playerName, resignation } from '../core/records'
+import { opposite, type CoachWarning, type GameEnd, type GameModule, type Level, type MoveRecord, type Side } from '../core/types'
 import {
   clearSavedPlay,
   listGames,
@@ -24,10 +26,28 @@ import {
   saveGameSettings,
   saveSavedPlay,
 } from '../db/db'
-import type { CoachStats, GameRecord, GameSettings, PlayMode, SavedPlay } from '../db/types'
+import type { CoachStats, GameRecord, GameSettings, Opponent, PlayMode, SavedPlay } from '../db/types'
 import { navigate } from '../router'
 
 const MIN_THINK_MS = 450
+
+const OPPONENT_OPTIONS: { value: Opponent; label: string }[] = [
+  { value: 'computer', label: '🤖 Bilgisayar' },
+  { value: 'friend', label: '👥 İki kişi' },
+]
+
+const NO_STATS: CoachStats = { warnings: 0, takebacks: 0 }
+
+interface StartOptions {
+  side: Side
+  level: number
+  mode: PlayMode
+  record?: string
+  startedAt?: number
+  stats?: CoachStats
+  /** Two people on this device: their names. */
+  duo?: Record<Side, string> | null
+}
 
 const MODE_OPTIONS: { value: PlayMode; icon: string; title: string; text: string }[] = [
   {
@@ -66,6 +86,9 @@ export default function Play({ game }: { game: GameModule }) {
   const statsRef = useRef<CoachStats>({ warnings: 0, takebacks: 0 })
   // The finished game as saved, so end-of-game corrections (Go dead stones) can update it.
   const savedRecordRef = useRef<GameRecord | null>(null)
+  /** Two people on this device: their names (null against the computer). Fixed for a game once it starts. */
+  const duoRef = useRef<Record<Side, string> | null>(null)
+  const [duo, setDuo] = useState<Record<Side, string> | null>(null)
 
   // Bumped after every move so effects and rendering see the new state in stateRef.
   const [version, setVersion] = useState(0)
@@ -114,6 +137,8 @@ export default function Play({ game }: { game: GameModule }) {
       if (job.status !== 'done' && job.status !== 'unsupported') return
       // The finished game and its analysis go to Google Drive by themselves.
       void autoSave().then((saved) => alive && setCloudSaved(saved))
+      // Two-player games change neither the points nor the level.
+      if (duoRef.current) return
       listGames(game.id)
         .then((games) => {
           if (!alive) return
@@ -135,6 +160,8 @@ export default function Play({ game }: { game: GameModule }) {
   // Boards the engine cannot judge (Go 13×13 and 19×19): no move analysis and no advantage bar.
   const judged = !game.canAnalyse || game.canAnalyse(game.position(liveState))
   const coachOn = phase === 'playing' && gameMode === 'learn' && !!settings?.liveAnalysis && engineState === 'ready' && judged
+  // The side at the bottom of the board: the user, or in two-player games the first player (the board never turns).
+  const perspective: Side = duo ? 'w' : userSide
   const coach = useLiveCoach({
     game,
     enabled: coachOn,
@@ -142,7 +169,8 @@ export default function Play({ game }: { game: GameModule }) {
     history: game.history(liveState),
     position: game.position(liveState),
     turn: game.turn(liveState),
-    userSide,
+    userSide: perspective,
+    bothPlayers: Boolean(duo),
   })
 
   useEffect(() => {
@@ -189,17 +217,11 @@ export default function Play({ game }: { game: GameModule }) {
       startedAt: startedAtRef.current,
       mode: modeRef.current,
       coachStats: { ...statsRef.current },
+      ...(duoRef.current ? { twoPlayer: true, names: duoRef.current } : {}),
     })
   }
 
-  function startGame(
-    side: Side,
-    level: number,
-    mode: PlayMode,
-    record?: string,
-    startedAt = Date.now(),
-    stats: CoachStats = { warnings: 0, takebacks: 0 },
-  ) {
+  function startGame({ side, level, mode, record, startedAt = Date.now(), stats = NO_STATS, duo = null }: StartOptions) {
     let state: unknown
     try {
       state = record ? game.stateFromRecord(record) : game.newState({ boardSize: settings?.boardSize })
@@ -215,7 +237,9 @@ export default function Play({ game }: { game: GameModule }) {
     startedAtRef.current = startedAt
     modeRef.current = mode
     statsRef.current = { ...stats }
+    duoRef.current = duo
 
+    setDuo(duo)
     setGameMode(mode)
     setUserSide(side)
     setLevelId(level)
@@ -237,9 +261,44 @@ export default function Play({ game }: { game: GameModule }) {
 
   function handleStart() {
     if (!settings) return
+    if (settings.opponent === 'friend') {
+      const names = { w: playerName(settings.playerNames, 'w', game.sideLabels), b: playerName(settings.playerNames, 'b', game.sideLabels) }
+      // Two players with the same name could not be told apart in the analysis.
+      if (names.w === names.b) names.b = `${names.b} 2`
+      startGame({ side: 'w', level: settings.level, mode: settings.mode, duo: names })
+      return
+    }
     const choice = settings.sideChoice
     const side: Side = choice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : choice
-    startGame(side, settings.level, settings.mode)
+    startGame({ side, level: settings.level, mode: settings.mode })
+  }
+
+  /** How the game stands: the end, if over. Two-player games are told for the winner, by name. */
+  function endOf(state: unknown): GameEnd | null {
+    const names = duoRef.current
+    if (!names) return game.end(state, userSideRef.current)
+    const plain = game.end(state, 'w')
+    if (!plain || plain.result === '1/2-1/2') return plain && { ...plain, outcome: 'draw' }
+    const winner: Side = plain.result === '1-0' ? 'w' : 'b'
+    const told = winner === 'w' ? plain : (game.end(state, 'b') ?? plain)
+    return { ...told, outcome: 'win', title: `${names[winner]} kazandı!` }
+  }
+
+  /** Two-player games: the player to move gives up, or both agree to a draw. */
+  function endByPlayers(loser: Side | null) {
+    const names = duoRef.current
+    if (!names) return
+    setConfirmResign(false)
+    if (loser === null) {
+      void finish({ result: '1/2-1/2', outcome: 'draw', title: 'Berabere', detail: 'Oyuncular oyunu berabere bitirdi.' })
+      return
+    }
+    void finish({
+      result: lossResult(loser),
+      outcome: 'win',
+      title: `${names[opposite(loser)]} kazandı!`,
+      detail: `${names[loser]} teslim oldu.`,
+    })
   }
 
   async function finish(ending: GameEnd) {
@@ -258,17 +317,18 @@ export default function Play({ game }: { game: GameModule }) {
     const result = (game.end(state, userSideRef.current) ?? ending).result
     const side = userSideRef.current
     const bot = `${game.engineName} (${levelOf(game, levelRef.current).name})`
-    const names = side === 'w' ? { w: 'Sen', b: bot } : { w: bot, b: 'Sen' }
+    const duoNames = duoRef.current
+    const names = duoNames ?? (side === 'w' ? { w: 'Sen', b: bot } : { w: bot, b: 'Sen' })
     const record: GameRecord = {
       id: newId(),
       gameType: game.id,
       createdAt: Date.now(),
       source: 'play',
       record: game.stateToRecord(state, { names, result, date: new Date(startedAtRef.current) }),
-      userSide: side,
+      userSide: duoNames ? 'w' : side,
       names,
       result,
-      level: levelRef.current,
+      ...(duoNames ? { twoPlayer: true } : { level: levelRef.current }),
       mode: modeRef.current,
       ...(modeRef.current === 'learn' ? { coachStats: { ...statsRef.current } } : {}),
     }
@@ -283,7 +343,7 @@ export default function Play({ game }: { game: GameModule }) {
     if (!game.scoring) return
     const next = game.scoring.toggle(stateRef.current, square)
     if (!next) return
-    const ending = game.end(next, userSideRef.current)
+    const ending = endOf(next)
     if (!ending) return
     stateRef.current = next
     setEnd(ending)
@@ -310,7 +370,7 @@ export default function Play({ game }: { game: GameModule }) {
     const last = played[played.length - 1]
     moveSound(game.id, last?.label, last && game.stonesPlaced?.(last.before, last.code))
     setVersion((v) => v + 1)
-    const ending = game.end(next, userSideRef.current)
+    const ending = endOf(next)
     if (ending) void finish(ending)
     else persist()
     return true
@@ -330,7 +390,8 @@ export default function Play({ game }: { game: GameModule }) {
   function handleUserMove(move: string): boolean {
     if (phase !== 'playing' || end || thinking) return false
     const state = stateRef.current
-    if (game.turn(state) !== userSideRef.current) return false
+    // Two players: whoever's turn it is moves on this device.
+    if (!duoRef.current && game.turn(state) !== userSideRef.current) return false
     // The move is played right away; a risky one gets a short warning and can be taken back.
     if (!applyMove(move)) return false
     clearWarning()
@@ -346,12 +407,15 @@ export default function Play({ game }: { game: GameModule }) {
     return true
   }
 
-  /** Takes back the user's last move (and the computer's reply), even while the computer is thinking. */
+  /**
+   * Takes back the user's last move (and the computer's reply), even while the computer is thinking.
+   * Two-player games: the last move, whoever made it.
+   */
   function takeBack() {
     if (phase !== 'playing' || end) return
     const stack = undoStack.current
-    let target: unknown = null
-    while (stack.length > 0) {
+    let target: unknown = duoRef.current ? (stack.pop() ?? null) : null
+    while (target === null && stack.length > 0) {
       const earlier = stack.pop()!
       if (game.turn(earlier) === userSideRef.current) {
         target = earlier
@@ -372,7 +436,7 @@ export default function Play({ game }: { game: GameModule }) {
 
   // Computer's turn (possibly several moves in a row in games with extra turns).
   useEffect(() => {
-    if (phase !== 'playing' || end || engineState !== 'ready') return
+    if (phase !== 'playing' || end || engineState !== 'ready' || duo) return
     const state = stateRef.current
     if (game.turn(state) === userSide || game.end(state, userSide)) return
 
@@ -397,7 +461,7 @@ export default function Play({ game }: { game: GameModule }) {
       cancelled = true
     }
     // applyMove only touches refs and state setters, so it is intentionally not a dependency.
-  }, [version, phase, end, engineState, userSide, levelId, game, engine])
+  }, [version, phase, end, engineState, userSide, levelId, game, engine, duo])
 
   const title = `${game.name} · Oyna`
 
@@ -411,6 +475,7 @@ export default function Play({ game }: { game: GameModule }) {
   }
 
   if (phase === 'setup') {
+    const friend = settings.opponent === 'friend'
     let savedSummary: string | null = null
     if (saved) {
       try {
@@ -429,15 +494,26 @@ export default function Play({ game }: { game: GameModule }) {
             <section className="card resume-card">
               <h2>Yarım kalan bir oyunun var</h2>
               <p className="muted">
-                {savedSummary} · {levelOf(game, saved.level).name} · {game.sideLabels[saved.userSide]} ·{' '}
-                {MODE_LABELS[saved.mode ?? 'learn']}
+                {savedSummary} ·{' '}
+                {saved.twoPlayer && saved.names
+                  ? `İki kişi: ${saved.names.w} – ${saved.names.b}`
+                  : `${levelOf(game, saved.level).name} · ${game.sideLabels[saved.userSide]}`}{' '}
+                · {MODE_LABELS[saved.mode ?? 'learn']}
               </p>
               <div className="button-row">
                 <button
                   type="button"
                   className="btn primary"
                   onClick={() =>
-                    startGame(saved.userSide, saved.level, saved.mode ?? 'learn', saved.record, saved.startedAt, saved.coachStats)
+                    startGame({
+                      side: saved.userSide,
+                      level: saved.level,
+                      mode: saved.mode ?? 'learn',
+                      record: saved.record,
+                      startedAt: saved.startedAt,
+                      stats: saved.coachStats,
+                      duo: saved.twoPlayer && saved.names ? saved.names : null,
+                    })
                   }
                 >
                   Devam et
@@ -468,6 +544,28 @@ export default function Play({ game }: { game: GameModule }) {
           )}
 
           <section className="card">
+            <h2>Kiminle oynayacaksın?</h2>
+            <div className="segmented two" role="radiogroup" aria-label="Kiminle oynayacaksın?">
+              {OPPONENT_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={(settings.opponent ?? 'computer') === option.value}
+                  className={(settings.opponent ?? 'computer') === option.value ? 'selected' : ''}
+                  onClick={() => updateSettings({ opponent: option.value })}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            {friend && <p className="muted small opponent-note">Aynı cihazda sırayla oynarsınız: hamlesini yapan, cihazı diğerine verir.</p>}
+          </section>
+
+          {friend && <PlayerNames game={game} settings={settings} onChange={updateSettings} />}
+
+          {!friend && (
+          <section className="card">
             <h2>Zorluk</h2>
             <div className="level-list">
               {game.levels.map((level) => (
@@ -489,9 +587,11 @@ export default function Play({ game }: { game: GameModule }) {
               ))}
             </div>
           </section>
+          )}
 
           {game.boardSizes && <BoardSizeChoice game={game} value={settings.boardSize} onChange={(boardSize) => updateSettings({ boardSize })} />}
 
+          {!friend && (
           <section className="card">
             <h2>{game.sideChoiceTitle}</h2>
             <div className="segmented" role="radiogroup" aria-label={game.sideChoiceTitle}>
@@ -509,9 +609,10 @@ export default function Play({ game }: { game: GameModule }) {
               ))}
             </div>
           </section>
+          )}
 
           <section className="card">
-            <h2>Nasıl oynamak istersin?</h2>
+            <h2>{friend ? 'Nasıl oynamak istersiniz?' : 'Nasıl oynamak istersin?'}</h2>
             <div className="mode-options" role="radiogroup" aria-label="Oyun modu">
               {MODE_OPTIONS.map((option) => (
                 <button
@@ -538,10 +639,14 @@ export default function Play({ game }: { game: GameModule }) {
                 <CoachToggles game={game} settings={settings} onChange={updateSettings} />
               </div>
             )}
-            <p className="muted small mode-note">İki modda da oyun kaydedilir; analizde hangi modda oynadığın görünür.</p>
+            <p className="muted small mode-note">
+              {friend
+                ? 'Oyun kaydedilir ve iki oyuncunun hamleleri de analiz edilir. İki kişilik oyunlar puanına, düzeyine ve bulmacalarına sayılmaz.'
+                : 'İki modda da oyun kaydedilir; analizde hangi modda oynadığın görünür.'}
+            </p>
           </section>
 
-          {engineState === 'error' && <p className="error-box">{errorText}</p>}
+          {engineState === 'error' && !friend && <p className="error-box">{errorText}</p>}
           <button type="button" className="btn primary big" onClick={handleStart}>
             Oyunu başlat
           </button>
@@ -556,9 +661,14 @@ export default function Play({ game }: { game: GameModule }) {
   const history = game.history(state)
   const lastMove = history.length > 0 ? history[history.length - 1].code : null
   const captures = game.captures?.(position, history)
-  const canMove = !end && !thinking && engineState === 'ready'
-  const canTakeBack = gameMode === 'learn' && !end && undoStack.current.some((earlier) => game.turn(earlier) === userSide)
-  const userToMove = !end && !thinking && game.turn(state) === userSide
+  const turn = game.turn(state)
+  // Two players move on this device by turns; they never wait for the computer.
+  const canMove = !end && (duo ? true : !thinking && engineState === 'ready')
+  const canTakeBack =
+    gameMode === 'learn' && !end && (duo ? undoStack.current.length > 0 : undoStack.current.some((earlier) => game.turn(earlier) === userSide))
+  const userToMove = !end && !thinking && (Boolean(duo) || turn === userSide)
+  const bottom = perspective
+  const top = opposite(perspective)
   // Games counted at the end (Go): after a counted finish the user may correct dead stones.
   const scoringOpen = Boolean(end?.marks && game.scoring)
   const passOption = game.pass
@@ -567,7 +677,10 @@ export default function Play({ game }: { game: GameModule }) {
   const passWarning = confirmPass && game.pass ? warningFor(game.pass.move) : null
 
   let status: string
-  if (engineState === 'loading') status = 'Bilgisayar hazırlanıyor…'
+  if (duo) {
+    const note = game.statusNote(state, turn)
+    status = note ? `${duo[turn]}: ${note}` : `Sıra: ${duo[turn]}`
+  } else if (engineState === 'loading') status = 'Bilgisayar hazırlanıyor…'
   else if (errorText) status = errorText
   else if (thinking) status = 'Bilgisayar düşünüyor…'
   else status = game.statusNote(state, userSide) ?? 'Sıra sende.'
@@ -583,14 +696,41 @@ export default function Play({ game }: { game: GameModule }) {
               className="btn resign-btn"
               onClick={() => setConfirmResign(true)}
               disabled={history.length === 0}
-              title={history.length === 0 ? 'İlk hamleden sonra teslim olabilirsin' : 'Oyunu bırak (kaybetmiş sayılırsın)'}
+              title={
+                history.length === 0
+                  ? `İlk hamleden sonra ${duo ? 'oyunu bitirebilirsiniz' : 'teslim olabilirsin'}`
+                  : duo
+                    ? 'Sırası gelen teslim olur ya da oyunu berabere bitirirsiniz'
+                    : 'Oyunu bırak (kaybetmiş sayılırsın)'
+              }
             >
-              🏳 Teslim ol
+              🏳 {duo ? 'Bitir' : 'Teslim ol'}
             </button>
           )
         }
       />
-      {confirmResign && !end && (
+      {confirmResign && !end && duo && (
+        <div className="confirm-overlay" role="dialog" aria-modal="true" aria-label="Oyunu bitir">
+          <div className="confirm-card">
+            <p>
+              {duo[turn]} teslim olursa {duo[opposite(turn)]} kazanır. İsterseniz oyunu berabere de bitirebilirsiniz. Oyun yine kaydedilir ve
+              analiz edilir.
+            </p>
+            <div className="button-row">
+              <button type="button" className="btn danger" onClick={() => endByPlayers(turn)}>
+                {duo[turn]} teslim oluyor
+              </button>
+              <button type="button" className="btn" onClick={() => endByPlayers(null)}>
+                Berabere bitir
+              </button>
+              <button type="button" className="btn" onClick={() => setConfirmResign(false)}>
+                Vazgeç
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {confirmResign && !end && !duo && (
         <div className="confirm-overlay" role="dialog" aria-modal="true" aria-label="Teslim ol">
           <div className="confirm-card">
             <p>Teslim olmak istediğine emin misin? Oyunu kaybetmiş sayılırsın; oyun yine kaydedilir ve analiz edilir.</p>
@@ -615,18 +755,25 @@ export default function Play({ game }: { game: GameModule }) {
       <div className={game.wideBoard ? 'game-layout wide' : 'game-layout'}>
         <div className="board-column">
           <div className="player-tag">
-            <span className="player-dot" data-color={dotColor(game, userSide === 'w' ? 'b' : 'w')} />
-            Bilgisayar · {level.name}
-            {thinking && <span className="thinking">düşünüyor…</span>}
-            <Captures info={captures?.[userSide === 'w' ? 'b' : 'w']} you={false} />
+            <span className="player-dot" data-color={dotColor(game, top)} />
+            {duo ? duo[top] : <>Bilgisayar · {level.name}</>}
+            {duo ? !end && turn === top && <span className="turn-chip">sırada</span> : thinking && <span className="thinking">düşünüyor…</span>}
+            <Captures info={captures?.[top]} you={false} />
           </div>
           <div className="board-with-bar">
-            {coachOn && <EvalBar win={coach.win} userColor={dotColor(game, userSide)} />}
+            {coachOn && (
+              <EvalBar
+                win={coach.win}
+                userColor={dotColor(game, bottom)}
+                label={game.pointScores && coach.eval ? evalBarText(coach.eval) : null}
+                title={game.pointScores && coach.eval ? evalWords(coach.eval, game.sideLabels) : duo ? `${duo[bottom]} için kazanma şansı` : null}
+              />
+            )}
             <Board
               id="board"
               position={position}
-              perspective={userSide}
-              interactive={canMove && game.turn(state) === userSide}
+              perspective={bottom}
+              interactive={canMove && (Boolean(duo) || turn === userSide)}
               onMove={handleUserMove}
               lastMove={lastMove}
               marks={end?.marks ?? passWarning?.marks ?? territory?.marks}
@@ -634,10 +781,11 @@ export default function Play({ game }: { game: GameModule }) {
             />
           </div>
           <div className="player-tag">
-            <span className="player-dot" data-color={dotColor(game, userSide)} />
-            Sen · {game.sideLabels[userSide]}
-            <Captures info={captures?.[userSide]} you />
-            <span className={`mode-chip ${gameMode}`}>{MODE_LABELS[gameMode]}</span>
+            <span className="player-dot" data-color={dotColor(game, bottom)} />
+            {duo ? duo[bottom] : <>Sen · {game.sideLabels[userSide]}</>}
+            {duo && !end && turn === bottom && <span className="turn-chip">sırada</span>}
+            <Captures info={captures?.[bottom]} you={!duo} />
+            <span className={`mode-chip ${gameMode}`}>{duo ? `👥 ${MODE_LABELS[gameMode]}` : MODE_LABELS[gameMode]}</span>
           </div>
         </div>
 
@@ -647,7 +795,7 @@ export default function Play({ game }: { game: GameModule }) {
               <h2>{end.title}</h2>
               <p>{end.detail}</p>
               {scoringOpen && game.scoring && <p className="muted small">{game.scoring.help}</p>}
-              {endJob && <EndAnalysisStatus job={endJob} rank={endRank} cloudSaved={cloudSaved} />}
+              {endJob && <EndAnalysisStatus job={endJob} rank={endRank} cloudSaved={cloudSaved} duo={Boolean(duo)} />}
               {savedGameId && (
                 <button
                   type="button"
@@ -671,7 +819,8 @@ export default function Play({ game }: { game: GameModule }) {
               <div className={`status-box${errorText ? ' error' : ''}`}>{status}</div>
               {lastWarning && (
                 <p className="warning-note" role="status">
-                  ⚠️ {lastWarning.text}
+                  ⚠️ {duo && history.length > 0 && `${duo[history[history.length - 1].side]}: `}
+                  {lastWarning.text}
                 </p>
               )}
               {gameMode === 'learn' && (
@@ -679,11 +828,16 @@ export default function Play({ game }: { game: GameModule }) {
                   <button type="button" className={`btn${lastWarning ? ' primary' : ''}`} onClick={takeBack} disabled={!canTakeBack}>
                     ↶ Geri al
                   </button>
+                  {duo && lastWarning && (
+                    <button type="button" className="btn" onClick={clearWarning}>
+                      Devam et
+                    </button>
+                  )}
                 </div>
               )}
               {passOption &&
                 userToMove &&
-                engineState === 'ready' &&
+                (Boolean(duo) || engineState === 'ready') &&
                 (confirmPass ? (
                   <div className="confirm-row">
                     {passWarning && <p className="warning-note">⚠️ {passWarning.text}</p>}
@@ -728,8 +882,9 @@ export default function Play({ game }: { game: GameModule }) {
                   state={state}
                   position={position}
                   history={history}
-                  userSide={userSide}
-                  showTip={settings.coachMode && userToMove}
+                  userSide={duo ? turn : userSide}
+                  names={duo}
+                  showTip={settings.coachMode && userToMove && !(duo && lastWarning)}
                   coach={settings.liveAnalysis && judged ? coach : null}
                 />
               )}
@@ -796,6 +951,7 @@ function CoachPanel({
   position,
   history,
   userSide,
+  names,
   showTip,
   coach,
 }: {
@@ -803,7 +959,10 @@ function CoachPanel({
   state: unknown
   position: string
   history: MoveRecord[]
+  /** The user; in two-player games the player to move. */
   userSide: Side
+  /** Two-player games: the players' names, shown instead of "Senin hamlen" and "Rakip". */
+  names: Record<Side, string> | null
   showTip: boolean
   coach: LiveCoach | null
 }) {
@@ -852,7 +1011,7 @@ function CoachPanel({
             return (
               <div key={ply} className={`coach-move ${info?.className ?? 'waiting'}`}>
                 <div className="coach-move-head">
-                  <span className="coach-move-who">{move.side === userSide ? 'Senin hamlen' : 'Rakip'}</span>
+                  <span className="coach-move-who">{names ? names[move.side] : move.side === userSide ? 'Senin hamlen' : 'Rakip'}</span>
                   <strong>{move.label}</strong>
                   {info && (
                     <span className={`class-chip ${info.className}`}>
@@ -863,7 +1022,7 @@ function CoachPanel({
                 <p>{analysis ? analysis.explanation : 'Koç inceliyor…'}</p>
                 {analysis && error && (
                   <p className="coach-move-win">
-                    Kazanma şansın: %{Math.round(analysis.winBefore ?? 0)} → %{Math.round(analysis.winAfter ?? 0)}
+                    <EvalChange game={game} move={analysis} change player={names?.[move.side]} />
                   </p>
                 )}
               </div>
@@ -898,8 +1057,21 @@ function rankText(total: number, state: BotLevel, nameOf: (level: number) => str
 }
 
 /** Progress of the background analysis of the game that just ended, how many puzzles it saved, and the points level. */
-function EndAnalysisStatus({ job, rank, cloudSaved }: { job: AnalysisJob; rank: EndRank | null; cloudSaved: boolean }) {
+function EndAnalysisStatus({ job, rank, cloudSaved, duo }: { job: AnalysisJob; rank: EndRank | null; cloudSaved: boolean; duo: boolean }) {
   if (job.status === 'error') return <p className="end-analysis error">Analiz yapılamadı: {job.error}</p>
+  // Two-player games: no points, level or puzzles to tell about.
+  if (duo && (job.status === 'done' || job.status === 'unsupported')) {
+    return (
+      <div className="end-analysis done">
+        <p>
+          {job.status === 'done'
+            ? '✓ Analiz hazır: iki oyuncunun hamleleri de incelendi.'
+            : '✓ Oyun kaydedildi. Bu tahta boyutunda hamle analizi yapılmıyor.'}
+        </p>
+        {cloudSaved && <p className="end-cloud">☁️ Google Drive'a kaydedildi.</p>}
+      </div>
+    )
+  }
   if (job.status === 'unsupported') {
     return (
       <div className="end-analysis done">
@@ -928,11 +1100,51 @@ function EndAnalysisStatus({ job, rank, cloudSaved }: { job: AnalysisJob; rank: 
   const pct = job.total > 0 ? Math.round((job.done / job.total) * 100) : 0
   return (
     <div className="end-analysis">
-      <p>Oyun analiz ediliyor, hatalarından bulmacalar hazırlanıyor… {job.total > 0 ? `%${pct}` : ''}</p>
+      <p>
+        {duo ? 'Oyun analiz ediliyor…' : 'Oyun analiz ediliyor, hatalarından bulmacalar hazırlanıyor…'} {job.total > 0 ? `%${pct}` : ''}
+      </p>
       <div className="progress-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
         <div style={{ width: `${pct}%` }} />
       </div>
     </div>
+  )
+}
+
+/** Two-player games: the players' names (the side's own name when left empty). */
+function PlayerNames({
+  game,
+  settings,
+  onChange,
+}: {
+  game: GameModule
+  settings: GameSettings
+  onChange: (patch: Partial<GameSettings>) => void
+}) {
+  const sides: Side[] = ['w', 'b']
+  return (
+    <section className="card">
+      <h2>Oyuncular</h2>
+      <div className="player-names">
+        {sides.map((side) => (
+          <label key={side} className="player-name">
+            <span className="player-dot" data-color={dotColor(game, side)} />
+            <span className="player-name-side">{game.sideLabels[side]}</span>
+            <input
+              type="text"
+              maxLength={20}
+              autoComplete="off"
+              placeholder="İsim yaz"
+              value={settings.playerNames?.[side] ?? ''}
+              onChange={(event) => onChange({ playerNames: { w: '', b: '', ...settings.playerNames, [side]: event.target.value } })}
+            />
+          </label>
+        ))}
+      </div>
+      <p className="muted small">
+        {game.sideLabels.w} başlar. Analizde hamleler bu isimlerle görünür; isim yazmazsanız “{game.sideLabels.w}” ve “{game.sideLabels.b}”
+        yazılır.
+      </p>
+    </section>
   )
 }
 

@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { BoardMark, BoardProps } from '../../core/types'
+import { circleColor, gridCellAt } from '../../core/circles'
+import { contextMenuHandler, svgPointAt, useBoardCircles } from '../../components/useBoardCircles'
 import { KING, SIZE, colOf, decode, initialPosition, legalMoves, moveCode, rowOf, squareIndex, type DamaMove, type DamaPosition } from './rules'
 
 const CELL = 50
@@ -55,6 +57,17 @@ export default function DamaBoard({ position, perspective, interactive, onMove, 
   }, [position, interactive])
 
   const flip = perspective === 'b'
+  const svgRef = useRef<SVGSVGElement>(null)
+  const { circles, rightClick, onPointerDown } = useBoardCircles()
+  // The square under a right-click (its index), or null on the frame.
+  const cellAt = (event: { clientX: number; clientY: number }) => {
+    const p = svgPointAt(svgRef.current, event)
+    const cell = p && gridCellAt(p.x, p.y, { left: LEFT, top: TOP, cell: CELL, columns: SIZE, rows: SIZE })
+    if (!cell) return null
+    const row = flip ? SIZE - 1 - cell.row : cell.row
+    const col = flip ? SIZE - 1 - cell.col : cell.col
+    return String(row * SIZE + col)
+  }
   const at = (i: number) => {
     const r = flip ? SIZE - 1 - rowOf(i) : rowOf(i)
     const c = flip ? SIZE - 1 - colOf(i) : colOf(i)
@@ -128,8 +141,13 @@ export default function DamaBoard({ position, perspective, interactive, onMove, 
   const ranks = Array.from({ length: SIZE }, (_, r) => (flip ? r + 1 : SIZE - r))
 
   return (
-    <div className={`dama-board${interactive ? ' my-turn' : ''}`} id={id}>
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="Dama tahtası">
+    <div
+      className={`dama-board${interactive ? ' my-turn' : ''}`}
+      id={id}
+      onPointerDown={onPointerDown}
+      onContextMenu={contextMenuHandler(cellAt, rightClick)}
+    >
+      <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="Dama tahtası">
         <defs>
           <radialGradient id="dama-white" cx="35%" cy="30%" r="75%">
             <stop offset="0%" stopColor="#ffffff" />
@@ -198,6 +216,10 @@ export default function DamaBoard({ position, perspective, interactive, onMove, 
             markerEnd={`url(#dama-arrow-${kind})`}
           />
         ))}
+        {Object.entries(circles).map(([cell, color]) => {
+          const { cx, cy } = at(Number(cell))
+          return <circle key={`dc${cell}`} className="drawn-ring" cx={cx} cy={cy} r={22} stroke={circleColor(color)} pointerEvents="none" />
+        })}
         {[...stops].map((s) => {
           const { cx, cy } = at(s)
           return <circle key={`stop${s}`} cx={cx} cy={cy} r={10} className="dama-stop" />

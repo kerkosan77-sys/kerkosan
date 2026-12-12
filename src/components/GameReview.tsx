@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Captures from './Captures'
 import ClassIcon, { CLASS_GLYPHS } from './ClassIcon'
+import EvalBar from './EvalBar'
+import EvalChange from './EvalChange'
 import EvalGraph from './EvalGraph'
 import MoveList, { type MoveItem } from './MoveList'
 import TopBar from './TopBar'
@@ -9,25 +11,28 @@ import { analysable } from '../core/analysable'
 import { accuracyText, gameAccuracy, type GameAccuracy } from '../core/analysis/accuracy'
 import { analysisVersion } from '../core/analysis/analyzeGame'
 import { queueAnalysis, watchAnalysis, type AnalysisJob } from '../core/analysis/background'
+import { evaluateMove } from '../core/analysis/evaluateMove'
 import { cachedQuickAnalysis, quickAnalysis } from '../core/analysis/quick'
 import { sortedErrorTypes } from '../core/analysis/summary'
 import type { GameAnalysis, MoveAnalysis } from '../core/analysis/types'
 import { CLASSIFICATION_INFO, isErrorClass, type Classification } from '../core/classify'
+import { EVAL_HINT, endedEval, evalBarText, evalFor, evalText, evalWin, evalWords, type Eval } from '../core/evalScore'
 import { findOpening } from '../core/openings'
-import { MODE_LABELS, OUTCOME_LABELS, dotColor, formatDate, modeSummary, opponentName, outcomeFor } from '../core/records'
+import { MODE_LABELS, OUTCOME_LABELS, dotColor, duoResultText, formatDate, matchTitle, modeSummary, outcomeFor } from '../core/records'
 import { moveSound } from '../core/sound'
 import { gamePoints, signed } from '../core/stats/points'
 import { PHASE_LABELS, opposite, type BoardMark, type EngineLine, type GameModule, type GamePhase, type MoverResult, type Side } from '../core/types'
 import { getGame } from '../db/db'
 import type { GameRecord, GameSource } from '../db/types'
 
-/** The user's own inaccuracies, mistakes and blunders: shown from the position before, with arrows. */
-const isFlagged = (move: MoveAnalysis | null): move is MoveAnalysis =>
-  !!move && move.isUserMove && !!move.bestMove && isErrorClass(move.classification)
-const isError = (move: MoveAnalysis) =>
-  move.isUserMove && (move.classification === 'mistake' || move.classification === 'blunder')
-
-const percent = (value: number | undefined) => `%${Math.round(value ?? 0)}`
+/**
+ * The user's own inaccuracies, mistakes and blunders (both players' in two-player games): shown
+ * from the position before, with arrows.
+ */
+const isFlagged = (move: MoveAnalysis | null, duo: boolean): move is MoveAnalysis =>
+  !!move && (duo || move.isUserMove) && !!move.bestMove && isErrorClass(move.classification)
+const isError = (move: MoveAnalysis, duo: boolean) =>
+  (duo || move.isUserMove) && (move.classification === 'mistake' || move.classification === 'blunder')
 
 /** The summary's rows: good moves, then errors. Rare classes are listed only when they happened. */
 const SUMMARY_GROUPS: Classification[][] = [
@@ -186,6 +191,9 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
     }
   }, [gameId, module])
 
+  /** Two people played each other on this device: both are players, called by their names. */
+  const duo = Boolean(record?.twoPlayer)
+  const names = record?.names ?? module.sideLabels
   const full = record?.analysis?.version === analysisVersion(module) ? record.analysis : null
   const analysis = full ?? quick
   const moves = analysis?.moves ?? []
@@ -226,18 +234,18 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
       }
     }
     const marks = list
-      .filter((move) => move.isUserMove && isErrorClass(move.classification))
+      .filter((move) => (duo || move.isUserMove) && isErrorClass(move.classification))
       .map((move) => ({
         index: move.ply + 1,
         className: move.classification!,
         title: `${module.moveTitle(move.ply, move.side, move.label)}: ${CLASSIFICATION_INFO[move.classification!].label}`,
       }))
     return { values, phases, marks }
-  }, [analysis, module])
+  }, [analysis, module, duo])
 
   // The game position on the board, with its arrows.
   const current = ply >= 0 && ply < moveCount ? moves[ply] : null
-  const flagged = isFlagged(current)
+  const flagged = isFlagged(current, duo)
   const showBefore = flagged && !showAfter
   let gamePosition = moves[0]?.before ?? firstPosition ?? ''
   let gameLastMove: string | null = null
@@ -272,9 +280,70 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
   const boardTurn: Side = variation ? (tried?.turn ?? variation.base.turn) : gameTurn
   const boardEnded = Boolean(tried?.ended)
 
-  const engineEnabled = engineOn && Boolean(analysis) && quickProgress === null && !summaryOpen && !boardEnded
-  const engine = useEngineLines(module, boardPosition, engineEnabled)
+  // The positions around the user's own moves, so each of them can be judged.
+  const triedPositions = useMemo(() => {
+    if (!variation) return []
+    const shown = variation.moves[variation.at - 1]
+    const list = shown ? [shown.before] : []
+    for (const move of variation.moves) list.push(...(move.ended ? [move.before] : [move.before, move.after]))
+    return [...new Set(list)]
+  }, [variation])
+  // The engine looks at the board while it is on, and at the user's own moves even when it is off
+  // (its lines stay hidden then, but the moves are still judged).
+  const searching = Boolean(analysis) && quickProgress === null && !summaryOpen && (engineOn || Boolean(variation))
+  const engineState = useEngineLines(module, boardEnded ? null : boardPosition, searching, triedPositions)
+  const engine = engineOn ? engineState.view : null
   const engineBest = engine?.lines[0]?.pv[0]
+
+  // The user's own moves judged like the game's: class, explanation and score.
+  const triedCache = useRef(new Map<string, MoveAnalysis>())
+  const userSide = record?.userSide ?? 'w'
+  const triedEvals = useMemo(() => {
+    if (!variation) return []
+    return variation.moves.map((move, i) => {
+      const before = engineState.known.get(move.before)
+      const after = move.ended ? null : engineState.known.get(move.after)
+      if (!before || (!move.ended && !after)) return null
+      const next = variation.moves[i + 1]?.code ?? null
+      // Two players: each tried move is judged for the side that makes it.
+      const side = duo ? move.side : userSide
+      const key = [side, move.before, move.code, before.depth, after?.depth ?? '-', next ?? '-'].join('|')
+      const cached = triedCache.current.get(key)
+      if (cached) return cached
+      const judged = evaluateMove({
+        game: module,
+        ply: variation.base.index + i,
+        move: { code: move.code, label: move.label, side: move.side, before: move.before, after: move.after },
+        userSide: side,
+        lines: before.lines,
+        ended: move.ended,
+        replyLines: after?.lines ?? null,
+        sideAfter: move.turn,
+        nextCode: next,
+      })
+      triedCache.current.set(key, judged)
+      return judged
+    })
+    // known grows in place; revision says when.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [variation, engineState.revision, module, userSide, duo])
+
+  // The bar next to the board: the analysis for the game's positions, the engine for the user's own.
+  let barScore: Eval | null = null
+  let barWin: number | null = null
+  if (tried) {
+    if (tried.ended) barScore = endedEval(tried.side, tried.ended)
+    else {
+      const top = engineState.known.get(tried.after)?.lines[0]
+      if (top) barScore = evalFor(top.score, tried.turn)
+    }
+    if (barScore) barWin = evalWin(module, barScore, userSide)
+  } else if (moves.length > 0) {
+    const previous = index > 0 ? moves[index - 1] : null
+    barScore = (previous ? previous.evalAfter : moves[0].evalBefore) ?? null
+    barWin = (previous ? previous.winAfter : moves[0].winBefore) ?? null
+  }
+  const pointBar = module.pointScores && barScore ? barScore : null
   const boardMarks: BoardMark[] = variation ? [] : gameMarks
   if (engineBest && boardMarks.length === 0) boardMarks.push({ kind: 'best', move: engineBest })
 
@@ -328,13 +397,13 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
   }
 
   function nextError() {
-    const next = moves.find((m) => m.ply > ply && isError(m)) ?? moves.find(isError)
+    const next = moves.find((m) => m.ply > ply && isError(m, duo)) ?? moves.find((m) => isError(m, duo))
     if (next) go(next.ply)
   }
 
-  /** From a summary row: the next of the user's moves of that class. */
-  function nextOfClass(classification: Classification) {
-    const list = moves.filter((m) => m.isUserMove && m.classification === classification)
+  /** From a summary row: the next of the user's moves of that class (of that player's, in two-player games). */
+  function nextOfClass(classification: Classification, side?: Side) {
+    const list = moves.filter((m) => (side ? m.side === side : m.isUserMove) && m.classification === classification)
     const next = list.find((m) => m.ply > ply) ?? list[0]
     if (next) go(next.ply)
   }
@@ -389,7 +458,8 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
           </h2>
           <p>{module.noAnalysisNote ?? 'Bu oyunun hamleleri analiz edilmiyor.'}</p>
           <p className="muted small">
-            Sonuç: {OUTCOME_LABELS[outcomeFor(record.result, record.userSide)]} · {signed(points)} puan
+            Sonuç:{' '}
+            {duo ? duoResultText(record.result, names) : `${OUTCOME_LABELS[outcomeFor(record.result, record.userSide)]} · ${signed(points)} puan`}
           </p>
           <a className="btn" href={`#/${module.slug}/analiz`}>
             Oyunlara dön
@@ -414,7 +484,7 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
     boardPosition,
     variation ? [...moves.slice(0, variation.base.index), ...variation.moves.slice(0, variation.at)] : moves.slice(0, index),
   )
-  const hasErrors = moves.some(isError)
+  const hasErrors = moves.some((m) => isError(m, duo))
   const source = SOURCE_LABELS[record.source]
   const meta = [formatDate(record.playedAt ?? record.createdAt), source || (record.mode ? MODE_LABELS[record.mode] : '')]
     .filter(Boolean)
@@ -427,6 +497,7 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
     <Summary
       analysis={analysis}
       accuracy={accuracy}
+      players={duo ? { names, colors: { w: dotColor(module, 'w'), b: dotColor(module, 'b') } } : null}
       progress={quickProgress ?? (job && job.status === 'running' ? { done: job.done, total: job.total } : null)}
       error={!analysis && job?.status === 'error' ? (job.error ?? 'Analiz sırasında bir sorun oluştu.') : null}
       onRow={nextOfClass}
@@ -437,9 +508,23 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
   const barArea =
     analysis && !summaryOpen ? (
       variation ? (
-        <TryBar variation={variation} onPick={(at) => setVariation({ ...variation, at })} onLeave={() => setVariation(null)} />
+        <TryBar
+          module={module}
+          names={duo ? names : null}
+          variation={variation}
+          evals={triedEvals}
+          judging={searching}
+          onPick={(at) => setVariation({ ...variation, at })}
+          onLeave={() => setVariation(null)}
+        />
       ) : (
-        <MoveBar module={module} move={current} showBefore={showBefore} onToggle={() => setShowAfter((value) => !value)} />
+        <MoveBar
+          module={module}
+          names={duo ? names : null}
+          move={current}
+          showBefore={showBefore}
+          onToggle={() => setShowAfter((value) => !value)}
+        />
       )
     ) : null
   const engineArea =
@@ -453,6 +538,7 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
         position={boardPosition}
         turn={boardTurn}
         userSide={record.userSide}
+        names={duo ? names : null}
         canPass={canPlay && Boolean(module.pass)}
         onToggle={toggleEngine}
         onPlay={playOnBoard}
@@ -510,7 +596,14 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
 
   return (
     <div className={`page review-page ${wide ? 'wide-layout' : 'narrow-layout'}${module.wideBoard ? ' wideboard' : ''}`}>
-      {topBar(`vs. ${opponentName(record)}`, <span className={`result-chip ${outcome}`}>{OUTCOME_LABELS[outcome]}</span>)}
+      {topBar(
+        matchTitle(record),
+        duo ? (
+          <span className={`result-chip ${record.result === '1/2-1/2' ? 'draw' : 'win'}`}>{duoResultText(record.result, names)}</span>
+        ) : (
+          <span className={`result-chip ${outcome}`}>{OUTCOME_LABELS[outcome]}</span>
+        ),
+      )}
       <AnalysisStatus analysis={analysis} job={job} upgraded={upgraded} />
       <div className="review-body">
         <div className="review-board-col">
@@ -520,22 +613,30 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
             <Captures info={captures?.[opponentSide]} you={false} />
             <span className="review-meta">{meta}</span>
           </div>
-          <div className={`review-board${variation ? ' trying' : ''}`}>
-            <Board
-              id="review-board"
-              position={boardPosition}
-              perspective={record.userSide}
-              interactive={canPlay}
-              onMove={playOnBoard}
-              lastMove={boardLastMove}
-              marks={boardMarks}
+          <div className="board-with-bar review-board-row">
+            <EvalBar
+              win={barWin}
+              userColor={dotColor(module, record.userSide)}
+              label={pointBar ? evalBarText(pointBar) : null}
+              title={pointBar ? evalWords(pointBar, module.sideLabels) : null}
             />
-            {overBoard && (summaryOpen || !analysis) && <div className="review-overlay">{summary}</div>}
+            <div className={`review-board${variation ? ' trying' : ''}`}>
+              <Board
+                id="review-board"
+                position={boardPosition}
+                perspective={record.userSide}
+                interactive={canPlay}
+                onMove={playOnBoard}
+                lastMove={boardLastMove}
+                marks={boardMarks}
+              />
+              {overBoard && (summaryOpen || !analysis) && <div className="review-overlay">{summary}</div>}
+            </div>
           </div>
           <div className="player-tag review-tag">
             <span className="player-dot" data-color={dotColor(module, record.userSide)} />
-            {record.names[record.userSide] === 'Sen' ? 'Sen' : `${record.names[record.userSide]} (sen)`}
-            <Captures info={captures?.[record.userSide]} you />
+            {duo || record.names[record.userSide] === 'Sen' ? record.names[record.userSide] : `${record.names[record.userSide]} (sen)`}
+            <Captures info={captures?.[record.userSide]} you={!duo} />
           </div>
         </div>
 
@@ -579,9 +680,34 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
   )
 }
 
-/** The moves the user tried on the board; tapping one shows the board after it. */
-function TryBar({ variation, onPick, onLeave }: { variation: Variation; onPick: (at: number) => void; onLeave: () => void }) {
+/**
+ * The moves the user tried on the board, each judged like the game's moves (class, explanation and
+ * score); tapping one shows the board after it.
+ */
+function TryBar({
+  module,
+  names,
+  variation,
+  evals,
+  judging,
+  onPick,
+  onLeave,
+}: {
+  module: GameModule
+  /** Two-player games: the players' names. */
+  names: Record<Side, string> | null
+  variation: Variation
+  /** The judgement of each tried move, null while the engine is still looking. */
+  evals: (MoveAnalysis | null)[]
+  /** The engine is at work (not waiting for the quick analysis). */
+  judging: boolean
+  onPick: (at: number) => void
+  onLeave: () => void
+}) {
   const last = variation.moves[variation.moves.length - 1]
+  const shown = variation.at > 0 ? variation.moves[variation.at - 1] : null
+  const judged = variation.at > 0 ? evals[variation.at - 1] : null
+  const info = judged?.classification ? CLASSIFICATION_INFO[judged.classification] : null
   return (
     <section className="review-bar trying" aria-live="polite">
       <div className="rb-head">
@@ -592,13 +718,37 @@ function TryBar({ variation, onPick, onLeave }: { variation: Variation; onPick: 
         <button type="button" className={`try-move start${variation.at === 0 ? ' on' : ''}`} onClick={() => onPick(0)}>
           Başlangıç
         </button>
-        {variation.moves.map((move, i) => (
-          <button key={i} type="button" className={`try-move${variation.at === i + 1 ? ' on' : ''}`} onClick={() => onPick(i + 1)}>
-            <span className="player-dot small-dot" data-color={move.side} />
-            {move.label}
-          </button>
-        ))}
+        {variation.moves.map((move, i) => {
+          const c = evals[i]?.classification
+          return (
+            <button key={i} type="button" className={`try-move${variation.at === i + 1 ? ' on' : ''}`} onClick={() => onPick(i + 1)}>
+              <span className="player-dot small-dot" data-color={dotColor(module, move.side)} />
+              {move.label}
+              {c && (
+                <span className={`class-icon small ci-${c}`} title={CLASSIFICATION_INFO[c].label} aria-label={CLASSIFICATION_INFO[c].label}>
+                  {CLASS_GLYPHS[c]}
+                </span>
+              )}
+            </button>
+          )
+        })}
       </div>
+      {shown && judged && info && judged.classification ? (
+        <div className={`try-eval ${info.className}`}>
+          <div className="rb-head">
+            <ClassIcon classification={judged.classification} />
+            <strong className="rb-title">{module.moveTitle(judged.ply, judged.side, judged.label)}</strong>
+            <span className={`rb-class c-${judged.classification}`}>{info.label}</span>
+            <span className="rb-owner">{names ? `${names[judged.side]} yerine` : judged.isUserMove ? 'senin tarafın' : 'rakibin yerine'}</span>
+          </div>
+          {judged.explanation && <p className="rb-text">{judged.explanation}</p>}
+          <p className="rb-win">
+            <EvalChange game={module} move={judged} change={isErrorClass(judged.classification)} player={names?.[judged.side]} />
+          </p>
+        </div>
+      ) : (
+        shown && <p className="rb-text try-wait">{judging ? 'Hamlen değerlendiriliyor…' : 'Hamlen, hızlı analiz bitince değerlendirilecek.'}</p>
+      )}
       {last.ended && variation.at === variation.moves.length && (
         <p className="rb-text">{last.ended === 'win' ? 'Bu hamle oyunu kazandırıyor.' : last.ended === 'loss' ? 'Bu hamleyle oyun kaybediliyor.' : 'Bu hamleyle oyun berabere bitiyor.'}</p>
       )}
@@ -622,6 +772,7 @@ function EngineLines({
   position,
   turn,
   userSide,
+  names,
   canPass,
   onToggle,
   onPlay,
@@ -634,11 +785,16 @@ function EngineLines({
   position: string
   turn: Side
   userSide: Side
+  /** Two-player games: the players' names; the chances are then the player to move's. */
+  names: Record<Side, string> | null
   canPass: boolean
   onToggle: () => void
   onPlay: (code: string) => boolean
 }) {
-  const lines = useMemo(() => (view ? view.lines.filter((line) => line.pv[0]).map((line) => describeLine(module, position, line, turn, userSide)) : []), [module, position, turn, userSide, view])
+  const lines = useMemo(
+    () => (view ? view.lines.filter((line) => line.pv[0]).map((line) => describeLine(module, position, line, turn, names ? turn : userSide, names)) : []),
+    [module, position, turn, userSide, names, view],
+  )
   let status: string
   if (!on) status = 'kapalı'
   else if (waiting) status = 'hızlı analiz bitince başlar'
@@ -651,7 +807,11 @@ function EngineLines({
       <div className="ep-head">
         <strong>Motor</strong>
         <span className="ep-status">{status}</span>
-        {on && !ended && <span className={`ep-turn${turn === userSide ? ' mine' : ''}`}>{turn === userSide ? 'Sıra sende' : 'Sıra rakipte'}</span>}
+        {on && !ended && (
+          <span className={`ep-turn${!names && turn === userSide ? ' mine' : ''}`}>
+            {names ? `Sıra: ${names[turn]}` : turn === userSide ? 'Sıra sende' : 'Sıra rakipte'}
+          </span>
+        )}
         <button type="button" className={`ep-switch${on ? ' on' : ''}`} onClick={onToggle} aria-pressed={on}>
           {on ? 'Açık' : 'Kapalı'}
         </button>
@@ -671,15 +831,24 @@ function EngineLines({
           Pas geç
         </button>
       )}
-      <p className="ep-note" title="Yüzde: o yoldan gidilirse senin kazanma şansın. Satıra dokununca ilk hamlesi tahtada oynanır.">
-        Yüzde: o yoldan senin kazanma şansın · satıra dokun: ilk hamlesi oynanır
-      </p>
+      {module.pointScores ? (
+        <p className="ep-note" title="Puan: o yoldan gidilirse durum. Artı beyaz, eksi siyah önde demek; M3: 3 hamlede mat. Satıra dokununca ilk hamlesi tahtada oynanır.">
+          Puan: {EVAL_HINT}
+        </p>
+      ) : (
+        <p className="ep-note" title="Yüzde: o yoldan gidilirse kazanma şansı. Satıra dokununca ilk hamlesi tahtada oynanır.">
+          Yüzde: o yoldan {names ? 'sırası gelenin kazanma şansı' : 'senin kazanma şansın'} · satıra dokun: ilk hamlesi oynanır
+        </p>
+      )}
     </section>
   )
 }
 
-/** One engine line in words: its first moves, the user's chances after it, and a mate if there is one. */
-function describeLine(module: GameModule, position: string, line: EngineLine, turn: Side, userSide: Side) {
+/**
+ * One engine line in words: its first moves, the user's chances after it, and a mate if there is one.
+ * Two-player games pass the players' names (and the player to move as userSide).
+ */
+function describeLine(module: GameModule, position: string, line: EngineLine, turn: Side, userSide: Side, names: Record<Side, string> | null = null) {
   const labels: string[] = []
   let at = position
   for (const code of line.pv.slice(0, 6)) {
@@ -691,15 +860,18 @@ function describeLine(module: GameModule, position: string, line: EngineLine, tu
   }
   const win = module.winPercent(line.score)
   const userWin = turn === userSide ? win : 100 - win
+  // Chess shows the engine's points (+0.35, M3), like Chess.com; other games the user's chances.
+  const score = module.pointScores ? evalText(evalFor(line.score, turn)) : `%${Math.round(userWin)}`
   let mate: string | null = null
   if (line.score.kind === 'mate' && module.id === 'chess') {
     const moves = Math.abs(line.score.value)
-    mate = (line.score.value > 0) === (turn === userSide) ? `${moves} hamlede mat ediyorsun` : `${moves} hamlede mat oluyorsun`
+    if (names) mate = `${names[line.score.value > 0 ? turn : opposite(turn)]} ${moves} hamlede mat ediyor`
+    else mate = (line.score.value > 0) === (turn === userSide) ? `${moves} hamlede mat ediyorsun` : `${moves} hamlede mat oluyorsun`
   }
   return {
     first: line.pv[0],
     labels: labels.length > 0 ? labels : [line.pv[0]],
-    win: `%${Math.round(userWin)}`,
+    win: score,
     tone: userWin >= 60 ? 'good' : userWin <= 40 ? 'bad' : 'even',
     mate,
   }
@@ -735,6 +907,7 @@ function AnalysisStatus({ analysis, job, upgraded }: { analysis: GameAnalysis | 
 function Summary({
   analysis,
   accuracy,
+  players,
   progress,
   error,
   onRow,
@@ -742,9 +915,11 @@ function Summary({
 }: {
   analysis: GameAnalysis | null
   accuracy: GameAccuracy | null
+  /** Two-player games: both players side by side, like Chess.com's game review. */
+  players: { names: Record<Side, string>; colors: Record<Side, 'w' | 'b'> } | null
   progress: { done: number; total: number } | null
   error: string | null
-  onRow: (classification: Classification) => void
+  onRow: (classification: Classification, side?: Side) => void
   /** The known opening of the game, with a link to it in the openings. */
   opening: { name: string; href: string } | null
 }) {
@@ -771,20 +946,72 @@ function Summary({
   }
 
   const counts = analysis.summary.counts
+  const openingLink = opening && (
+    <a className="rs-opening" href={opening.href}>
+      <span className="class-icon ci-book small" aria-hidden="true" />
+      <span>
+        Açılış: <strong>{opening.name}</strong>
+      </span>
+    </a>
+  )
+
+  if (players) {
+    // The first player's moves are the "user's" in the stored analysis, the second's the "opponent's".
+    const of: Record<Side, Record<Classification, number>> = { w: counts, b: analysis.summary.opponentCounts ?? counts }
+    const value = { w: accuracy?.user, b: accuracy?.opponent }
+    const sides: Side[] = ['w', 'b']
+    const countButton = (c: Classification, side: Side) => (
+      <button
+        type="button"
+        className="rs-row rs-duo-count"
+        onClick={() => onRow(c, side)}
+        disabled={(of[side][c] ?? 0) === 0}
+        aria-label={`${players.names[side]}: ${of[side][c] ?? 0} ${CLASSIFICATION_INFO[c].label}`}
+      >
+        <span className={`rs-count c-${c}`}>{of[side][c] ?? 0}</span>
+      </button>
+    )
+    return (
+      <section className="review-summary duo" aria-label="Oyun özeti">
+        <div className="rs-duo-head">
+          {sides.map((side) => (
+            <div key={side} className="rs-player">
+              <span className="rs-player-name">
+                <span className="player-dot" data-color={players.colors[side]} /> {players.names[side]}
+              </span>
+              <strong>{value[side] != null ? accuracyText(value[side]) : '–'}</strong>
+              <span className="rs-player-note">doğruluk</span>
+            </div>
+          ))}
+        </div>
+        {openingLink}
+        {SUMMARY_GROUPS.map((group, i) => (
+          <ul key={i} className="rs-group">
+            {group
+              .filter((c) => ALWAYS_LISTED.has(c) || (of.w[c] ?? 0) + (of.b[c] ?? 0) > 0)
+              .map((c) => (
+                <li key={c} className="rs-duo-row">
+                  {countButton(c, 'w')}
+                  <span className="rs-duo-label">
+                    <ClassIcon classification={c} />
+                    <span className="rs-label">{CLASSIFICATION_INFO[c].label}</span>
+                  </span>
+                  {countButton(c, 'b')}
+                </li>
+              ))}
+          </ul>
+        ))}
+      </section>
+    )
+  }
+
   return (
     <section className="review-summary" aria-label="Oyun özeti">
       <div className="rs-accuracy">
         <strong>{accuracy?.user != null ? accuracyText(accuracy.user) : '–'}</strong>
         <span>Doğruluğun{accuracy?.opponent != null && ` · rakibin ${accuracyText(accuracy.opponent)}`}</span>
       </div>
-      {opening && (
-        <a className="rs-opening" href={opening.href}>
-          <span className="class-icon ci-book small" aria-hidden="true" />
-          <span>
-            Açılış: <strong>{opening.name}</strong>
-          </span>
-        </a>
-      )}
+      {openingLink}
       {SUMMARY_GROUPS.map((group, i) => (
         <ul key={i} className="rs-group">
           {group
@@ -807,11 +1034,14 @@ function Summary({
 /** Under the board: the move on the board, its class and what it did. */
 function MoveBar({
   module,
+  names,
   move,
   showBefore,
   onToggle,
 }: {
   module: GameModule
+  /** Two-player games: the players' names. */
+  names: Record<Side, string> | null
   move: MoveAnalysis | null
   showBefore: boolean
   onToggle: () => void
@@ -825,7 +1055,7 @@ function MoveBar({
   }
 
   const title = module.moveTitle(move.ply, move.side, move.label)
-  const owner = move.isUserMove ? 'Senin hamlen' : 'Rakibin hamlesi'
+  const owner = names ? `${names[move.side]} oynadı` : move.isUserMove ? 'Senin hamlen' : 'Rakibin hamlesi'
   if (!move.classification) {
     return (
       <section className="review-bar">
@@ -839,7 +1069,7 @@ function MoveBar({
 
   const info = CLASSIFICATION_INFO[move.classification]
   const error = isErrorClass(move.classification)
-  const userError = error && move.isUserMove && Boolean(move.bestMove)
+  const userError = error && (Boolean(names) || move.isUserMove) && Boolean(move.bestMove)
 
   return (
     <section className={`review-bar ${info.className}`} aria-live="polite">
@@ -851,24 +1081,24 @@ function MoveBar({
       </div>
       {move.explanation && <p className="rb-text">{move.explanation}</p>}
       <p className="rb-win">
-        Kazanma şansın:{' '}
-        {error ? (
-          <>
-            {percent(move.winBefore)} → <strong>{percent(move.winAfter)}</strong>
-          </>
-        ) : (
-          percent(move.winAfter)
-        )}
+        <EvalChange game={module} move={move} change={error} player={names?.[move.side]} />
       </p>
       {userError && (
         <div className="rb-actions">
           {showBefore && (
             <span className="arrow-legend small">
-              <span className="legend-dot played" /> senin hamlen <span className="legend-dot best" /> daha iyisi: {move.bestLabel}
+              <span className="legend-dot played" /> {names ? 'oynanan' : 'senin hamlen'} <span className="legend-dot best" /> daha iyisi:{' '}
+              {move.bestLabel}
             </span>
           )}
           <button type="button" className="rb-toggle" onClick={onToggle}>
-            {showBefore ? 'Hamlenden sonrasını göster' : 'Hamlenden öncesini göster'}
+            {names
+              ? showBefore
+                ? 'Hamleden sonrasını göster'
+                : 'Hamleden öncesini göster'
+              : showBefore
+                ? 'Hamlenden sonrasını göster'
+                : 'Hamlenden öncesini göster'}
           </button>
         </div>
       )}
@@ -891,6 +1121,42 @@ function Details({ module, analysis, record, modeLine }: { module: GameModule; a
     errorTypes,
     module.errorTypes.map((t) => t.id),
   )
+
+  if (record.twoPlayer) {
+    // Two players: each one's errors and most frequent error type; no points and no puzzles.
+    const sides: Side[] = ['w', 'b']
+    return (
+      <section className="review-details">
+        <h2>Oyun özeti</h2>
+        {modeLine && <p className="muted small">{modeLine}</p>}
+        {sides.map((side) => {
+          const own = analysis.moves.filter((m) => m.side === side)
+          const count = (c: Classification) => own.filter((m) => m.classification === c).length
+          const kinds: Record<string, number> = {}
+          for (const m of own) {
+            if ((m.classification === 'mistake' || m.classification === 'blunder') && m.errorType) kinds[m.errorType] = (kinds[m.errorType] ?? 0) + 1
+          }
+          const top = sortedErrorTypes(
+            kinds,
+            module.errorTypes.map((t) => t.id),
+          )[0]
+          return (
+            <p key={side}>
+              <span className="player-dot" data-color={dotColor(module, side)} /> <strong>{record.names[side]}</strong>: {count('inaccuracy')} yanlışlık,{' '}
+              {count('mistake')} hata, {count('blunder')} büyük hata.
+              {top && (
+                <>
+                  {' '}
+                  En sık hata türü: <strong>{labelOf(top[0])}</strong> ({top[1]} kez).
+                </>
+              )}
+            </p>
+          )
+        })}
+        <p className="muted small">İki kişilik oyunlar puana, düzeye ve bulmaca bankasına sayılmaz.</p>
+      </section>
+    )
+  }
 
   return (
     <section className="review-details">

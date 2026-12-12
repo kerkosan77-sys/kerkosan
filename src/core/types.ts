@@ -4,6 +4,9 @@ import type { ComponentType } from 'react'
 
 export type GameId = 'chess' | 'mangala' | 'go' | 'dama' | 'reversi'
 
+/** Games played alone, each with a page of its own (see games/registry). */
+export type SoloGameId = 'minesweeper' | 'merge' | 'sudoku'
+
 /** 'w' = the side that moves first (white in chess, the starting player in mangala). */
 export type Side = 'w' | 'b'
 export type SideChoice = Side | 'random'
@@ -253,6 +256,11 @@ export interface GameModule<S = unknown> {
 
   engine(role: EngineRole): GameEngine
   winPercent(score: Score): number
+  /**
+   * Shows engine scores as points the way Chess.com does (+1.20: White is about a pawn ahead, M3:
+   * mate in three) instead of the user's winning chances.
+   */
+  pointScores?: boolean
   explain(input: ExplainInput): Explanation
   /** Extra status line for the user's turn ("Şah!", "Tekrar oynuyorsun"), or null. */
   statusNote(state: S, userSide: Side): string | null

@@ -1,4 +1,5 @@
 import type { Classification } from '../classify'
+import type { Eval } from '../evalScore'
 import type { Side } from '../types'
 
 /** A move the engine considers about as good as the best one. */
@@ -20,6 +21,9 @@ export interface MoveAnalysis {
   /** Winning chances for the user (0-100) before the move with best play, and after the move (for both players' moves). */
   winBefore?: number
   winAfter?: number
+  /** Engine scores from the first player's ('w') point of view: before the move with best play, and after it. */
+  evalBefore?: Eval
+  evalAfter?: Eval
   bestMove?: string
   bestLabel?: string
   /** Best moves from the position before the move (for puzzles). */

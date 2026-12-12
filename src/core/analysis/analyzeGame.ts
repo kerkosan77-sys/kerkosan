@@ -34,6 +34,8 @@ export interface AnalyzeOptions {
   signal?: AbortSignal
   /** Awaited before each position: lets a game being played have the device's engines first. */
   pause?: () => Promise<void>
+  /** Two people played each other: both players' moves are searched and explained like the user's. */
+  bothPlayers?: boolean
 }
 
 /**
@@ -99,7 +101,7 @@ export async function analyzeGame(
       const i = needed[next++]
       await options.pause?.()
       if (options.signal?.aborted || failed) throw new EngineCancelledError()
-      const forUser = sideToMove(i) === userSide
+      const forUser = options.bothPlayers || sideToMove(i) === userSide
       const multiPV = quick ? (forUser ? QUICK_USER_LINES : QUICK_OPPONENT_LINES) : forUser ? CANDIDATE_LINES : OPPONENT_LINES
       const lines = await searcher.analyze(positions[i], { depth, multiPV, maxMs })
       if (options.signal?.aborted) throw new EngineCancelledError()
@@ -134,6 +136,7 @@ export async function analyzeGame(
       replyLines: evals.get(i + 1) ?? null,
       sideAfter: sideToMove(i + 1),
       nextCode: history[i + 1]?.code ?? null,
+      bothPlayers: options.bothPlayers,
     }),
   )
 

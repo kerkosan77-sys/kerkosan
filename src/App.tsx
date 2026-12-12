@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { setGameTheme } from './core/theme'
 import { useRoute } from './router'
-import { MINESWEEPER, gameBySlug } from './games/registry'
+import { gameBySlug, soloBySlug } from './games/registry'
 import Home from './pages/Home'
 import Play from './pages/Play'
 import Analysis from './pages/Analysis'
@@ -9,6 +9,8 @@ import Puzzles from './pages/Puzzles'
 import Lessons from './pages/Lessons'
 import Openings from './pages/Openings'
 import Minesweeper from './pages/Minesweeper'
+import MergeGame from './pages/MergeGame'
+import Sudoku from './pages/Sudoku'
 
 /** Addresses from the chess-only version ("#/oyna", "#/analiz/<id>") now live under "#/satranc/...". */
 const LEGACY_PAGES = ['oyna', 'analiz', 'bulmaca']
@@ -24,12 +26,14 @@ export default function App() {
   const [slug, page, param, extra] = legacy ? ['satranc', ...segments] : segments
   const game = gameBySlug(slug)
   // Each game's pages use its colour (the home screen sets it for the selected game).
-  const solo = slug === MINESWEEPER.slug
+  const solo = soloBySlug(slug)
   useEffect(() => {
     if (game) setGameTheme(game.id)
-    else if (solo) setGameTheme(MINESWEEPER.id)
+    else if (solo) setGameTheme(solo.id)
   }, [game, solo])
-  if (solo) return <Minesweeper />
+  if (solo?.id === 'minesweeper') return <Minesweeper />
+  if (solo?.id === 'merge') return <MergeGame />
+  if (solo?.id === 'sudoku') return <Sudoku />
   if (!game) return <Home />
 
   switch (page) {

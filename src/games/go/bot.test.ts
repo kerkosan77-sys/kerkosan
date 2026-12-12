@@ -12,7 +12,7 @@ describe('computer moves', () => {
   it('captures a big group in atari', () => {
     // A plain search with no careless moves (the trained levels below the top make some on purpose).
     expect(chooseGoMove(ATARI, { ...getLevel(8), playouts: 8000 }, makeRng(3))).toBe('G5')
-  })
+  }, 20000) // 8000 playouts take a few seconds; more on a busy machine.
 
   it('reports the capture as the best line with a positive score', () => {
     const { lines, ownership } = analyzeGo(ATARI, { playouts: 3000, multiPV: 3 }, makeRng(4))

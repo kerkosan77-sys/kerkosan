@@ -46,6 +46,8 @@ export interface GamePoints {
 }
 
 export function gamePoints(game: GameRecord): GamePoints {
+  // Two people on one device: not the user's own game against the computer.
+  if (game.twoPlayer) return { moves: 0, result: 0, total: 0, analysed: Boolean(game.analysis) }
   let moves = 0
   for (const move of game.analysis?.moves ?? []) {
     if (move.isUserMove && move.classification) moves += MOVE_POINTS[move.classification] ?? 0

@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { BoardMark, BoardProps } from '../../core/types'
+import { circleColor, gridCellAt } from '../../core/circles'
+import { contextMenuHandler, svgPointAt, useBoardCircles } from '../../components/useBoardCircles'
 import { BLACK, SIZE, colOf, decode, flipsFor, colorOf, initialPosition, legalMoves, rowOf, squareIndex, squareName, type ReversiPosition } from './rules'
 
 const CELL = 50
@@ -30,6 +32,14 @@ export default function ReversiBoard({ position, interactive, onMove, lastMove, 
   const pos = useMemo(() => safeDecode(position), [position])
   const legal = useMemo(() => (interactive ? new Set(legalMoves(pos).map((m) => m.square)) : new Set<number>()), [interactive, pos])
   const [hover, setHover] = useState<number | null>(null)
+  const svgRef = useRef<SVGSVGElement>(null)
+  const { circles, rightClick, onPointerDown } = useBoardCircles()
+  // The square under a right-click (its index), or null on the frame.
+  const cellAt = (event: { clientX: number; clientY: number }) => {
+    const p = svgPointAt(svgRef.current, event)
+    const cell = p && gridCellAt(p.x, p.y, { left: LEFT, top: TOP, cell: CELL, columns: SIZE, rows: SIZE })
+    return cell ? String(cell.row * SIZE + cell.col) : null
+  }
   const at = (i: number) => ({ x: LEFT + colOf(i) * CELL, y: TOP + rowOf(i) * CELL, cx: LEFT + colOf(i) * CELL + CELL / 2, cy: TOP + rowOf(i) * CELL + CELL / 2 })
 
   const last = lastMove ? squareIndex(lastMove) : null
@@ -46,8 +56,13 @@ export default function ReversiBoard({ position, interactive, onMove, lastMove, 
   const preview = hover !== null && legal.has(hover) ? new Set(flipsFor(pos.board, hover, colorOf(pos.turn))) : new Set<number>()
 
   return (
-    <div className={`reversi-board${interactive ? ' my-turn' : ''}`} id={id}>
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="Reversi tahtası" onMouseLeave={() => setHover(null)}>
+    <div
+      className={`reversi-board${interactive ? ' my-turn' : ''}`}
+      id={id}
+      onPointerDown={onPointerDown}
+      onContextMenu={contextMenuHandler(cellAt, rightClick)}
+    >
+      <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="Reversi tahtası" onMouseLeave={() => setHover(null)}>
         <defs>
           <radialGradient id="reversi-black" cx="35%" cy="30%" r="70%">
             <stop offset="0%" stopColor="#5a5a5a" />
@@ -106,6 +121,10 @@ export default function ReversiBoard({ position, interactive, onMove, lastMove, 
         {rings.map(({ index, color, dashed }, k) => {
           const { cx, cy } = at(index)
           return <circle key={`r${k}`} cx={cx} cy={cy} r={23} fill="none" stroke={color} strokeWidth={3.5} strokeDasharray={dashed ? '6 4' : undefined} />
+        })}
+        {Object.entries(circles).map(([cell, color]) => {
+          const { cx, cy } = at(Number(cell))
+          return <circle key={`dc${cell}`} className="drawn-ring" cx={cx} cy={cy} r={22} stroke={circleColor(color)} pointerEvents="none" />
         })}
 
         {Array.from({ length: SIZE * SIZE }, (_, i) => {

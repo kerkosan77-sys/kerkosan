@@ -70,7 +70,9 @@ type ModuleInfo = Pick<GameModule, 'levels' | 'defaultLevel' | 'phaseOf' | 'erro
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
 
 /** `games` newest first (as listGames returns them). */
-export function playerSummary(games: GameRecord[], game: ModuleInfo): PlayerSummary {
+export function playerSummary(allGames: GameRecord[], game: ModuleInfo): PlayerSummary {
+  // Two-player games on one device say nothing about the user's own play.
+  const games = allGames.filter((g) => !g.twoPlayer)
   const maxLevel = Math.max(...game.levels.map((l) => l.id))
   const minLevel = Math.min(...game.levels.map((l) => l.id))
 

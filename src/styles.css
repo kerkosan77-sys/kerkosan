@@ -3091,8 +3091,7 @@ textarea:focus {
   grid-row: 2;
 }
 
-.m-pit:disabled {
-  opacity: 1;
+.m-pit[aria-disabled='true'] {
   color: inherit;
 }
 
@@ -3139,6 +3138,21 @@ textarea:focus {
   transform: translate(-50%, -50%);
   background: radial-gradient(circle at 35% 30%, #ffffff 0%, var(--stone) 42%, rgba(0, 0, 0, 0.45) 100%);
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+/* A circle drawn with a right-click: on SVG boards (Go, Reversi, Dama) and on HTML ones (Mangala). */
+.drawn-ring {
+  fill: none;
+  stroke-width: 4.5;
+  stroke-opacity: 0.95;
+}
+
+.drawn-circle {
+  position: absolute;
+  inset: 3%;
+  border: clamp(3px, 0.8cqi, 6px) solid var(--circle);
+  border-radius: inherit;
   pointer-events: none;
 }
 
@@ -4553,6 +4567,25 @@ textarea:focus {
   color: #fff;
 }
 
+/* The judgement of the tried move on the board: class, explanation and score. */
+.try-eval {
+  display: grid;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.try-wait {
+  color: var(--review-muted);
+  font-style: italic;
+}
+
+/* "(+ beyaz önde, − siyah önde)" after the points. */
+.eval-hint {
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
 /* The engine's best moves for the board. */
 .engine-panel {
   display: grid;
@@ -4595,7 +4628,7 @@ textarea:focus {
 
 .ep-line {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-columns: 60px minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   width: 100%;
@@ -5101,4 +5134,479 @@ textarea:focus {
 .opening-left {
   align-self: center;
   padding: 0 4px;
+}
+
+/* ---------- Two players on one device ---------- */
+
+.opponent-note {
+  margin: 10px 0 0;
+}
+
+.player-names {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.player-name {
+  display: grid;
+  grid-template-columns: 14px minmax(70px, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.player-name input {
+  width: 100%;
+  min-width: 0;
+}
+
+.turn-chip {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.rs-duo-head {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.rs-player {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 4px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  text-align: center;
+}
+
+.rs-player-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rs-player strong {
+  font-size: 1.4rem;
+  line-height: 1.05;
+}
+
+.rs-player-note {
+  font-size: 0.72rem;
+  color: var(--review-muted);
+}
+
+.rs-duo-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 4px;
+}
+
+.rs-row.rs-duo-count {
+  display: block;
+  padding: 2px 4px;
+  text-align: center;
+}
+
+.rs-duo-count .rs-count {
+  text-align: center;
+}
+
+.rs-duo-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.9rem;
+}
+
+.review-details .player-dot {
+  display: inline-block;
+  vertical-align: -2px;
+}
+
+/* Two choices (who to play against) share the whole width. */
+.segmented.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ---------- Sayı Birleştir and Sudoku (they share Mayın Tarlası's page layout: .mine-levels, .mine-layout…) ---------- */
+
+:root[data-game='merge'] {
+  --accent: #b562a8;
+  --accent-strong: #cb7fbf;
+}
+
+:root[data-game='sudoku'] {
+  --accent: #d06d6d;
+  --accent-strong: #e08a8a;
+}
+
+.mine-levels.merge-levels,
+.mine-home-levels.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* The board: a grid of empty squares, the tiles above it slide between them. */
+.merge-board {
+  --gap: clamp(6px, 1.6vw, 12px);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--size), minmax(0, 1fr));
+  gap: var(--gap);
+  width: min(100%, 500px, calc(100dvh - 320px));
+  min-width: min(100%, 260px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  padding: var(--gap);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--accent) 16%, #141414);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+  container-type: inline-size;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.merge-board:active {
+  cursor: grabbing;
+}
+
+.merge-cell {
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.merge-tile {
+  position: absolute;
+  left: var(--gap);
+  top: var(--gap);
+  width: calc((100% - (var(--size) + 1) * var(--gap)) / var(--size));
+  aspect-ratio: 1;
+  transform: translate(calc(var(--c) * (100% + var(--gap))), calc(var(--r) * (100% + var(--gap))));
+  transition: transform 120ms ease-in-out;
+  pointer-events: none;
+}
+
+.merge-face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tile) 82%, #ffffff), var(--tile) 55%, color-mix(in srgb, var(--tile) 80%, #000000));
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 2px 6px rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: calc(100cqw / var(--size) * 0.4);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.merge-face.d3 {
+  font-size: calc(100cqw / var(--size) * 0.32);
+}
+
+.merge-face.d4 {
+  font-size: calc(100cqw / var(--size) * 0.25);
+}
+
+.merge-face.d5 {
+  font-size: calc(100cqw / var(--size) * 0.2);
+}
+
+.merge-face.glow {
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 0 18px color-mix(in srgb, var(--tile) 70%, transparent);
+}
+
+/* New tiles show up once the slide has finished. */
+.merge-face.pop {
+  animation: merge-pop 180ms ease-out 100ms both;
+}
+
+.merge-face.spawn {
+  animation: merge-spawn 160ms ease-out 110ms both;
+}
+
+.merge-tile.ghost {
+  z-index: 0;
+}
+
+@keyframes merge-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes merge-spawn {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* The coach's suggested direction, faintly over the board. */
+.merge-hint-arrow {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 40cqw;
+  line-height: 1;
+  color: var(--warn);
+  opacity: 0.42;
+  pointer-events: none;
+  z-index: 3;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+.merge-board.over .merge-tile {
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .merge-tile {
+    transition: none;
+  }
+
+  .merge-face.pop,
+  .merge-face.spawn {
+    animation: none;
+  }
+}
+
+/* ---------- Sudoku ---------- */
+
+.sudoku-column {
+  display: grid;
+  justify-items: center;
+}
+
+.sudoku-column > * {
+  width: min(100%, 540px, calc(100dvh - 330px));
+  min-width: min(100%, 280px);
+}
+
+.sudoku-column > .mine-toolbar,
+.sudoku-column > .mine-hint,
+.sudoku-column > .mine-end {
+  width: min(100%, 540px);
+}
+
+.sudoku-grid {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  aspect-ratio: 1;
+  border: 3px solid color-mix(in srgb, var(--accent) 45%, #d8d8d8);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #121212;
+  container-type: inline-size;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sudoku-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.13);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.13);
+  background: #161616;
+  color: color-mix(in srgb, var(--accent-strong) 80%, #ffffff);
+  font: inherit;
+  font-weight: 600;
+  font-size: calc(100cqw / 9 * 0.56);
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.sudoku-cell:nth-child(9n) {
+  border-right: 0;
+}
+
+.sudoku-cell:nth-child(n + 73) {
+  border-bottom: 0;
+}
+
+.sudoku-cell.box-right {
+  border-right: 2px solid color-mix(in srgb, var(--accent) 45%, #d8d8d8);
+}
+
+.sudoku-cell.box-bottom {
+  border-bottom: 2px solid color-mix(in srgb, var(--accent) 45%, #d8d8d8);
+}
+
+.sudoku-cell.given {
+  color: var(--text);
+  font-weight: 800;
+}
+
+.sudoku-cell.peer {
+  background: #1f1f1f;
+}
+
+.sudoku-cell.same {
+  background: color-mix(in srgb, var(--accent) 26%, #161616);
+}
+
+.sudoku-cell.selected {
+  background: color-mix(in srgb, var(--accent) 45%, #161616);
+}
+
+.sudoku-cell.hint-area {
+  background: color-mix(in srgb, var(--warn) 14%, #161616);
+}
+
+.sudoku-cell.hint-clue {
+  box-shadow: inset 0 0 0 2px var(--warn);
+}
+
+.sudoku-cell.hint-cell {
+  box-shadow: inset 0 0 0 3px var(--good);
+}
+
+.sudoku-cell.wrong {
+  color: var(--danger);
+}
+
+.sudoku-grid.over .sudoku-cell {
+  cursor: default;
+}
+
+.sudoku-notes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+  height: 100%;
+  padding: 2px;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: calc(100cqw / 9 * 0.24);
+  line-height: 1;
+}
+
+.sudoku-notes span {
+  display: grid;
+  place-items: center;
+}
+
+.sudoku-pad {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.sudoku-key {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 6px 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.sudoku-key small {
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sudoku-key:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.sudoku-key.done {
+  opacity: 0.45;
+}
+
+.sudoku-key:disabled {
+  cursor: default;
+}
+
+.sudoku-tools {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.sudoku-tools .btn {
+  flex: 1;
+}
+
+.mine-hint p {
+  margin: 0 0 8px;
+}
+
+.mine-hint > p:only-child {
+  margin: 0;
+}
+
+/* Eight tabs: four in a row on phones, so they take two rows. */
+@media (max-width: 600px) {
+  .game-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .game-tabs button {
+    font-size: 0.78rem;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .mine-home-levels.three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sudoku-pad {
+    gap: 4px;
+  }
+
+  .sudoku-key {
+    font-size: 1.1rem;
+  }
 }

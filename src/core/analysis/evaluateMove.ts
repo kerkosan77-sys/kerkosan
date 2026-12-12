@@ -1,4 +1,5 @@
 import { classifyMove, isErrorClass } from '../classify'
+import { endedEval, evalFor } from '../evalScore'
 import { findOpening, isBookMove } from '../openings'
 import type { EngineLine, GameModule, MoverResult, MoveRecord, Side } from '../types'
 import { bookMoveText, goodMoveText, liveOpponentErrorText, opponentErrorText, type BestReply } from './moveText'
@@ -25,6 +26,12 @@ export interface EvaluateMoveInput {
   nextCode?: string | null
   /** During a game: never name the move the user should play now. */
   live?: boolean
+  /**
+   * Both sides are players (two people on one device): every move's errors are explained the way
+   * the user's are (what went wrong, the better move). isUserMove and the winning chances still
+   * follow userSide, so the two players stay apart in summaries.
+   */
+  bothPlayers?: boolean
 }
 
 /**
@@ -98,17 +105,25 @@ export function evaluateMove(input: EvaluateMoveInput): MoveAnalysis {
   analysis.winBefore = round1(forUser(winBest))
   analysis.winAfter = round1(forUser(winAfter))
   analysis.drop = round1(drop)
+  // The same numbers as engine scores, from the same searches as the winning chances.
+  analysis.evalBefore = evalFor(best.score, mover)
+  if (ended) analysis.evalAfter = endedEval(mover, ended)
+  else if (!isTopMove && sameSearch) analysis.evalAfter = evalFor(sameSearch.score, mover)
+  else if (reply) analysis.evalAfter = evalFor(reply.score, input.sideAfter)
+  else analysis.evalAfter = analysis.evalBefore
   analysis.bestMove = best.pv[0]
   analysis.bestLabel = game.moveLabel(move.before, best.pv[0])
   analysis.classification = classification
   const betterLabel = isTopMove ? null : analysis.bestLabel
+  // Explained as the player's own move (always for the user; for both players in a two-player game).
+  const own = analysis.isUserMove || Boolean(input.bothPlayers)
 
-  if (analysis.isUserMove && isErrorClass(classification)) {
+  if (own && isErrorClass(classification)) {
     const replyLabels = reply ? lineLabels(game, move.after, reply.pv, 3) : undefined
     const explanation = game.explain({
       before: move.before,
       move: move.code,
-      userSide,
+      userSide: mover,
       best: { pv: best.pv, score: best.score },
       reply,
       winBefore: winBest,
@@ -143,7 +158,7 @@ export function evaluateMove(input: EvaluateMoveInput): MoveAnalysis {
     analysis.explanation = goodMoveText(classification, facts?.text ?? null, betterLabel)
   }
 
-  if (analysis.isUserMove && (classification === 'mistake' || classification === 'blunder')) {
+  if (own && (classification === 'mistake' || classification === 'blunder')) {
     analysis.candidates = lines
       .filter((line) => line.pv[0])
       .map(

@@ -54,4 +54,10 @@ describe('points', () => {
     expect(signed(5)).toBe('+5')
     expect(signed(-3)).toBe('-3')
   })
+
+  it('gives no points for a game two people played on one device', () => {
+    const duo = { ...game('d', '1-0', undefined, ['best', 'great', 'blunder']), twoPlayer: true }
+    expect(gamePoints(duo)).toEqual({ moves: 0, result: 0, total: 0, analysed: true })
+    expect(pointsTotal([duo, game('e', '1-0', 2)]).total).toBe(20)
+  })
 })

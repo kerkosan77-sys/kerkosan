@@ -42,6 +42,14 @@ function game(level: number, result: string, analysis?: { moves: [string, MoveAn
 }
 
 describe('player summary', () => {
+  it('leaves out games two people played on one device', () => {
+    const duo = { ...game(3, '1-0', { moves: [['opening', 'blunder']], types: { hung_piece: 1 } }), level: undefined, twoPlayer: true }
+    const summary = playerSummary([duo, game(3, '0-1')], module)
+    expect(summary.recent.map((g) => g.id)).not.toContain(duo.id)
+    expect(summary.recent).toHaveLength(1)
+    expect(summary.topErrors).toEqual([])
+  })
+
   it('starts from the default level without games', () => {
     const summary = playerSummary([], module)
     expect(summary).toMatchObject({ level: null, recommended: 3, weakest: null, recent: [], topErrors: [] })

@@ -174,7 +174,9 @@ export const chessModule: GameModule<ChessState> = {
   analysisDepth: 14,
   quickAnalysis: { depth: 10, maxMs: 250 },
   // 1: book moves, and sacrifices ("Parlak") found also when another piece is left to be taken.
-  analysisRevision: 1,
+  // 2: engine scores stored with every move, shown as points like Chess.com.
+  analysisRevision: 2,
+  pointScores: true,
   errorTypes: CHESS_ERROR_TYPES,
   phaseTips: {
     opening: [

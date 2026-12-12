@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { BoardMark, BoardProps, Side } from '../../core/types'
+import { circleColor } from '../../core/circles'
+import { contextMenuHandler, useBoardCircles } from '../../components/useBoardCircles'
 import { STORE, applyMove, decode, encode, initialPosition, pitIndices, pitNumber, sideOf, type Position } from './rules'
 
 const MARK_CLASS: Partial<Record<BoardMark['kind'], string>> = {
@@ -20,6 +22,16 @@ const PIT_SPOTS = [
 const STORE_SPOTS = Array.from({ length: 36 }, (_, i) => [28 + ((i * 37) % 45), 12 + ((i * 53) % 76)])
 
 const other = (side: Side): Side => (side === 'w' ? 'b' : 'w')
+
+/** The pit or treasure under a right-click (its index), or null on the wood around them. */
+function cellAt(event: { target: EventTarget }): string | null {
+  return event.target instanceof Element ? (event.target.closest('[data-cell]')?.getAttribute('data-cell') ?? null) : null
+}
+
+function DrawnCircle({ color }: { color: number | undefined }) {
+  if (color === undefined) return null
+  return <span className="drawn-circle" style={{ '--circle': circleColor(color) } as CSSProperties} />
+}
 
 function safeDecode(position: string): Position {
   try {
@@ -81,6 +93,7 @@ export default function MangalaBoard({ position, perspective, interactive, onMov
   const [dropAt, setDropAt] = useState<number | null>(null)
   const [animating, setAnimating] = useState(false)
   const previous = useRef(position)
+  const { circles, rightClick, onPointerDown } = useBoardCircles()
 
   useEffect(() => {
     const before = previous.current
@@ -139,11 +152,15 @@ export default function MangalaBoard({ position, perspective, interactive, onMov
         key={index}
         type="button"
         className={`m-pit ${row}${clickable ? ' clickable' : ''} ${(classes.get(index) ?? []).join(' ')}`}
-        disabled={!clickable}
+        // Not `disabled`: a disabled button may swallow the right-click that draws a circle.
+        aria-disabled={!clickable}
+        tabIndex={clickable ? 0 : -1}
+        data-cell={index}
         onClick={() => clickable && onMove?.(String(index))}
         aria-label={`${row === 'bottom' ? 'Senin' : 'Rakibin'} ${pitNumber(index)}. kuyusu, ${shown[index]} taş`}
       >
         <Stones count={shown[index]} spots={PIT_SPOTS} offset={index} />
+        <DrawnCircle color={circles[index]} />
         <span className="m-count">{shown[index]}</span>
         <span className="m-num">{pitNumber(index)}</span>
       </button>
@@ -155,9 +172,11 @@ export default function MangalaBoard({ position, perspective, interactive, onMov
     return (
       <div
         className={`m-store ${place} ${(classes.get(index) ?? []).join(' ')}`}
+        data-cell={index}
         aria-label={`${side === me ? 'Senin' : 'Rakibin'} hazinen: ${shown[index]} taş`}
       >
         <Stones count={shown[index]} spots={STORE_SPOTS} offset={index} />
+        <DrawnCircle color={circles[index]} />
         <span className="m-store-count">{shown[index]}</span>
         <span className="m-store-label">{side === me ? 'Senin' : 'Rakip'}</span>
       </div>
@@ -165,7 +184,12 @@ export default function MangalaBoard({ position, perspective, interactive, onMov
   }
 
   return (
-    <div className={`mangala-board${target.turn === me ? ' my-turn' : ''}`} id={id}>
+    <div
+      className={`mangala-board${target.turn === me ? ' my-turn' : ''}`}
+      id={id}
+      onPointerDown={onPointerDown}
+      onContextMenu={contextMenuHandler(cellAt, rightClick)}
+    >
       {store(opp, 'left')}
       {top.map((index) => pit(index, 'top'))}
       {bottom.map((index) => pit(index, 'bottom'))}

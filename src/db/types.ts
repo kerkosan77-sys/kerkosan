@@ -1,5 +1,5 @@
 import type { CandidateMove, GameAnalysis } from '../core/analysis/types'
-import type { GamePhase, GameId, Side, SideChoice } from '../core/types'
+import type { GamePhase, GameId, Side, SideChoice, SoloGameId } from '../core/types'
 
 export type GameSource = 'play' | 'pgn' | 'chesscom' | 'sgf'
 
@@ -34,6 +34,12 @@ export interface GameRecord {
   /** Mode the game was played in (games played in the app). Imported games have none. */
   mode?: PlayMode
   coachStats?: CoachStats
+  /**
+   * Two people played each other on this device: both sides are players, `names` holds their names
+   * and userSide is 'w'. Both players' moves are explained; the game earns no points, sets no bot
+   * level and makes no puzzles.
+   */
+  twoPlayer?: boolean
   analysis?: GameAnalysis
 }
 
@@ -92,11 +98,17 @@ export interface GameSettings {
   liveAnalysis: boolean
   /** Board size for games that offer several (Go); missing means the game's first size. */
   boardSize?: number
+  /** Against the computer, or two people on this device. Missing means the computer. */
+  opponent?: Opponent
+  /** Two-player games: the players' names last used (empty means the side's own name). */
+  playerNames?: Record<Side, string>
 }
 
+export type Opponent = 'computer' | 'friend'
+
 export interface AppSettings {
-  /** The selected home-screen tab: a game, or Mayın Tarlası. */
-  lastGame: GameId | 'minesweeper'
+  /** The selected home-screen tab: a game against the computer, or one played alone. */
+  lastGame: GameId | SoloGameId
   chesscomUsername: string
 }
 
@@ -115,6 +127,9 @@ export interface SavedPlay {
   /** Missing in games saved before modes existed: those had the coach on, so they count as learning. */
   mode?: PlayMode
   coachStats?: CoachStats
+  /** Two people on this device, and their names. */
+  twoPlayer?: boolean
+  names?: Record<Side, string>
 }
 
 /** Mayın Tarlası results on one level. */
@@ -131,4 +146,39 @@ export interface MineStats {
   /** The level played last. */
   level: number
   levels: Record<string, MineLevelStats>
+}
+
+/** Sayı Birleştir results on one level. */
+export interface MergeLevelStats {
+  /** Games that ended (no move left) or were left for a new one after at least one move. */
+  played: number
+  /** Games in which the level's target tile was built. */
+  reached: number
+  /** Best score without hints or take-backs, or null. */
+  best: number | null
+  /** The biggest tile ever built on this level. */
+  bestTile: number
+}
+
+export interface MergeStats {
+  /** The level played last. */
+  level: number
+  levels: Record<string, MergeLevelStats>
+}
+
+/** Sudoku results on one level. */
+export interface SudokuLevelStats {
+  solved: number
+  /** Fastest solve in seconds without hints, or null. */
+  best: number | null
+  /** Solved without a wrong number and without hints. */
+  perfect: number
+}
+
+export interface SudokuStats {
+  /** The level played last. */
+  level: number
+  levels: Record<string, SudokuLevelStats>
+  /** A wrong number turns red at once (missing means on). */
+  showMistakes?: boolean
 }

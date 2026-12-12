@@ -1,4 +1,5 @@
 import { percentTo } from '../analysis/moveText'
+import { evalText, type Eval } from '../evalScore'
 
 /**
  * The explanation shown when a puzzle is over: what was wrong with the move played in the game, what
@@ -37,4 +38,9 @@ export function winChangeText(winBefore: number | undefined, winAfter: number | 
   const b = Math.round(winAfter)
   if (a - b < 3) return null
   return `Doğru hamleyle kazanma şansın %${a} kalıyordu; oyundaki hamlenle ${percentTo(b)} düştü.`
+}
+
+/** The same in points, for games that show them (chess): "Doğru hamleyle puan +1.20 olacaktı; oyundaki hamlenle −0.80 oldu (…)." */
+export function pointChangeText(before: Eval, after: Eval): string {
+  return `Doğru hamleyle puan ${evalText(before)} olacaktı; oyundaki hamlenle ${evalText(after)} oldu (+ beyaz önde, − siyah önde).`
 }

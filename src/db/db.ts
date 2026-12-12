@@ -1,5 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type StoreNames } from 'idb'
 import type { GameId } from '../core/types'
+import type { SavedMerge } from '../games/merge/logic'
+import type { SavedSudoku } from '../games/sudoku/logic'
 import { BACKUP_APP, attemptKey, newerPuzzle, parseBackup, type Backup } from './backup'
 import { migrateAttemptV4, migrateGameV4, migratePuzzleV4, migrateSavedPlayV4, migrateSettingsV4 } from './migrate'
 import {
@@ -9,9 +11,11 @@ import {
   type AttemptRecord,
   type GameRecord,
   type GameSettings,
+  type MergeStats,
   type MineStats,
   type PuzzleRecord,
   type SavedPlay,
+  type SudokuStats,
 } from './types'
 
 interface KeyValue {
@@ -111,6 +115,30 @@ export async function loadMineStats(): Promise<MineStats> {
 }
 
 export const saveMineStats = (stats: MineStats) => setValue('minesweeper:stats', stats)
+
+/** Sayı Birleştir: the level played last and the results on each level. */
+export async function loadMergeStats(): Promise<MergeStats> {
+  return { level: 2, levels: {}, ...(await getValue<Partial<MergeStats>>('merge:stats')) }
+}
+
+export const saveMergeStats = (stats: MergeStats) => setValue('merge:stats', stats)
+
+/** Sayı Birleştir: the game in progress (kept after every move). */
+export const loadSavedMerge = () => getValue<SavedMerge>('merge:current')
+
+export const saveSavedMerge = (game: SavedMerge | null) => (game ? setValue('merge:current', game) : deleteValue('merge:current'))
+
+/** Sudoku: the level played last, the results on each level and the mistakes setting. */
+export async function loadSudokuStats(): Promise<SudokuStats> {
+  return { level: 2, levels: {}, ...(await getValue<Partial<SudokuStats>>('sudoku:stats')) }
+}
+
+export const saveSudokuStats = (stats: SudokuStats) => setValue('sudoku:stats', stats)
+
+/** Sudoku: the puzzle in progress (kept after every change). */
+export const loadSavedSudoku = () => getValue<SavedSudoku>('sudoku:current')
+
+export const saveSavedSudoku = (game: SavedSudoku | null) => (game ? setValue('sudoku:current', game) : deleteValue('sudoku:current'))
 
 export async function loadAppSettings(): Promise<AppSettings> {
   return { ...DEFAULT_APP_SETTINGS, ...(await getValue<Partial<AppSettings>>('settings:app')) }
