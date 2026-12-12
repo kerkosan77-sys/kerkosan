@@ -641,14 +641,27 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
         </div>
 
         {wide ? (
-          // Computer: everything at once on the right, the moves and the details in two tabs below.
+          // Computer: everything at once on the right. On top the graph, the buttons and the moves (or the
+          // details) in two tabs; below them the explanation of the move and the engine.
           <div className="review-panel">
-            {!overBoard && (summaryOpen || !analysis) ? summary : barArea}
-            {engineArea}
             {graphArea}
             {nav}
             {analysis && tabs(['list', 'summary'], summaryOpen ? 'summary' : 'list')}
-            {analysis && <div className="review-tab-body">{summaryOpen ? detailsArea : listArea}</div>}
+            {analysis && (
+              <div className="review-tab-body">
+                {summaryOpen ? (
+                  <>
+                    {!overBoard && summary}
+                    {detailsArea}
+                  </>
+                ) : (
+                  listArea
+                )}
+              </div>
+            )}
+            {!overBoard && !analysis && summary}
+            {barArea}
+            {engineArea}
           </div>
         ) : (
           // Phone: one part at a time under the board, the buttons always at the bottom.
