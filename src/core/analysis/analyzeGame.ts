@@ -8,7 +8,7 @@ import type { GameAnalysis, MoveAnalysis } from './types'
 export { ALTERNATIVE_MARGIN } from './evaluateMove'
 
 /** Bump when the analysis or explanations change for all games: older stored analyses are then redone automatically. */
-export const ANALYSIS_VERSION = 7
+export const ANALYSIS_VERSION = 8
 
 /** Version stored with a game's analysis: the shared version plus the game's own revision. */
 export function analysisVersion(game: Pick<GameModule, 'analysisRevision'>): number {

@@ -142,11 +142,11 @@ describe('analyzeGame with the chess module', () => {
     expect(e4.classification).toBe('book')
     // 1...♞f6 is a known opening (Alekhine), but the engine here calls it a blunder: that wins.
     expect(nf6).toMatchObject({ isUserMove: false, classification: 'blunder', replyMove: 'e4e5' })
-    expect(nf6.explanation).toBe('Rakip büyük bir hata yaptı. Şimdi en iyi cevap e5: ata saldırıyor ve tehlikedeki piyonu kurtarıyor. Sen de bunu buldun!')
+    expect(nf6.explanation).toBe('Rakip büyük bir hata yaptı. Şimdi en iyi cevap e5: atı almakla tehdit ediyor ve tehlikedeki piyonu kurtarıyor. Sen de bunu buldun!')
     // The user's chances go up after the opponent's error.
     expect(nf6.winAfter!).toBeGreaterThan(nf6.winBefore!)
     // e5 is the Alekhine's main line: a book move, with what it does.
-    expect(e5).toMatchObject({ classification: 'book', explanation: 'Kitap hamlesi: bilinen bir açılış hamlesi. Ata saldırıyor ve tehlikedeki piyonu kurtarıyor.' })
+    expect(e5).toMatchObject({ classification: 'book', explanation: 'Kitap hamlesi: bilinen bir açılış hamlesi. Atı almakla tehdit ediyor ve tehlikedeki piyonu kurtarıyor.' })
   })
 
   it('explains both players\' errors as their own in a two-player game', async () => {
@@ -167,7 +167,7 @@ describe('analyzeGame with the chess module', () => {
     // …but explained to the mover as their own error, with the better move, not as "Rakip hata yaptı".
     expect(nf6.replyMove).toBeUndefined()
     expect(nf6.errorType).toBeTruthy()
-    expect(nf6.explanation).toBe('Bu hamleyle oyun rakibin lehine döndü. Rakip şimdi e5 oynayabilir. Daha iyisi şuydu: c5.')
+    expect(nf6.explanation).toBe('Bu hamleyle oyun rakibin lehine döndü. Rakip şimdi e5 oynayabilir: atı almakla tehdit ediyor ve tehlikedeki piyonu kurtarıyor. Daha iyisi şuydu: c5.')
     expect(nf6.candidates?.map((c) => c.move)).toEqual(['c7c5', 'e7e5'])
     // The winning chances are still the first player's, so the graph and accuracy read as before.
     expect(nf6.winAfter!).toBeGreaterThan(nf6.winBefore!)
@@ -230,7 +230,7 @@ describe('analyzeGame for engines that compare after the best move', () => {
     const e4 = analysis.moves[0]
     expect(e4.winBefore).toBe(Math.round((100 - chessModule.winPercent(cp(-100))) * 10) / 10)
     expect(e4.drop).toBeCloseTo(e4.winBefore! - e4.winAfter!, 0)
-    expect(analysis.version).toBe(2007)
+    expect(analysis.version).toBe(2008)
   })
 
   it('skips the extra search when the played move was searched next to the best one', async () => {

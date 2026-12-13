@@ -20,7 +20,8 @@ const VERDICT: Partial<Record<Classification, string>> = {
  * `facts` says what the move does; `betterLabel` is the engine's choice when it was not played.
  */
 export function goodMoveText(classification: Classification, facts: string | null, betterLabel: string | null): string {
-  const verdict = VERDICT[classification] ?? ''
+  // A sacrifice the move's own words already name ("Fili feda ediyor: …") needs no second mention.
+  const verdict = classification === 'brilliant' && facts && /feda/.test(facts) ? 'Parlak!' : (VERDICT[classification] ?? '')
   let better: string | null = null
   if (betterLabel && classification === 'excellent') better = `En iyisi ${betterLabel} idi.`
   if (betterLabel && classification === 'good') better = `Daha iyisi ${betterLabel} idi.`
@@ -86,7 +87,14 @@ export function percentTo(n: number): string {
  * next to the explanation, so the words say what they mean.
  * "Bu hamleyle oyun rakibin lehine döndü. Rakip şimdi ♕h4 oynayabilir; bilgisayarın beklediği devam: ♕h4 ♘f5 ♕g5."
  */
-export function generalErrorText(input: { winBefore: number; winAfter: number; replyLabels?: string[]; replyByMover?: boolean }): string {
+export function generalErrorText(input: {
+  winBefore: number
+  winAfter: number
+  replyLabels?: string[]
+  replyByMover?: boolean
+  /** What the opponent's expected reply does ("Fili almakla tehdit ediyor."), if anything notable. */
+  replyFacts?: string | null
+}): string {
   let cost: string
   if (input.winBefore >= 60 && input.winAfter < 55) cost = 'Öndeydin; bu hamleyle üstünlüğün gitti.'
   else if (input.winBefore >= 45 && input.winAfter < 45) cost = 'Bu hamleyle oyun rakibin lehine döndü.'
@@ -95,8 +103,30 @@ export function generalErrorText(input: { winBefore: number; winAfter: number; r
   const line = input.replyLabels ?? []
   if (line.length === 0) return cost
   if (input.replyByMover) return `${cost} Bilgisayarın beklediği devam: ${line.join(' ')} (ilk hamle yine senin).`
-  const rest = line.length > 1 ? `; bilgisayarın beklediği devam: ${line.join(' ')}` : ''
-  return `${cost} Rakip şimdi ${line[0]} oynayabilir${rest}.`
+  const facts = input.replyFacts?.trim() || null
+  // What the reply does, said with it; facts with their own colon read better as a sentence of their own.
+  const reply = !facts
+    ? `Rakip şimdi ${line[0]} oynayabilir.`
+    : /[:;!]/.test(facts)
+      ? `Rakip şimdi ${line[0]} oynayabilir. ${sentence(facts)}`
+      : `Rakip şimdi ${line[0]} oynayabilir: ${lowerFirst(sentence(facts))}`
+  const rest = line.length > 1 ? ` Beklenen devam: ${line.join(' ')}.` : ''
+  return `${cost} ${reply}${rest}`
+}
+
+/**
+ * Adds what the better move does to an explanation's "Daha iyisi …" sentence: "Daha iyisi şuydu: ♘f3."
+ * becomes "Daha iyisi ♘f3 idi: atı almakla tehdit ediyor." Facts with a full stop inside are left out
+ * (the sentence must stay one sentence, see core/puzzles/explainSolution).
+ */
+export function withBetterFacts(text: string, label: string | undefined, facts: string | null | undefined): string {
+  const what = facts?.trim().replace(/\.$/, '')
+  if (!label || !what || /[.!?]/.test(what)) return text
+  const plain = lowerFirst(what)
+  for (const pattern of [`Daha iyisi şuydu: ${label}.`, `Daha iyisi ${label} idi.`]) {
+    if (text.includes(pattern)) return text.replace(pattern, `Daha iyisi ${label} idi: ${plain}.`)
+  }
+  return text
 }
 
 const upperFirst = (text: string) => text.charAt(0).toLocaleUpperCase('tr-TR') + text.slice(1)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { classifyMove, type MoveClassInput } from '../classify'
-import { factsSentence, generalErrorText, goodMoveText, opponentErrorText, percentTo } from './moveText'
+import { factsSentence, generalErrorText, goodMoveText, opponentErrorText, percentTo, withBetterFacts } from './moveText'
 
 const base: MoveClassInput = { drop: 0, isTopMove: true, winBest: 55, winAfter: 55, secondGap: 3 }
 
@@ -66,11 +66,30 @@ describe('move texts', () => {
 describe('errors without a clearer cause', () => {
   it('says what the move cost and how the game goes on', () => {
     expect(generalErrorText({ winBefore: 54.4, winAfter: 43.2, replyLabels: ['♕h4', '♘f5', '♕g5'] })).toBe(
-      'Bu hamleyle oyun rakibin lehine döndü. Rakip şimdi ♕h4 oynayabilir; bilgisayarın beklediği devam: ♕h4 ♘f5 ♕g5.',
+      'Bu hamleyle oyun rakibin lehine döndü. Rakip şimdi ♕h4 oynayabilir. Beklenen devam: ♕h4 ♘f5 ♕g5.',
     )
     expect(generalErrorText({ winBefore: 72, winAfter: 48, replyLabels: ['d5'] })).toBe('Öndeydin; bu hamleyle üstünlüğün gitti. Rakip şimdi d5 oynayabilir.')
     expect(generalErrorText({ winBefore: 40, winAfter: 30 })).toBe('Zaten zor olan durumun bu hamleyle daha da zorlaştı.')
     expect(generalErrorText({ winBefore: 80, winAfter: 70 })).toBe('Bu hamle kazanma şansını düşürdü.')
+  })
+
+  it('says what the reply does', () => {
+    expect(generalErrorText({ winBefore: 54, winAfter: 40, replyLabels: ['♘g5'], replyFacts: 'Piyonu almakla tehdit ediyor.' })).toBe(
+      'Bu hamleyle oyun rakibin lehine döndü. Rakip şimdi ♘g5 oynayabilir: piyonu almakla tehdit ediyor.',
+    )
+    expect(generalErrorText({ winBefore: 54, winAfter: 40, replyLabels: ['♗xh7+'], replyFacts: 'Fili feda ediyor: piyonu alıyor ve şah çekiyor.' })).toBe(
+      'Bu hamleyle oyun rakibin lehine döndü. Rakip şimdi ♗xh7+ oynayabilir. Fili feda ediyor: piyonu alıyor ve şah çekiyor.',
+    )
+  })
+
+  it('adds what the better move does', () => {
+    expect(withBetterFacts('Bu hamle kazanma şansını düşürdü. Daha iyisi şuydu: ♘f3.', '♘f3', 'Atı oyuna sokuyor.')).toBe(
+      'Bu hamle kazanma şansını düşürdü. Daha iyisi ♘f3 idi: atı oyuna sokuyor.',
+    )
+    expect(withBetterFacts('Taşın kaldı. Daha iyisi D4 idi.', 'D4', 'Atari yapıyor')).toBe('Taşın kaldı. Daha iyisi D4 idi: atari yapıyor.')
+    // Nothing to add, or facts that would make two sentences of it.
+    expect(withBetterFacts('Daha iyisi şuydu: ♘f3.', '♘f3', null)).toBe('Daha iyisi şuydu: ♘f3.')
+    expect(withBetterFacts('Daha iyisi şuydu: ♘f3.', '♘f3', 'Mat! Oyunu bitiriyor.')).toBe('Daha iyisi şuydu: ♘f3.')
   })
 
   it('knows when the same player moves again', () => {

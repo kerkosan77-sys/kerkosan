@@ -281,6 +281,7 @@ export const chessModule: GameModule<ChessState> = {
       winAfter: input.winAfter,
       endedInDraw: input.endedInDraw,
       replyLabels: input.replyLabels,
+      replyFacts: input.replyFacts,
     }),
   describeMove: describeChessMove,
   lessons: [...CHESS_LESSONS, ...CHESS_LESSONS_2],

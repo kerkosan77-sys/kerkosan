@@ -2,7 +2,7 @@ import { classifyMove, isErrorClass } from '../classify'
 import { endedEval, evalFor } from '../evalScore'
 import { findOpening, isBookMove } from '../openings'
 import type { EngineLine, GameModule, MoverResult, MoveRecord, Side } from '../types'
-import { bookMoveText, goodMoveText, liveOpponentErrorText, opponentErrorText, type BestReply } from './moveText'
+import { bookMoveText, goodMoveText, liveOpponentErrorText, opponentErrorText, withBetterFacts, type BestReply } from './moveText'
 import type { CandidateMove, MoveAnalysis } from './types'
 
 /** A candidate counts as "as good as the best move" within this many winning-chance points. */
@@ -131,8 +131,11 @@ export function evaluateMove(input: EvaluateMoveInput): MoveAnalysis {
       endedInDraw: ended === 'draw',
       replyLabels,
       replyByMover: input.sideAfter === mover,
+      replyFacts: reply?.pv[0] ? (game.describeMove?.(move.after, reply.pv[0])?.text ?? null) : null,
     })
-    analysis.explanation = explanation.text
+    // The better move named at the end gets what it does, so the player sees why it was better.
+    const betterFacts = isTopMove ? null : (game.describeMove?.(move.before, best.pv[0])?.text ?? null)
+    analysis.explanation = withBetterFacts(explanation.text, analysis.bestLabel, betterFacts)
     analysis.errorType = explanation.type
   } else if (isErrorClass(classification)) {
     // The opponent's error: what the user could do about it.

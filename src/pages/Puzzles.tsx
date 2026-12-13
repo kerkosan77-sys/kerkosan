@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import TopBar from '../components/TopBar'
 import { EngineCancelledError } from '../core/engine'
 import { checkAnswer, engineEvaluator } from '../core/puzzles/checkAnswer'
 import { lineLabels } from '../core/analysis/evaluateMove'
 import { quickSettings } from '../core/analysis/quick'
-import { QUIET_RIGHT_MOVE, explainSolution, pointChangeText, winChangeText } from '../core/puzzles/explainSolution'
+import { QUIET_RIGHT_MOVE, explainSolution, pointChangeText, preventionText, winChangeText } from '../core/puzzles/explainSolution'
+import { explainTry } from '../core/puzzles/explainTry'
 import { moveSound, sounds } from '../core/sound'
 import { dayKey, mixedOrder, todaysPuzzles } from '../core/puzzles/daily'
 import { BOX_INTERVAL_DAYS, boxCounts, duePuzzles, nextDueAt, relativeDay, schedule } from '../core/puzzles/leitner'
@@ -216,6 +217,12 @@ function PuzzleSolver({ game, puzzle, number, total, isLast, onReviewed, onNext 
   const [answerLabel, setAnswerLabel] = useState<string | null>(null)
   const [wrongMove, setWrongMove] = useState<string | null>(null)
   const [isBest, setIsBest] = useState(true)
+  /** The accepted answer is as good as the best move (not just a good one). */
+  const [equal, setEqual] = useState(true)
+  /** Why the last try was not accepted; stays until the next move. */
+  const [wrongText, setWrongText] = useState<string | null>(null)
+  // One evaluator per puzzle: the best move's position is searched once, not again with every try.
+  const evaluate = useMemo(() => engineEvaluator(game, game.engine('coach'), game.analysisDepth), [game, puzzle.id])
   const [nextReview, setNextReview] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const alive = useRef(true)
@@ -257,19 +264,21 @@ function PuzzleSolver({ game, puzzle, number, total, isLast, onReviewed, onNext 
 
   async function judge(move: string, wrongsSoFar: number) {
     try {
-      const engine = game.engine('coach')
-      const verdict = await checkAnswer(game, puzzle, move, engineEvaluator(game, engine, game.analysisDepth))
+      const verdict = await checkAnswer(game, puzzle, move, evaluate)
       if (!alive.current) return
       setAnswerLabel(verdict.label)
       if (verdict.correct) {
         sounds.good()
         setIsBest(verdict.isBest)
+        setEqual(verdict.equal)
+        setWrongText(null)
         setStatus('solved')
         await finish(wrongsSoFar === 0 ? 'correct' : 'hint')
       } else {
         // As many tries as needed; the board goes back after a moment.
         sounds.bad()
         setWrongMove(move)
+        setWrongText(verdict.label ? explainTry(game, puzzle, move, verdict.label, verdict.why) : null)
         setStatus('wrong')
         timer.current = window.setTimeout(() => {
           resetBoard()
@@ -290,6 +299,7 @@ function PuzzleSolver({ game, puzzle, number, total, isLast, onReviewed, onNext 
     const played = game.playAt(puzzle.position, move)
     if (!played) return false
     setError(null)
+    setWrongText(null)
     setPosition(played.position)
     setLastMove(move)
     moveSound(game.id, played.label, game.stonesPlaced?.(puzzle.position, move))
@@ -340,11 +350,9 @@ function PuzzleSolver({ game, puzzle, number, total, isLast, onReviewed, onNext 
               <h2>En iyi hamleyi bul</h2>
               <p>Sıra sende ({game.sideLabels[puzzle.userSide]}).</p>
               {status === 'checking' && <p className="muted">Kontrol ediliyor…</p>}
-              {status === 'wrong' && answerLabel && (
-                <p className="feedback wrong">
-                  {answerLabel} olmadı. {wrongs + 1 >= HINT_AFTER ? 'Sana bir ipucu veriyorum.' : 'Tekrar dene.'}
-                </p>
-              )}
+              {(status === 'wrong' || status === 'ready') && wrongText && <p className="feedback wrong">{wrongText}</p>}
+              {status === 'wrong' && answerLabel && !wrongText && <p className="feedback wrong">{answerLabel} olmadı.</p>}
+              {status === 'wrong' && wrongs + 1 >= HINT_AFTER && <p className="muted small">Sana bir ipucu veriyorum.</p>}
               {status === 'ready' && wrongs > 0 && wrongs < HINT_AFTER && (
                 <p className="muted small">
                   {wrongs}. deneme olmadı. {HINT_AFTER - wrongs === 1 ? 'Bir yanlış daha olursa ipucu gelecek.' : 'Düşün ve tekrar dene.'}
@@ -373,7 +381,10 @@ function PuzzleSolver({ game, puzzle, number, total, isLast, onReviewed, onNext 
                   </>
                 ) : (
                   <>
-                    <strong>{answerLabel}</strong> oynadın. Bu hamle de en iyisi kadar iyi. Motorun önerisi: {puzzle.bestLabel}.
+                    <strong>{answerLabel}</strong> oynadın.{' '}
+                    {equal
+                      ? `Bu hamle de en iyisi kadar iyi. Motorun önerisi: ${puzzle.bestLabel}.`
+                      : `İyi bir hamle, aynı işi görüyor. Motorun önerisi ${puzzle.bestLabel} biraz daha iyiydi.`}
                   </>
                 )}
                 {wrongs >= HINT_AFTER ? ' (İpucuyla çözdün.)' : wrongs > 0 ? ` (${wrongs + 1}. denemede çözdün.)` : ''}
@@ -519,24 +530,40 @@ function SolutionExplanation({ game, puzzle, source }: { game: GameModule; puzzl
   // Chess says it in points, like Chess.com (analyses saved before points were stored say it in percent).
   const change =
     percentChange && game.pointScores && original?.evalBefore && original.evalAfter ? pointChangeText(original.evalBefore, original.evalAfter) : percentChange
-  // How the game goes on after the right move, so its point can be seen move by move.
+  // How the game goes on after the right move, so its point can be seen move by move; and the
+  // opponent's best reply to the game's move, which the right move does not allow.
   const [line, setLine] = useState<string[] | null>(null)
+  const [stopped, setStopped] = useState<{ text: string | null; reply?: string } | null>(null)
   useEffect(() => {
     let alive = true
-    const after = game.playAt(puzzle.position, puzzle.bestMove)
-    if (!after || after.ended) return
+    const engine = game.engine('coach')
     const { depth, maxMs } = quickSettings(game)
-    game
-      .engine('coach')
-      .analyze(after.position, { depth, multiPV: 1, maxMs: maxMs ?? 1500 })
-      .then((lines) => {
+    const after = game.playAt(puzzle.position, puzzle.bestMove)
+    const mistake = game.playAt(puzzle.position, puzzle.playedMove)
+    ;(async () => {
+      if (after && !after.ended) {
+        const lines = await engine.analyze(after.position, { depth, multiPV: 1, maxMs: maxMs ?? 1500 })
         if (alive && lines[0]) setLine(lineLabels(game, after.position, lines[0].pv, 3))
+      }
+      // A move that took or missed something needs no "what it stops" (the mistake says it).
+      if (!mistake || mistake.ended || mistake.turn === puzzle.userSide || puzzle.errorType.startsWith('missed')) {
+        if (alive) setStopped({ text: null })
+        return
+      }
+      const reply = (await engine.analyze(mistake.position, { depth, multiPV: 1, maxMs: maxMs ?? 1500 }))[0]?.pv[0]
+      if (!alive) return
+      const replyLabel = reply ? game.moveLabel(mistake.position, reply) : undefined
+      setStopped({
+        text: reply && replyLabel ? preventionText(puzzle.bestLabel, replyLabel, game.describeMove?.(mistake.position, reply)?.text ?? null) : null,
+        reply: replyLabel,
       })
-      .catch(() => undefined)
+    })().catch(() => alive && setStopped({ text: null }))
     return () => {
       alive = false
     }
   }, [game, puzzle])
+  // Nothing to say about the right move itself: what it stops is its point.
+  const right = text.right ?? stopped?.text ?? (stopped ? QUIET_RIGHT_MOVE : '…')
   return (
     <div className="explain-block solution-explain">
       <p className="muted small">Oyundaki hatan</p>
@@ -545,8 +572,10 @@ function SolutionExplanation({ game, puzzle, source }: { game: GameModule; puzzl
       </p>
       <p className="muted small">Doğru hamle ne işe yarıyor?</p>
       <p>
-        <strong>{puzzle.bestLabel}</strong>: {text.right ?? QUIET_RIGHT_MOVE}
+        <strong>{puzzle.bestLabel}</strong>: {right}
       </p>
+      {/* Said with the right move's own facts, unless the mistake's text already names that reply. */}
+      {text.right && stopped?.text && stopped.reply && !text.mistake.includes(stopped.reply) && <p>{stopped.text}</p>}
       {line && line.length > 0 && (
         <p className="muted small">
           Doğru hamleden sonra beklenen devam: {puzzle.bestLabel} {line.join(' ')}

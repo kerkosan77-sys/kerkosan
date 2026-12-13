@@ -50,7 +50,8 @@ const SUMMARY_GROUPS: Classification[][] = [
   ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'forced'],
   ['inaccuracy', 'mistake', 'blunder'],
 ]
-const ALWAYS_LISTED = new Set<Classification>(['best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'])
+// Parlak and Harika are always listed, like on Chess.com: a row to aim for even at 0.
+const ALWAYS_LISTED = new Set<Classification>(['brilliant', 'great', 'best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'])
 
 const PHASE_ORDER: GamePhase[] = ['opening', 'middlegame', 'endgame']
 

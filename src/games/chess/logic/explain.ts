@@ -21,6 +21,8 @@ export interface ExplainInput {
   endedInDraw?: boolean
   /** The engine's expected continuation after the move, as move labels. */
   replyLabels?: string[]
+  /** What the opponent's expected reply does, if anything notable. */
+  replyFacts?: string | null
 }
 
 export interface Explanation {
@@ -28,8 +30,11 @@ export interface Explanation {
   type: ErrorType
 }
 
-/** Material swing (in pawns) that counts as "winning/losing a piece" in explanations. */
-const MATERIAL_SWING = 2
+/** Material swing (in pawns) that the explanations name: a pawn or more. */
+const MATERIAL_SWING = 1
+
+/** "taş" for a piece or more, "piyon" for a pawn. */
+const materialWord = (amount: number) => (amount >= 2 ? 'taş' : 'piyon')
 
 const opposite = (color: Color): Color => (color === 'w' ? 'b' : 'w')
 
@@ -86,10 +91,10 @@ export function explainMove(input: ExplainInput): Explanation {
   const gainBest = best ? lineMaterial(fenBefore, best.pv, user) : gainPlayed
   const allowedLoss = gainPlayed <= -MATERIAL_SWING && gainBest - gainPlayed >= MATERIAL_SWING
   const missedGain = gainBest >= MATERIAL_SWING && gainBest - gainPlayed >= MATERIAL_SWING
-  const missed = missedGain && best && bestSan ? describeMissed(fenBefore, best.pv, user, bestSan) : null
+  const missed = missedGain && best && bestSan ? describeMissed(fenBefore, best.pv, user, bestSan, gainBest - gainPlayed) : null
 
   if (allowedLoss && reply && replySan) {
-    const allowed = describeAllowed(fenBefore, fenAfter, played.move, reply.pv, user, opponent, replySan)
+    const allowed = describeAllowed(fenBefore, fenAfter, played.move, reply.pv, user, opponent, replySan, -gainPlayed)
     const extra = missed?.type === 'missed_capture' ? ` Ayrıca ${lowerFirst(missed.text)}` : better
     return { text: allowed.text + extra, type: allowed.type }
   }
@@ -127,6 +132,7 @@ function describeAllowed(
   user: Color,
   opponent: Color,
   replySan: string,
+  lost: number,
 ): Explanation {
   const after = boardOf(fenAfter)
   const before = boardOf(fenBefore)
@@ -181,10 +187,10 @@ function describeAllowed(
     }
   }
 
-  return { text: `Bu hamleden sonra rakip ${replySan} ile taş kazanıyor.`, type: 'allowed_tactic' }
+  return { text: `Bu hamleden sonra rakip ${replySan} ile ${materialWord(lost)} kazanıyor.`, type: 'allowed_tactic' }
 }
 
-function describeMissed(fenBefore: string, bestPv: string[], user: Color, bestSan: string): Explanation | null {
+function describeMissed(fenBefore: string, bestPv: string[], user: Color, bestSan: string, gain: number): Explanation | null {
   const first = bestPv[0] ? playUci(fenBefore, bestPv[0]) : null
   if (!first) return null
 
@@ -204,5 +210,5 @@ function describeMissed(fenBefore: string, bestPv: string[], user: Color, bestSa
     }
   }
 
-  return { text: `Burada ${bestSan} ile taş kazanabilirdin.`, type: 'missed_tactic' }
+  return { text: `Burada ${bestSan} ile ${materialWord(gain)} kazanabilirdin.`, type: 'missed_tactic' }
 }

@@ -17,6 +17,7 @@ describe('chess move descriptions', () => {
     expect(text(describeChessMove(START, 'a2a3'))).toBeNull()
     expect(text(describeChessMove(ITALIAN, 'e1g1'))).toBe('Rok yapıyor, şah güvenliğe giriyor.')
     expect(text(describeChessMove('2q3k1/8/8/3N4/8/8/8/4K3 w - - 0 1', 'd5e7'))).toBe('Şah çekiyor ve vezire de saldırıyor (çatal).')
+    expect(text(describeChessMove('6k1/8/8/3N1p2/8/8/8/4K3 w - - 0 1', 'd5e7'))).toBe('Şah çekiyor ve piyona da saldırıyor (çatal).')
     expect(text(describeChessMove('r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4', 'b5a4'))).toBe(
       'Tehlikedeki fili kurtarıyor.',
     )
@@ -25,8 +26,25 @@ describe('chess move descriptions', () => {
     )
   })
 
+  it('says what a quiet move threatens: a mate, or winning a piece', () => {
+    // Scholar's mate set-up: Qh5 threatens Qxf7#.
+    expect(text(describeChessMove('r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3', 'd1h5'))).toBe(
+      '♕xf7# ile mat tehdit ediyor.',
+    )
+    // e5 attacks the knight on f6, which has to move (and the pawn was under attack on e4).
+    expect(text(describeChessMove('rnbqkb1r/pppppppp/5n2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 1 2', 'e4e5'))).toBe(
+      'Atı almakla tehdit ediyor ve tehlikedeki piyonu kurtarıyor.',
+    )
+    // A discovered attack: the bishop moves off the d-file and the rook now hits the queen.
+    expect(text(describeChessMove('3q2k1/8/8/8/8/3B4/8/3R2K1 w - - 0 1', 'd3h7'))).toBe(
+      'Fili feda ediyor: şah çekiyor ve veziri almakla tehdit ediyor.',
+    )
+    expect(text(describeChessMove('3q2k1/8/8/8/8/3B4/8/3R2K1 w - - 0 1', 'd3c4'))).toBe('Şah çekiyor ve veziri almakla tehdit ediyor.')
+    expect(text(describeChessMove('3q3k/8/8/8/8/3B4/8/3R2K1 w - - 0 1', 'd3c2'))).toBe('Veziri almakla tehdit ediyor.')
+  })
+
   it('tells sacrifices and natural recaptures apart', () => {
-    expect(describeChessMove(ITALIAN, 'c4f7')).toMatchObject({ text: 'Piyonu alıyor ve şah çekiyor.', sacrifice: true, obvious: false })
+    expect(describeChessMove(ITALIAN, 'c4f7')).toMatchObject({ text: 'Fili feda ediyor: piyonu alıyor ve şah çekiyor.', sacrifice: true, obvious: false })
     expect(describeChessMove('rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2', 'e4d5')).toMatchObject({
       text: 'Piyonu alıyor.',
       sacrifice: false,

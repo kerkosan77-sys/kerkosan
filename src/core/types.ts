@@ -128,6 +128,8 @@ export interface ExplainInput {
   replyLabels?: string[]
   /** The player who made the move also makes the first move of that continuation (an extra turn). */
   replyByMover?: boolean
+  /** What the first move of that continuation does ("Fili almakla tehdit ediyor."), if anything notable. */
+  replyFacts?: string | null
 }
 
 /**
