@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { analysable } from '../core/analysable'
 import { accuracyText, gameAccuracy } from '../core/analysis/accuracy'
-import { MODE_LABELS, OUTCOME_LABELS, dotColor, duoResultText, formatDate, opponentName, outcomeFor } from '../core/records'
+import { MODE_LABELS, OUTCOME_LABELS, START_PHASE_LABELS, dotColor, duoResultText, formatDate, opponentName, outcomeFor } from '../core/records'
 import type { GameModule } from '../core/types'
 import { listGames } from '../db/db'
 import type { GameRecord, GameSource } from '../db/types'
@@ -63,6 +63,7 @@ export default function GameList({ game }: { game: GameModule }) {
                     <small className="muted">
                       {formatDate(record.playedAt ?? record.createdAt)} · {duo ? '👥 İki kişi' : SOURCE_LABELS[record.source]}
                       {record.mode && <> · {MODE_LABELS[record.mode]}</>}
+                      {record.prepPlies && record.startPhase ? <> · {START_PHASE_LABELS[record.startPhase]}</> : null}
                     </small>
                   </div>
                   <div className="game-row-side">

@@ -9,6 +9,8 @@ interface EvalGraphProps {
   marks: { index: number; className: string; title: string }[]
   /** Where each part of the game begins. */
   phases: { index: number; label: string }[]
+  /** Games started from a later part: the computers' moves at the start, shaded. */
+  prep?: number
   onSelect: (index: number) => void
 }
 
@@ -20,7 +22,7 @@ const H = 100
  * is better. Errors are coloured dots, the parts of the game are separated by thin lines. Touching or
  * dragging along it jumps to that moment.
  */
-export default function EvalGraph({ values, current, marks, phases, onSelect }: EvalGraphProps) {
+export default function EvalGraph({ values, current, marks, phases, prep = 0, onSelect }: EvalGraphProps) {
   const ref = useRef<HTMLDivElement>(null)
   const last = Math.max(1, values.length - 1)
   const x = (i: number) => (i / last) * W
@@ -71,8 +73,14 @@ export default function EvalGraph({ values, current, marks, phases, onSelect }: 
           .map((phase) => (
             <line key={phase.index} x1={x(phase.index)} y1="0" x2={x(phase.index)} y2={H} className="eg-phase" vectorEffect="non-scaling-stroke" />
           ))}
+        {prep > 0 && <rect x="0" y="0" width={x(Math.min(prep, last))} height={H} className="eg-prep" />}
         <path d={line} className="eg-line" vectorEffect="non-scaling-stroke" />
       </svg>
+      {prep > 0 && (
+        <span className="eg-prep-label" style={{ left: percent(Math.min(prep, last)) }}>
+          sana geçti
+        </span>
+      )}
       {phases.map((phase) => (
         <span key={phase.index} className="eg-phase-label" style={{ left: percent(phase.index) }}>
           {phase.label}

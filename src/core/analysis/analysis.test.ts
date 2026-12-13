@@ -13,14 +13,14 @@ const line = (pv: string[], score: Score): EngineLine => ({ score, pv })
 
 /** Engine stand-in that answers from a table keyed by the first two FEN fields (or the whole position). */
 function fakeEngine(table: Record<string, EngineLine[]>) {
-  const calls: { position: string; multiPV?: number }[] = []
+  const calls: { position: string; multiPV?: number; depth?: number }[] = []
   const engine: GameEngine = {
     start: async () => undefined,
     newGame: async () => undefined,
     chooseMove: async () => null,
     cancelAll: () => undefined,
     async analyze(position, options) {
-      calls.push({ position, multiPV: options.multiPV })
+      calls.push({ position, multiPV: options.multiPV, depth: options.depth })
       const key = position.includes(' ') ? position.split(' ').slice(0, 2).join(' ') : position
       const lines = table[key]
       if (!lines) throw new Error(`no fake eval for ${key}`)
@@ -171,6 +171,32 @@ describe('analyzeGame with the chess module', () => {
     expect(nf6.candidates?.map((c) => c.move)).toEqual(['c7c5', 'e7e5'])
     // The winning chances are still the first player's, so the graph and accuracy read as before.
     expect(nf6.winAfter!).toBeGreaterThan(nf6.winBefore!)
+  })
+
+  it("judges nobody for the computers' moves of a game started from a later part", async () => {
+    // The computers played 1.f3 e5, then the user (White) took over: 2.g4?? Qh4#.
+    const { engine, calls } = fakeEngine(table)
+    const analysis = await analyzeGame(chessModule as GameModule, engine, pgn, 'w', { prepPlies: 2 })
+    // The computers' positions get one line of a lighter search; the players' the full one.
+    expect(calls.map((call) => [call.multiPV, call.depth])).toEqual([
+      [1, 10],
+      [1, 10],
+      [3, 14],
+      [2, 14],
+    ])
+    const [f3, e5, g4, qh4] = analysis.moves
+    for (const move of [f3, e5]) {
+      expect(move).toMatchObject({ prep: true, isUserMove: false })
+      expect(move.classification).toBeUndefined()
+      expect(move.explanation).toBeUndefined()
+      expect(move.winAfter).toBeDefined()
+    }
+    expect(g4).toMatchObject({ classification: 'blunder', isUserMove: true })
+    expect(qh4).toMatchObject({ classification: 'best', isUserMove: false })
+    expect(qh4.prep).toBeUndefined()
+    // Only the players' moves are counted.
+    expect(analysis.summary.userMoves).toBe(1)
+    expect(analysis.summary.opponentCounts).toMatchObject({ best: 1, good: 0 })
   })
 
   it('rejects a game without moves', async () => {

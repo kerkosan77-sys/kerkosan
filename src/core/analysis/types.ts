@@ -18,6 +18,11 @@ export interface MoveAnalysis {
   before: string
   after: string
   isUserMove: boolean
+  /**
+   * Played by the computers before the game was handed over (games started from a later part):
+   * never classified or counted, only its scores are kept for the graph.
+   */
+  prep?: boolean
   /** Winning chances for the user (0-100) before the move with best play, and after the move (for both players' moves). */
   winBefore?: number
   winAfter?: number

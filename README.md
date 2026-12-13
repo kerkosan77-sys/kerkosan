@@ -149,6 +149,14 @@ npm run preview
 4. Taşları sürükleyerek ya da önce taşa, sonra gideceği kareye tıklayarak oyna.
 5. Oyun bitince **Bu oyunu analiz et** butonuna bas; analiz kendiliğinden başlar.
 
+### Oyun ortasından ya da oyun sonundan başlamak
+**"Nereden başlansın?"** sorusunda **Oyun ortası** ya da **Oyun sonu** seçilirse oyun baştan başlamaz:
+- İki bilgisayar oyunu baştan oynar. İkisi de en iyi hamlelere yakın oynar, her seferinde biraz farklı. Bunu tahtada izlersin; oyun ortası hemen, oyun sonu birkaç saniyede hazır olur.
+- Seçilen bölüme gelinince (oyun ortası: yaklaşık 11.–14. hamle; oyun sonu: iki tarafın vezir, kale, fil ve atları toplam 6 ya da daha az), **denk bir pozisyonda** sıra sana geçer. Pozisyon bir tarafa fazla kayarsa bilgisayarlar birkaç hamle geri gidip başka türlü oynar.
+- Oyunu seçtiğin seviyedeki botla (ya da iki kişilik modda arkadaşınla) sürdürürsün.
+- Bilgisayarların hamleleri hamle listesinde ve analizde **gri** görünür. Değerlendirilmez; doğruluğa, puana ve bulmacalara sayılmaz. Analizde **Hamle hamle incele** oyunun sana geçtiği pozisyondan başlar, grafikte de o kısım koyu görünür.
+- "Geri al" oyunun sana geçtiği yerden öteye gitmez.
+
 ### Analiz
 - **PGN yapıştır:** Chess.com'da oyunu aç → Paylaş → PGN → Kopyala, buraya yapıştır.
 - **Chess.com:** Kullanıcı adını yaz, son oyunların listelensin, birini seç.

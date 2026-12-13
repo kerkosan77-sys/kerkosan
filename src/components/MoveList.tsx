@@ -6,6 +6,8 @@ export interface MoveItem {
   side?: Side
   /** Optional badge, e.g. a classification symbol. */
   badge?: { text: string; className: string; title?: string }
+  /** Greyed: a move the computers played before the game was handed over. */
+  muted?: boolean
 }
 
 interface MoveListProps {
@@ -50,7 +52,8 @@ export default function MoveList({
       <button
         key={ply}
         type="button"
-        className={`move${ply === current ? ' active' : ''}${onSelect ? '' : ' static'}`}
+        className={`move${ply === current ? ' active' : ''}${onSelect ? '' : ' static'}${move.muted ? ' prep' : ''}`}
+        title={move.muted ? 'Bilgisayarların hamlesi (oyun sana geçmeden önce)' : undefined}
         onClick={onSelect ? () => onSelect(ply) : undefined}
         tabIndex={onSelect ? 0 : -1}
       >

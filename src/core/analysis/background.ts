@@ -152,6 +152,7 @@ async function run(game: GameModule, gameId: string): Promise<GameRecord | null>
     await engine.start()
     const analysis = await analyzeGame(game, engine, found.record, found.userSide, {
       bothPlayers: found.twoPlayer,
+      prepPlies: found.prepPlies,
       onProgress: (done, total) => update({ gameId, status: 'running', done, total }),
       pause: whenFree,
     })

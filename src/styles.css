@@ -5610,3 +5610,92 @@ textarea:focus {
     font-size: 1.1rem;
   }
 }
+
+/* ---------- Starting from the middle or the end of a game ---------- */
+
+.move.prep {
+  color: var(--muted);
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.move.prep.active {
+  opacity: 1;
+}
+
+.mode-chip.phase-chip {
+  margin-left: 0;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.start-note {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.prepare-card {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  text-align: center;
+}
+
+.prepare-card h2 {
+  margin: 0;
+}
+
+.prepare-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.prepare-spinner {
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--accent-soft);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: prepare-spin 0.8s linear infinite;
+}
+
+@keyframes prepare-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prepare-spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+.prepare-board {
+  width: min(100%, 380px);
+}
+
+.review-bar.prep .rb-owner {
+  color: var(--muted);
+}
+
+.eg-prep {
+  fill: rgba(0, 0, 0, 0.4);
+}
+
+.eg-prep-label {
+  position: absolute;
+  bottom: 5px;
+  margin-left: 3px;
+  writing-mode: vertical-rl;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.78);
+  pointer-events: none;
+}

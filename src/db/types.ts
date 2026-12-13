@@ -40,6 +40,12 @@ export interface GameRecord {
    * level and makes no puzzles.
    */
   twoPlayer?: boolean
+  /**
+   * The game started from a later part (startPhase): its first prepPlies moves were played by two
+   * computers. The analysis shows them greyed and counts none of them.
+   */
+  prepPlies?: number
+  startPhase?: GamePhase
   analysis?: GameAnalysis
 }
 
@@ -102,6 +108,8 @@ export interface GameSettings {
   opponent?: Opponent
   /** Two-player games: the players' names last used (empty means the side's own name). */
   playerNames?: Record<Side, string>
+  /** The part of the game to start from (games with phaseStart); missing means the start. */
+  startPhase?: GamePhase
 }
 
 export type Opponent = 'computer' | 'friend'
@@ -130,6 +138,9 @@ export interface SavedPlay {
   /** Two people on this device, and their names. */
   twoPlayer?: boolean
   names?: Record<Side, string>
+  /** Started from a later part: the computers' moves at the start (see GameRecord.prepPlies). */
+  prepPlies?: number
+  startPhase?: GamePhase
 }
 
 /** Mayın Tarlası results on one level. */

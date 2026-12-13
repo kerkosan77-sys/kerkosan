@@ -37,6 +37,8 @@ interface Options {
   userSide: Side
   /** Two people on one device: each move is judged and explained for the player who made it. */
   bothPlayers?: boolean
+  /** The players' first move: the computers played the ones before (games started from a later part). */
+  startPly?: number
 }
 
 /**
@@ -44,7 +46,7 @@ interface Options {
  * "coach" engine, so it never slows the computer's moves) and recent moves are classified the
  * same way as in the analysis, without ever naming the move the user should play now.
  */
-export function useLiveCoach({ game, enabled, gameKey, history, position, turn, userSide, bothPlayers = false }: Options): LiveCoach {
+export function useLiveCoach({ game, enabled, gameKey, history, position, turn, userSide, bothPlayers = false, startPly = 0 }: Options): LiveCoach {
   const linesRef = useRef(new Map<string, EngineLine[]>())
   const afterBestRef = useRef(new Map<string, number | null>())
   /**
@@ -68,7 +70,8 @@ export function useLiveCoach({ game, enabled, gameKey, history, position, turn, 
     const engine = game.engine('coach')
     const depth = Math.max(4, game.analysisDepth - 2)
     const n = history.length
-    const recent = history.slice(Math.max(0, n - RECENT))
+    const from = Math.max(0, startPly, n - RECENT)
+    const recent = history.slice(from)
     const lines = linesRef.current
     const afterBest = afterBestRef.current
     const evaluated = evaluatedRef.current
@@ -76,7 +79,7 @@ export function useLiveCoach({ game, enabled, gameKey, history, position, turn, 
     const recompute = () => {
       if (!alive) return
       const moves = new Map<number, MoveAnalysis>()
-      for (let i = Math.max(0, n - RECENT); i < n; i++) {
+      for (let i = from; i < n; i++) {
         const move = history[i]
         const before = lines.get(move.before)
         if (!before) continue
@@ -155,7 +158,7 @@ export function useLiveCoach({ game, enabled, gameKey, history, position, turn, 
     }
     // history is read through its length and the position: both change with every move.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, game, gameKey, history.length, position, turn, userSide, bothPlayers])
+  }, [enabled, game, gameKey, history.length, position, turn, userSide, bothPlayers, startPly])
 
   return coach
 }

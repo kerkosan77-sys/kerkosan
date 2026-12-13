@@ -3,7 +3,7 @@ import type { EngineLine, GameEngine, GameModule, Side } from '../types'
 import { opposite } from '../types'
 import { evaluateMove } from './evaluateMove'
 import { summarize } from './summary'
-import type { GameAnalysis } from './types'
+import type { GameAnalysis, MoveAnalysis } from './types'
 
 export { ALTERNATIVE_MARGIN } from './evaluateMove'
 
@@ -36,6 +36,17 @@ export interface AnalyzeOptions {
   pause?: () => Promise<void>
   /** Two people played each other: both players' moves are searched and explained like the user's. */
   bothPlayers?: boolean
+  /**
+   * Games started from a later part: the computers' moves at the start. Their positions get a
+   * light search (for the graph) and the moves are judged for nobody (see MoveAnalysis.prep).
+   */
+  prepPlies?: number
+}
+
+/** A move the computers played before the game was handed over: only its place and scores are kept. */
+function prepMove(move: MoveAnalysis): MoveAnalysis {
+  const { ply, label, code, side, before, after, winBefore, winAfter, evalBefore, evalAfter } = move
+  return { ply, label, code, side, before, after, isUserMove: false, prep: true, winBefore, winAfter, evalBefore, evalAfter }
 }
 
 /**
@@ -88,8 +99,12 @@ export async function analyzeGame(
 
   const evals = new Map<number, EngineLine[]>()
   const afterBest = new Map<number, number>()
-  const total = needed.length + (game.compareAfterBest ? n : 0)
+  const prepPlies = Math.max(0, Math.min(options.prepPlies ?? 0, n))
+  const total = needed.length + (game.compareAfterBest ? n - prepPlies : 0)
   const { maxMs, quick } = options
+  // The computers' positions at the start are searched like the quick analysis, with one line.
+  const light = game.quickAnalysis ?? { depth: Math.max(3, Math.round(game.analysisDepth / 2)), maxMs: 300 }
+  const prepSearch = { depth: Math.min(depth, light.depth), multiPV: 1, maxMs: light.maxMs ?? maxMs }
   let done = 0
   let next = 0
   let failed = false
@@ -103,11 +118,12 @@ export async function analyzeGame(
       if (options.signal?.aborted || failed) throw new EngineCancelledError()
       const forUser = options.bothPlayers || sideToMove(i) === userSide
       const multiPV = quick ? (forUser ? QUICK_USER_LINES : QUICK_OPPONENT_LINES) : forUser ? CANDIDATE_LINES : OPPONENT_LINES
-      const lines = await searcher.analyze(positions[i], { depth, multiPV, maxMs })
+      const prep = i < prepPlies
+      const lines = await searcher.analyze(positions[i], prep ? prepSearch : { depth, multiPV, maxMs })
       if (options.signal?.aborted) throw new EngineCancelledError()
       evals.set(i, lines)
       options.onProgress?.(++done, total)
-      if (game.compareAfterBest && i < n) {
+      if (game.compareAfterBest && i < n && !prep) {
         const win = await searchAfterBest(game, searcher, positions[i], history[i].code, history[i].side, lines, depth, maxMs)
         if (options.signal?.aborted) throw new EngineCancelledError()
         if (win !== null) afterBest.set(i, win)
@@ -124,8 +140,8 @@ export async function analyzeGame(
     ),
   )
 
-  const moves = history.map((move, i) =>
-    evaluateMove({
+  const moves = history.map((move, i) => {
+    const analysis = evaluateMove({
       game,
       ply: i,
       move,
@@ -137,8 +153,9 @@ export async function analyzeGame(
       sideAfter: sideToMove(i + 1),
       nextCode: history[i + 1]?.code ?? null,
       bothPlayers: options.bothPlayers,
-    }),
-  )
+    })
+    return i < prepPlies ? prepMove(analysis) : analysis
+  })
 
   return {
     version: analysisVersion(game),

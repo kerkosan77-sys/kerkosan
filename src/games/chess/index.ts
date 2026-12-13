@@ -1,5 +1,5 @@
 import { Chess, type Move } from 'chess.js'
-import type { GameModule, MoveRecord, ReadGame, RecordMeta, Side } from '../../core/types'
+import type { GameModule, GamePhase, MoveRecord, ReadGame, RecordMeta, Side } from '../../core/types'
 import { chessEngine } from './engine/adapter'
 import { LEVELS } from './engine/levels'
 import { CHESS_LESSONS } from './lessons'
@@ -142,6 +142,16 @@ function historyOf(game: Chess): MoveRecord[] {
   return knownMoves(game).records
 }
 
+/**
+ * A position worth handing over when a game starts from its middle or its end: not in check, not
+ * over, and in the endgame with at least two pawns left to play for.
+ */
+export function goodStartPosition(fen: string, phase: GamePhase): boolean {
+  const game = new Chess(fen)
+  if (game.inCheck() || game.isGameOver()) return false
+  return phase !== 'endgame' || (fen.split(' ')[0].match(/p/gi) ?? []).length >= 2
+}
+
 /** Plays through a PGN and returns its moves plus how each position ended (if it did). */
 export function readChessGame(pgn: string): ReadGame {
   const game = new Chess()
@@ -277,6 +287,8 @@ export const chessModule: GameModule<ChessState> = {
   openings: CHESS_OPENINGS,
   captures: (position) => chessCaptures(position),
   phaseOf: (position) => chessPhase(position),
+  // About 60-120 moves to the endgame; at this depth they take a few seconds.
+  phaseStart: { depth: 7, checkDepth: 12, maxPlies: 220, extraPlies: { middlegame: 6, endgame: 2 }, accept: goodStartPosition },
   statusNote: (state, userSide) =>
     state.game.turn() === userSide && state.game.inCheck() ? 'Şah! Şahını tehlikeden kurtarman gerekiyor.' : null,
   coachQuestions(state) {

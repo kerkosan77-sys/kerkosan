@@ -18,7 +18,18 @@ import type { GameAnalysis, MoveAnalysis } from '../core/analysis/types'
 import { CLASSIFICATION_INFO, isErrorClass, type Classification } from '../core/classify'
 import { EVAL_HINT, endedEval, evalBarText, evalFor, evalText, evalWin, evalWords, type Eval } from '../core/evalScore'
 import { findOpening } from '../core/openings'
-import { MODE_LABELS, OUTCOME_LABELS, dotColor, duoResultText, formatDate, matchTitle, modeSummary, outcomeFor } from '../core/records'
+import {
+  MODE_LABELS,
+  OUTCOME_LABELS,
+  START_PHASE_LABELS,
+  dotColor,
+  duoResultText,
+  formatDate,
+  matchTitle,
+  modeSummary,
+  outcomeFor,
+  recordStartNote,
+} from '../core/records'
 import { moveSound } from '../core/sound'
 import { gamePoints, signed } from '../core/stats/points'
 import { PHASE_LABELS, opposite, type BoardMark, type EngineLine, type GameModule, type GamePhase, type MoverResult, type Side } from '../core/types'
@@ -198,6 +209,8 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
   const analysis = full ?? quick
   const moves = analysis?.moves ?? []
   const moveCount = moves.length
+  /** Games started from a later part: the computers' moves at the start. */
+  const prepPlies = Math.min(record?.prepPlies ?? 0, moveCount)
   // The known opening the game went into (for games with a list of openings).
   const opening = useMemo(
     () => (module.openings && moves.length > 0 ? (findOpening(module, [moves[0].before, ...moves.map((m) => m.after)])?.opening ?? null) : null),
@@ -472,6 +485,7 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
   const items: MoveItem[] = moves.map((move) => ({
     label: move.label,
     side: dotColor(module, move.side),
+    muted: move.prep,
     badge: move.classification
       ? { text: CLASS_GLYPHS[move.classification], className: `class-icon ci-${move.classification}`, title: CLASSIFICATION_INFO[move.classification].label }
       : undefined,
@@ -486,7 +500,11 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
   )
   const hasErrors = moves.some((m) => isError(m, duo))
   const source = SOURCE_LABELS[record.source]
-  const meta = [formatDate(record.playedAt ?? record.createdAt), source || (record.mode ? MODE_LABELS[record.mode] : '')]
+  const meta = [
+    formatDate(record.playedAt ?? record.createdAt),
+    source || (record.mode ? MODE_LABELS[record.mode] : ''),
+    record.prepPlies && record.startPhase ? START_PHASE_LABELS[record.startPhase] : '',
+  ]
     .filter(Boolean)
     .join(' · ')
   // Tall boards carry the summary over them; wide ones (Mangala) have it below.
@@ -522,6 +540,7 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
           module={module}
           names={duo ? names : null}
           move={current}
+          handOver={current?.prep && current.ply === prepPlies - 1 ? (record.startPhase ?? 'middlegame') : null}
           showBefore={showBefore}
           onToggle={() => setShowAfter((value) => !value)}
         />
@@ -545,10 +564,12 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
       />
     ) : null
   const graphArea = graph ? (
-    <EvalGraph values={graph.values} current={index} marks={graph.marks} phases={graph.phases} onSelect={(i) => go(i - 1)} />
+    <EvalGraph values={graph.values} current={index} marks={graph.marks} phases={graph.phases} prep={prepPlies} onSelect={(i) => go(i - 1)} />
   ) : null
   const listArea = analysis ? <MoveList layout={module.moveListLayout} moves={items} current={variation ? -1 : ply} onSelect={go} /> : null
-  const detailsArea = analysis ? <Details module={module} analysis={analysis} record={record} modeLine={modeSummary(record)} /> : null
+  const detailsArea = analysis ? (
+    <Details module={module} analysis={analysis} record={record} modeLine={[modeSummary(record), recordStartNote(record)].filter(Boolean).join(' ') || null} />
+  ) : null
   const tabs = (list: ReviewTab[], shown: ReviewTab) => (
     <div className="review-tabs" role="tablist" aria-label="Analiz bölümleri">
       {list.map((id) => (
@@ -579,7 +600,7 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
         ⏭
       </button>
       {summaryOpen ? (
-        <button type="button" className="review-main-btn" onClick={() => go(ply < 0 ? 0 : ply)}>
+        <button type="button" className="review-main-btn" onClick={() => go(ply < 0 ? Math.max(0, prepPlies - 1) : ply)}>
           Hamle hamle incele
         </button>
       ) : variation ? (
@@ -1049,6 +1070,7 @@ function MoveBar({
   module,
   names,
   move,
+  handOver,
   showBefore,
   onToggle,
 }: {
@@ -1056,6 +1078,8 @@ function MoveBar({
   /** Two-player games: the players' names. */
   names: Record<Side, string> | null
   move: MoveAnalysis | null
+  /** The computers' last move before the game was handed over: the part of the game it started from. */
+  handOver: GamePhase | null
   showBefore: boolean
   onToggle: () => void
 }) {
@@ -1068,6 +1092,24 @@ function MoveBar({
   }
 
   const title = module.moveTitle(move.ply, move.side, move.label)
+  if (move.prep) {
+    return (
+      <section className="review-bar prep">
+        <div className="rb-head">
+          <strong className="rb-title">{title}</strong>
+          <span className="rb-owner">Bilgisayarların hamlesi</span>
+        </div>
+        <p className="rb-text">
+          {handOver
+            ? `Oyun bu pozisyonda ${handOver === 'endgame' ? 'oyun sonundan' : 'oyun ortasından'} ${names ? 'size' : 'sana'} geçti. ▶ ile ${names ? 'sizin' : 'senin'} hamlelerine geç.`
+            : 'Bu hamleyi, oyunu hazırlayan iki bilgisayar oynadı. Değerlendirilmez ve puana sayılmaz.'}
+        </p>
+        <p className="rb-win">
+          <EvalChange game={module} move={move} change={false} />
+        </p>
+      </section>
+    )
+  }
   const owner = names ? `${names[move.side]} oynadı` : move.isUserMove ? 'Senin hamlen' : 'Rakibin hamlesi'
   if (!move.classification) {
     return (

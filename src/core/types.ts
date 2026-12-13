@@ -145,6 +145,26 @@ export const PHASE_LABELS: Record<GamePhase, string> = {
   endgame: 'Oyun sonu',
 }
 
+/**
+ * Starting a game from a later part of it (see core/phaseStart): two computers play from the start
+ * until that part is reached, then the game is handed over in a balanced position.
+ */
+export interface PhaseStartSettings {
+  /** How deep the computers search for their moves (kept low: they play many moves in a few seconds). */
+  depth: number
+  /** How deep the position handed over is checked for balance. */
+  checkDepth: number
+  /** The most moves one try may take before it starts again from the beginning. */
+  maxPlies: number
+  /**
+   * Extra moves played after the part begins, at most (a random number up to this), so the game is
+   * not always handed over at the very first move of the part.
+   */
+  extraPlies: Partial<Record<GamePhase, number>>
+  /** Whether a position of the part is worth handing over (not a dead draw, not in check). */
+  accept?(position: string, phase: GamePhase): boolean
+}
+
 export interface Explanation {
   text: string
   type: string
@@ -269,6 +289,8 @@ export interface GameModule<S = unknown> {
   coachTip?(state: S): string
   /** Opening, middlegame or endgame, for grouping puzzles. `ply` is the number of moves played before the position. */
   phaseOf?(position: string, ply: number): GamePhase
+  /** Games that can start from the middlegame or the endgame (needs phaseOf). */
+  phaseStart?: PhaseStartSettings
   coachWarning(state: S, move: string): CoachWarning | null
   puzzleHint(puzzle: { position: string; bestMove: string; playedMove: string; errorType: string }): PuzzleHint
 

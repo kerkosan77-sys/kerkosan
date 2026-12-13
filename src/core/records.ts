@@ -1,4 +1,4 @@
-import type { GameEnd, Outcome, Side } from './types'
+import type { GameEnd, GamePhase, Outcome, Side } from './types'
 import type { CoachStats, PlayMode } from '../db/types'
 
 export const MODE_LABELS: Record<PlayMode, string> = { learn: 'Öğrenme modu', play: 'Oynama modu' }
@@ -12,6 +12,26 @@ export function modeSummary(game: { mode?: PlayMode; coachStats?: CoachStats; tw
   if (!stats || stats.warnings === 0) return 'Öğrenme modunda oynandı · Koç bu oyunda uyarı vermedi.'
   const takebacks = stats.takebacks === 0 ? 'hiç geri almadın' : `${stats.takebacks} kez geri aldın`
   return `Öğrenme modunda oynandı · Koç ${stats.warnings} kez uyardı, ${takebacks}.`
+}
+
+/** Where a game started (games started from a later part of the game). */
+export const START_PHASE_LABELS: Record<GamePhase, string> = {
+  opening: 'Baştan',
+  middlegame: 'Oyun ortasından',
+  endgame: 'Oyun sonundan',
+}
+
+/** "Oyun ortasından başladın: ilk 24 hamleyi bilgisayarlar oynadı …" (during the game). */
+export function startNote(phase: GamePhase, plies: number, duo = false): string {
+  return `${START_PHASE_LABELS[phase]} başladın${duo ? 'ız' : ''}: ilk ${plies} hamleyi iki bilgisayar oynadı (listede gri). ${
+    duo ? 'Analizde bu hamleler kimseye sayılmaz.' : 'Bu hamleler puanına sayılmaz.'
+  }`
+}
+
+/** The same for a saved game, or null if it started from the beginning. */
+export function recordStartNote(game: { prepPlies?: number; startPhase?: GamePhase }): string | null {
+  if (!game.prepPlies || !game.startPhase) return null
+  return `${START_PHASE_LABELS[game.startPhase]} başladı: ilk ${game.prepPlies} hamleyi iki bilgisayar oynadı; bu hamleler değerlendirilmez ve puana sayılmaz.`
 }
 
 /** PGN-style result where `loser` lost. */

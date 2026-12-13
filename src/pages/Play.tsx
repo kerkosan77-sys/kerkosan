@@ -15,8 +15,9 @@ import { cachedProgress, loadProgress } from '../core/stats/homeCache'
 import { pointsTotal, signed } from '../core/stats/points'
 import { WINDOW, WINS_NEEDED, levelFromGames, nextLevelText, type BotLevel } from '../core/stats/level'
 import { EngineCancelledError } from '../core/engine'
-import { MODE_LABELS, dotColor, lossResult, newId, playerName, resignation } from '../core/records'
-import { opposite, type CoachWarning, type GameEnd, type GameModule, type Level, type MoveRecord, type Side } from '../core/types'
+import { prepareStart } from '../core/phaseStart'
+import { MODE_LABELS, START_PHASE_LABELS, dotColor, lossResult, newId, playerName, resignation, startNote } from '../core/records'
+import { opposite, type CoachWarning, type GameEnd, type GameModule, type GamePhase, type Level, type MoveRecord, type Side } from '../core/types'
 import {
   clearSavedPlay,
   listGames,
@@ -47,7 +48,40 @@ interface StartOptions {
   stats?: CoachStats
   /** Two people on this device: their names. */
   duo?: Record<Side, string> | null
+  /** Started from a later part of the game: the computers' moves at the start. */
+  prep?: Prep | null
 }
+
+/** A game started from a later part: how many moves the computers played to get there. */
+interface Prep {
+  plies: number
+  phase: GamePhase
+}
+
+/** The computers playing up to the part of the game the user chose. */
+interface Preparing {
+  phase: Exclude<GamePhase, 'opening'>
+  /** The side shown at the bottom. */
+  perspective: Side
+  plies: number
+  position: string
+  lastMove: string | null
+  error: string | null
+}
+
+const START_OPTIONS: { value: GamePhase; label: string; note: string }[] = [
+  { value: 'opening', label: 'Oyun başı', note: 'Oyun en baştan başlar.' },
+  {
+    value: 'middlegame',
+    label: 'Oyun ortası',
+    note: 'İki bilgisayar oyunu baştan oynar; oyun ortasında, denk bir pozisyonda sıra sana geçer. Onların hamleleri puanına sayılmaz.',
+  },
+  {
+    value: 'endgame',
+    label: 'Oyun sonu',
+    note: 'İki bilgisayar taşlar azalana kadar oynar; oyun sonunda, denk bir pozisyonda sıra sana geçer. Hazırlamak birkaç saniye sürebilir.',
+  },
+]
 
 const MODE_OPTIONS: { value: PlayMode; icon: string; title: string; text: string }[] = [
   {
@@ -64,7 +98,7 @@ const MODE_OPTIONS: { value: PlayMode; icon: string; title: string; text: string
   },
 ]
 
-type Phase = 'loading' | 'setup' | 'playing'
+type Phase = 'loading' | 'setup' | 'preparing' | 'playing'
 
 function levelOf(game: GameModule, id: number): Level {
   return game.levels.find((level) => level.id === id) ?? game.levels[0]
@@ -89,6 +123,11 @@ export default function Play({ game }: { game: GameModule }) {
   /** Two people on this device: their names (null against the computer). Fixed for a game once it starts. */
   const duoRef = useRef<Record<Side, string> | null>(null)
   const [duo, setDuo] = useState<Record<Side, string> | null>(null)
+  /** Started from a later part: the computers' moves at the start. Fixed for a game once it starts. */
+  const prepRef = useRef<Prep | null>(null)
+  const [prep, setPrep] = useState<Prep | null>(null)
+  const [preparing, setPreparing] = useState<Preparing | null>(null)
+  const prepareAbort = useRef<AbortController | null>(null)
 
   // Bumped after every move so effects and rendering see the new state in stateRef.
   const [version, setVersion] = useState(0)
@@ -121,8 +160,11 @@ export default function Play({ game }: { game: GameModule }) {
 
   // While a game is on, earlier games' analyses wait (the computer and the coach need the engines).
   useEffect(() => {
-    if (phase === 'playing' && !end) return holdAnalysis()
+    if ((phase === 'playing' && !end) || phase === 'preparing') return holdAnalysis()
   }, [phase, end])
+
+  // Leaving the page stops the computers preparing a game.
+  useEffect(() => () => prepareAbort.current?.abort(), [])
 
   // The finished game is analysed in the background; its puzzles are saved by themselves.
   useEffect(() => {
@@ -171,6 +213,7 @@ export default function Play({ game }: { game: GameModule }) {
     turn: game.turn(liveState),
     userSide: perspective,
     bothPlayers: Boolean(duo),
+    startPly: prep?.plies ?? 0,
   })
 
   useEffect(() => {
@@ -218,10 +261,11 @@ export default function Play({ game }: { game: GameModule }) {
       mode: modeRef.current,
       coachStats: { ...statsRef.current },
       ...(duoRef.current ? { twoPlayer: true, names: duoRef.current } : {}),
+      ...(prepRef.current ? { prepPlies: prepRef.current.plies, startPhase: prepRef.current.phase } : {}),
     })
   }
 
-  function startGame({ side, level, mode, record, startedAt = Date.now(), stats = NO_STATS, duo = null }: StartOptions) {
+  function startGame({ side, level, mode, record, startedAt = Date.now(), stats = NO_STATS, duo = null, prep = null }: StartOptions) {
     let state: unknown
     try {
       state = record ? game.stateFromRecord(record) : game.newState({ boardSize: settings?.boardSize })
@@ -238,8 +282,11 @@ export default function Play({ game }: { game: GameModule }) {
     modeRef.current = mode
     statsRef.current = { ...stats }
     duoRef.current = duo
+    prepRef.current = prep
 
     setDuo(duo)
+    setPrep(prep)
+    setPreparing(null)
     setGameMode(mode)
     setUserSide(side)
     setLevelId(level)
@@ -265,12 +312,67 @@ export default function Play({ game }: { game: GameModule }) {
       const names = { w: playerName(settings.playerNames, 'w', game.sideLabels), b: playerName(settings.playerNames, 'b', game.sideLabels) }
       // Two players with the same name could not be told apart in the analysis.
       if (names.w === names.b) names.b = `${names.b} 2`
-      startGame({ side: 'w', level: settings.level, mode: settings.mode, duo: names })
+      begin({ side: 'w', level: settings.level, mode: settings.mode, duo: names })
       return
     }
     const choice = settings.sideChoice
     const side: Side = choice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : choice
-    startGame({ side, level: settings.level, mode: settings.mode })
+    begin({ side, level: settings.level, mode: settings.mode })
+  }
+
+  /** Starts the game, from the start or (games with phaseStart) from the part the user chose. */
+  function begin(options: StartOptions) {
+    const start = settings?.startPhase
+    if (!game.phaseStart || !game.phaseOf || !start || start === 'opening') {
+      startGame(options)
+      return
+    }
+    void prepare(options, start)
+  }
+
+  /** Two computers play up to the chosen part of the game, then the game is handed over. */
+  async function prepare(options: StartOptions, phase: Exclude<GamePhase, 'opening'>) {
+    prepareAbort.current?.abort()
+    const controller = new AbortController()
+    prepareAbort.current = controller
+    const first = game.newState()
+    const perspective: Side = options.duo ? 'w' : options.side
+    setPreparing({ phase, perspective, plies: 0, position: game.position(first), lastMove: null, error: null })
+    setPhase('preparing')
+    // The board follows the computers' game, redrawn now and then rather than after every move.
+    let shown = 0
+    try {
+      await engine.start()
+      engine.cancelAll()
+      const prepared = await prepareStart(game, engine, {
+        phase,
+        turn: options.duo ? undefined : options.side,
+        signal: controller.signal,
+        onMove: (state, plies) => {
+          const now = performance.now()
+          if (now - shown < 120) return
+          shown = now
+          const history = game.history(state)
+          setPreparing((current) =>
+            current && { ...current, plies, position: game.position(state), lastMove: history[history.length - 1]?.code ?? null },
+          )
+        },
+      })
+      if (controller.signal.aborted) return
+      startGame({ ...options, record: game.stateToRecord(prepared.state), prep: { plies: prepared.plies, phase } })
+    } catch (error) {
+      if (controller.signal.aborted || error instanceof EngineCancelledError) return
+      const text = error instanceof Error ? error.message : 'Pozisyon hazırlanamadı.'
+      setPreparing((current) => current && { ...current, error: text })
+    }
+  }
+
+  function cancelPrepare() {
+    prepareAbort.current?.abort()
+    prepareAbort.current = null
+    engine.cancelAll()
+    setPreparing(null)
+    setPhase('setup')
   }
 
   /** How the game stands: the end, if over. Two-player games are told for the winner, by name. */
@@ -313,7 +415,8 @@ export default function Play({ game }: { game: GameModule }) {
 
     // Re-read the state: the user may already have corrected the count while this was saving.
     const state = stateRef.current
-    if (game.history(state).length === 0) return
+    // Nothing to keep before the players' first move (the computers' moves alone are no game).
+    if (game.history(state).length <= (prepRef.current?.plies ?? 0)) return
     const result = (game.end(state, userSideRef.current) ?? ending).result
     const side = userSideRef.current
     const bot = `${game.engineName} (${levelOf(game, levelRef.current).name})`
@@ -329,6 +432,7 @@ export default function Play({ game }: { game: GameModule }) {
       names,
       result,
       ...(duoNames ? { twoPlayer: true } : { level: levelRef.current }),
+      ...(prepRef.current ? { prepPlies: prepRef.current.plies, startPhase: prepRef.current.phase } : {}),
       mode: modeRef.current,
       ...(modeRef.current === 'learn' ? { coachStats: { ...statsRef.current } } : {}),
     }
@@ -499,6 +603,7 @@ export default function Play({ game }: { game: GameModule }) {
                   ? `İki kişi: ${saved.names.w} – ${saved.names.b}`
                   : `${levelOf(game, saved.level).name} · ${game.sideLabels[saved.userSide]}`}{' '}
                 · {MODE_LABELS[saved.mode ?? 'learn']}
+                {saved.prepPlies && saved.startPhase ? ` · ${START_PHASE_LABELS[saved.startPhase]}` : ''}
               </p>
               <div className="button-row">
                 <button
@@ -513,6 +618,7 @@ export default function Play({ game }: { game: GameModule }) {
                       startedAt: saved.startedAt,
                       stats: saved.coachStats,
                       duo: saved.twoPlayer && saved.names ? saved.names : null,
+                      prep: saved.prepPlies && saved.startPhase ? { plies: saved.prepPlies, phase: saved.startPhase } : null,
                     })
                   }
                 >
@@ -591,6 +697,10 @@ export default function Play({ game }: { game: GameModule }) {
 
           {game.boardSizes && <BoardSizeChoice game={game} value={settings.boardSize} onChange={(boardSize) => updateSettings({ boardSize })} />}
 
+          {game.phaseStart && game.phaseOf && (
+            <StartPhaseChoice value={settings.startPhase ?? 'opening'} onChange={(startPhase) => updateSettings({ startPhase })} />
+          )}
+
           {!friend && (
           <section className="card">
             <h2>{game.sideChoiceTitle}</h2>
@@ -655,11 +765,52 @@ export default function Play({ game }: { game: GameModule }) {
     )
   }
 
+  if (phase === 'preparing' && preparing) {
+    return (
+      <div className="page">
+        <TopBar title={title} />
+        <div className="setup prepare">
+          <section className="card prepare-card" aria-live="polite">
+            <h2>{preparing.phase === 'endgame' ? 'Oyun sonu hazırlanıyor' : 'Oyun ortası hazırlanıyor'}</h2>
+            {preparing.error ? (
+              <p className="error-box">{preparing.error}</p>
+            ) : (
+              <p className="prepare-status">
+                <span className="prepare-spinner" aria-hidden="true" />
+                İki bilgisayar oynuyor… {preparing.plies > 0 && <strong>{preparing.plies}. hamle</strong>}
+              </p>
+            )}
+            <div className="prepare-board">
+              <Board id="prepare-board" position={preparing.position} perspective={preparing.perspective} interactive={false} lastMove={preparing.lastMove} />
+            </div>
+            <p className="muted small">
+              {preparing.phase === 'endgame' ? 'Taşlar azalınca' : 'Oyun ortasına gelince'}, denk bir pozisyonda sıra sana geçecek. Bilgisayarların
+              hamleleri analizde gri görünür ve puanına sayılmaz.
+            </p>
+            <div className="button-row">
+              {preparing.error && (
+                <button type="button" className="btn primary" onClick={handleStart}>
+                  Tekrar dene
+                </button>
+              )}
+              <button type="button" className="btn" onClick={cancelPrepare}>
+                Vazgeç
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
+    )
+  }
+
   const level = levelOf(game, levelId)
   const state = stateRef.current
   const position = game.position(state)
   const history = game.history(state)
   const lastMove = history.length > 0 ? history[history.length - 1].code : null
+  // The computers' moves at the start (games started from a later part).
+  const prepPlies = prep?.plies ?? 0
+  const played = history.length > prepPlies
   const captures = game.captures?.(position, history)
   const turn = game.turn(state)
   // Two players move on this device by turns; they never wait for the computer.
@@ -695,9 +846,9 @@ export default function Play({ game }: { game: GameModule }) {
               type="button"
               className="btn resign-btn"
               onClick={() => setConfirmResign(true)}
-              disabled={history.length === 0}
+              disabled={!played}
               title={
-                history.length === 0
+                !played
                   ? `İlk hamleden sonra ${duo ? 'oyunu bitirebilirsiniz' : 'teslim olabilirsin'}`
                   : duo
                     ? 'Sırası gelen teslim olur ya da oyunu berabere bitirirsiniz'
@@ -786,6 +937,7 @@ export default function Play({ game }: { game: GameModule }) {
             {duo && !end && turn === bottom && <span className="turn-chip">sırada</span>}
             <Captures info={captures?.[bottom]} you={!duo} />
             <span className={`mode-chip ${gameMode}`}>{duo ? `👥 ${MODE_LABELS[gameMode]}` : MODE_LABELS[gameMode]}</span>
+            {prep && <span className="mode-chip phase-chip">{START_PHASE_LABELS[prep.phase]}</span>}
           </div>
         </div>
 
@@ -817,6 +969,7 @@ export default function Play({ game }: { game: GameModule }) {
           ) : (
             <>
               <div className={`status-box${errorText ? ' error' : ''}`}>{status}</div>
+              {prep && <p className="start-note">{startNote(prep.phase, prep.plies, Boolean(duo))}</p>}
               {lastWarning && (
                 <p className="warning-note" role="status">
                   ⚠️ {duo && history.length > 0 && `${duo[history[history.length - 1].side]}: `}
@@ -884,6 +1037,7 @@ export default function Play({ game }: { game: GameModule }) {
                   history={history}
                   userSide={duo ? turn : userSide}
                   names={duo}
+                  startPly={prepPlies}
                   showTip={settings.coachMode && userToMove && !(duo && lastWarning)}
                   coach={settings.liveAnalysis && judged ? coach : null}
                 />
@@ -893,7 +1047,7 @@ export default function Play({ game }: { game: GameModule }) {
 
           <MoveList
             layout={game.moveListLayout}
-            moves={history.map((move) => ({ label: move.label, side: dotColor(game, move.side) }))}
+            moves={history.map((move, i) => ({ label: move.label, side: dotColor(game, move.side), muted: i < prepPlies }))}
           />
 
           {!end && gameMode === 'learn' && (
@@ -954,11 +1108,14 @@ function CoachPanel({
   names,
   showTip,
   coach,
+  startPly,
 }: {
   game: GameModule
   state: unknown
   position: string
   history: MoveRecord[]
+  /** The first move the players made (the computers played the ones before; games started from a later part). */
+  startPly: number
   /** The user; in two-player games the player to move. */
   userSide: Side
   /** Two-player games: the players' names, shown instead of "Senin hamlen" and "Rakip". */
@@ -985,7 +1142,7 @@ function CoachPanel({
   const baseTip = note?.position === position ? note.text : null
 
   const lastUser = history.map((m) => m.side).lastIndexOf(userSide)
-  const first = lastUser >= 0 ? lastUser : 0
+  const first = Math.max(lastUser >= 0 ? lastUser : 0, startPly)
   const entries = coach ? history.slice(first).map((move, k) => ({ ply: first + k, move, analysis: coach.moves.get(first + k) })) : []
   const lastOpponent = [...entries].reverse().find((e) => e.move.side !== userSide)
   const punish = lastOpponent?.analysis?.classification === 'mistake' || lastOpponent?.analysis?.classification === 'blunder'
@@ -1144,6 +1301,31 @@ function PlayerNames({
         {game.sideLabels.w} başlar. Analizde hamleler bu isimlerle görünür; isim yazmazsanız “{game.sideLabels.w}” ve “{game.sideLabels.b}”
         yazılır.
       </p>
+    </section>
+  )
+}
+
+/** Where the game starts: from the beginning, or from the middle or the end (two computers play up to it). */
+function StartPhaseChoice({ value, onChange }: { value: GamePhase; onChange: (phase: GamePhase) => void }) {
+  const current = START_OPTIONS.find((option) => option.value === value) ?? START_OPTIONS[0]
+  return (
+    <section className="card">
+      <h2>Nereden başlansın?</h2>
+      <div className="segmented" role="radiogroup" aria-label="Nereden başlansın?">
+        {START_OPTIONS.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={current.value === option.value}
+            className={current.value === option.value ? 'selected' : ''}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      <p className="muted small board-size-note">{current.note}</p>
     </section>
   )
 }
