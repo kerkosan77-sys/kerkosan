@@ -27,8 +27,6 @@ export interface Lesson {
   /** Stable id: progress is saved under it. */
   id: string
   title: string
-  /** One line for the lesson list. */
-  summary: string
   icon: string
   steps: LessonStep[]
   /** "Unutma" points shown when the lesson is finished. */

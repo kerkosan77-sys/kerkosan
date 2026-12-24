@@ -163,3 +163,9 @@ export function timeText(seconds: number): string {
   if (whole < 60) return `${whole} sn`
   return `${Math.floor(whole / 60)} dk ${String(whole % 60).padStart(2, '0')} sn`
 }
+
+/** The running clock, short enough for the row over the board: "0:42", "12:05". */
+export function clockText(seconds: number): string {
+  const whole = Math.floor(seconds)
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
+}

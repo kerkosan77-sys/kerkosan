@@ -1,7 +1,6 @@
 import type { GameRecord } from '../../db/types'
-import { sortedErrorTypes } from '../analysis/summary'
 import { outcomeFor, type RecordOutcome } from '../records'
-import type { GameModule, GamePhase, Side } from '../types'
+import type { GameModule, GamePhase } from '../types'
 import { analysable } from '../analysable'
 import { levelFromGames, type BotLevel } from './level'
 import { pointsTotal } from './points'
@@ -51,20 +50,12 @@ export interface PlayerSummary {
   phases: PhaseStat[]
   /** The part of the game with the most errors (enough moves only), or null. */
   weakest: GamePhase | null
-  /** Most common error types in recent analysed games, most frequent first. */
-  topErrors: [string, number][]
-  /** The user's worst error in the latest analysed game (for "Dikkat et"), or null. */
-  lastMistake: { gameId: string; ply: number; side: Side; label: string; errorType: string } | null
   recent: RecentGame[]
-  /** Total points, and what the latest game added (null without games). */
+  /** Total points. */
   points: number
-  lastPoints: number | null
-  /** Mistakes and blunders per 10 moves in the last 10 analysed games, and in the 10 before (null if too few). */
-  errorRate: number | null
-  previousErrorRate: number | null
 }
 
-type ModuleInfo = Pick<GameModule, 'levels' | 'defaultLevel' | 'phaseOf' | 'errorTypes'> &
+type ModuleInfo = Pick<GameModule, 'levels' | 'defaultLevel' | 'phaseOf'> &
   Partial<Pick<GameModule, 'canAnalyse' | 'position' | 'stateFromRecord'>>
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
@@ -108,7 +99,6 @@ export function playerSummary(allGames: GameRecord[], game: ModuleInfo): PlayerS
   // Errors by part of the game, from the latest analysed games.
   const analysed = games.filter((g) => g.analysis).slice(0, SUMMARY_WINDOW)
   const byPhase = new Map<GamePhase, { moves: number; errors: number }>(PHASES.map((p) => [p, { moves: 0, errors: 0 }]))
-  const errorTypes: Record<string, number> = {}
   for (const record of analysed) {
     for (const move of record.analysis!.moves) {
       if (!move.isUserMove || !move.classification) continue
@@ -116,9 +106,6 @@ export function playerSummary(allGames: GameRecord[], game: ModuleInfo): PlayerS
       const stat = byPhase.get(phase)!
       stat.moves++
       if (move.classification === 'mistake' || move.classification === 'blunder') stat.errors++
-    }
-    for (const [type, count] of Object.entries(record.analysis!.summary.errorTypes)) {
-      errorTypes[type] = (errorTypes[type] ?? 0) + count
     }
   }
   const phases = PHASES.map((phase) => {
@@ -129,21 +116,6 @@ export function playerSummary(allGames: GameRecord[], game: ModuleInfo): PlayerS
   const weakest = candidates.length > 0 ? candidates.reduce((a, b) => (b.per10 > a.per10 ? b : a)).phase : null
 
   const { total, perGame } = pointsTotal(games)
-  const allAnalysed = games.filter((g) => g.analysis)
-  const rate = (list: GameRecord[]) => {
-    let moves = 0
-    let errors = 0
-    for (const record of list) {
-      for (const move of record.analysis!.moves) {
-        if (!move.isUserMove || !move.classification) continue
-        moves++
-        if (move.classification === 'mistake' || move.classification === 'blunder') errors++
-      }
-    }
-    return moves > 0 ? (errors / moves) * 10 : null
-  }
-  const previousGames = allAnalysed.slice(SUMMARY_WINDOW, 2 * SUMMARY_WINDOW)
-
   const recent = games.slice(0, RECENT_GAMES).map((g) => ({
     id: g.id,
     outcome: outcomeFor(g.result, g.userSide),
@@ -162,25 +134,7 @@ export function playerSummary(allGames: GameRecord[], game: ModuleInfo): PlayerS
     reason,
     phases,
     weakest,
-    topErrors: sortedErrorTypes(
-      errorTypes,
-      game.errorTypes.map((t) => t.id),
-    ).slice(0, 3),
-    lastMistake: lastMistakeOf(analysed[0]),
     recent,
     points: total,
-    lastPoints: games.length > 0 ? (perGame.get(games[0].id) ?? 0) : null,
-    errorRate: rate(allAnalysed.slice(0, SUMMARY_WINDOW)),
-    previousErrorRate: previousGames.length >= 3 ? rate(previousGames) : null,
   }
-}
-
-/** The biggest blunder (or else mistake) the user made in a game, for a concrete "Dikkat et" note. */
-function lastMistakeOf(game: GameRecord | undefined): PlayerSummary['lastMistake'] {
-  if (!game?.analysis) return null
-  const errors = game.analysis.moves.filter((m) => m.isUserMove && (m.classification === 'blunder' || m.classification === 'mistake'))
-  if (errors.length === 0) return null
-  const rank = (m: (typeof errors)[number]) => (m.classification === 'blunder' ? 1000 : 0) + (m.drop ?? 0)
-  const worst = errors.reduce((a, b) => (rank(b) > rank(a) ? b : a))
-  return { gameId: game.id, ply: worst.ply, side: worst.side, label: worst.label, errorType: worst.errorType ?? 'other' }
 }

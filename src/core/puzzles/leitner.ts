@@ -50,26 +50,9 @@ export function duePuzzles<T extends Schedulable>(puzzles: T[], now: number): T[
   return puzzles.filter((p) => isDue(p, now)).sort((a, b) => a.dueAt - b.dueAt || a.createdAt - b.createdAt)
 }
 
-/** When the next not-yet-due puzzle becomes due, or null if none is waiting. */
-export function nextDueAt(puzzles: Schedulable[], now: number): number | null {
-  let next: number | null = null
-  for (const puzzle of puzzles) {
-    if (puzzle.dueAt > now && (next === null || puzzle.dueAt < next)) next = puzzle.dueAt
-  }
-  return next
-}
-
 /** How many puzzles sit in each box (index 0 = box 1). */
 export function boxCounts(puzzles: Pick<Schedulable, 'box'>[]): number[] {
   const counts = BOX_INTERVAL_DAYS.map(() => 0)
   for (const puzzle of puzzles) counts[clampBox(puzzle.box) - 1]++
   return counts
-}
-
-/** "bugün", "yarın", "3 gün sonra" */
-export function relativeDay(timestamp: number, now: number): string {
-  const days = Math.round((startOfDay(timestamp) - startOfDay(now)) / 86_400_000)
-  if (days <= 0) return 'bugün'
-  if (days === 1) return 'yarın'
-  return `${days} gün sonra`
 }

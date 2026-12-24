@@ -34,12 +34,9 @@ export interface Opening {
 export interface OpeningGroup {
   id: string
   title: string
-  text: string
 }
 
 export interface OpeningSet {
-  /** A few sentences at the top of the list. */
-  intro: string
   groups: OpeningGroup[]
   /** The openings, in the order they are listed; built on first use. */
   list(): Opening[]
@@ -127,13 +124,6 @@ const pairedNumbers = (game: GameModule) => game.id === 'chess'
 export function numberedLabel(game: GameModule, label: string, i: number): string {
   if (!pairedNumbers(game)) return `${i + 1}. ${label}`
   return i % 2 === 0 ? `${i / 2 + 1}.${label}` : label
-}
-
-/** "1.e4 e5 2.♘f3" in chess, "f5 d6 c3" in other games. */
-export function openingMoveText(game: GameModule, opening: Opening, count = opening.moves.length): string {
-  const labels = openingLabels(game, opening).slice(0, count)
-  if (!pairedNumbers(game)) return labels.join(' ')
-  return labels.map((label, i) => numberedLabel(game, label, i)).join(' ')
 }
 
 /**

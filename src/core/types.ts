@@ -52,6 +52,7 @@ export interface GameEnd {
   result: '1-0' | '0-1' | '1/2-1/2'
   outcome: Outcome
   title: string
+  /** How it ended (the count, the reason of a draw), or '' when the title says it all. */
   detail: string
   /** Shown on the final board, e.g. the counted areas and dead stones in Go. */
   marks?: BoardMark[]
@@ -239,14 +240,12 @@ export interface GameModule<S = unknown> {
    * Missing: half the analysis depth and 300 ms.
    */
   quickAnalysis?: { depth: number; maxMs?: number }
-  /** Error categories, most fundamental first; must include "other". `tip` says what to watch out for. */
-  errorTypes: { id: string; label: string; tip?: string }[]
-  /** One short piece of advice per part of the game, for the player summary. */
-  /** Short advice for each part of the game; one is picked each time, so "Dikkat et" changes. */
-  phaseTips?: Record<GamePhase, string[]>
+  /** Error categories, most fundamental first; must include "other". */
+  errorTypes: { id: string; label: string }[]
   /** 'pairs' = two moves per row (chess), 'list' = one move per row (games with extra turns). */
   moveListLayout: 'pairs' | 'list'
-  warningLabel: { title: string; description: string }
+  /** Name of the coach's warning about risky moves, in "Koç ayarları". */
+  warningTitle: string
   /** Minimum time before the computer's move appears (lets move animations finish). */
   computerDelayMs: number
 
@@ -261,7 +260,7 @@ export interface GameModule<S = unknown> {
   /** Shown instead of the analysis for games the engine cannot judge. */
   noAnalysisNote?: string
   /** Board sizes to choose from (Go), the first one is the default. */
-  boardSizes?: { value: number; label: string; note: string }[]
+  boardSizes?: { value: number; label: string }[]
   stateFromRecord(record: string): S
   stateToRecord(state: S, meta?: RecordMeta): string
   position(state: S): string

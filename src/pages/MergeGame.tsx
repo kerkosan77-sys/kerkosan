@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import Confirm from '../components/Confirm'
+import { dialogOpen } from '../components/Modal'
+import SoloExtras from '../components/SoloExtras'
 import TopBar from '../components/TopBar'
 import { sounds } from '../core/sound'
 import { loadMergeStats, loadSavedMerge, saveMergeStats, saveSavedMerge } from '../db/db'
 import type { MergeLevelStats, MergeStats } from '../db/types'
 import { findMergeHint, type MergeHint } from '../games/merge/coach'
 import {
-  DIRECTION_LABELS,
   MERGE_LEVELS,
   canMove,
   maxTile,
@@ -233,7 +235,7 @@ export default function MergeGame() {
   // Keyboard: the arrow keys (or W A S D) slide the tiles.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return
+      if (event.altKey || event.ctrlKey || event.metaKey || dialogOpen()) return
       const target = event.target as HTMLElement | null
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
       const direction = KEYS[event.key] ?? KEYS[event.key.toLowerCase()]
@@ -263,7 +265,7 @@ export default function MergeGame() {
 
   if (!game || !stats) {
     return (
-      <div className="page mine-page">
+      <div className="page fit-page solo-page">
         <TopBar title="Sayı Birleştir" />
       </div>
     )
@@ -280,7 +282,7 @@ export default function MergeGame() {
   )
 
   return (
-    <div className="page mine-page merge-page">
+    <div className="page fit-page solo-page">
       <TopBar title="Sayı Birleştir" />
 
       <div className="mine-levels merge-levels" role="radiogroup" aria-label="Zorluk">
@@ -293,165 +295,110 @@ export default function MergeGame() {
             className={option.id === level.id ? 'selected' : ''}
             onClick={() => requestNew(option.id)}
           >
-            <strong>{option.name}</strong>
-            <small>
-              {option.size}×{option.size} · hedef {option.target}
-            </small>
+            {option.name}
           </button>
         ))}
       </div>
 
-      <div className="mine-layout">
-        <div className="mine-board-column">
-          <div className="mine-toolbar">
-            <span className="mine-counter" title="Puan">
-              ⭐ {game.board.score.toLocaleString('tr-TR')}
-            </span>
-            <span className="mine-counter" title="Bu düzeyde ipucusuz en iyi puanın">
-              🏆 {best.toLocaleString('tr-TR')}
-            </span>
-            <button type="button" className="btn merge-undo-btn" onClick={takeBack} disabled={undo.length === 0 || over}>
-              ↶ Geri al
-            </button>
-            <button type="button" className="btn primary" onClick={askHint} disabled={over}>
-              💡 İpucu
-            </button>
-          </div>
-
-          {pendingLevel !== null ? (
-            <div className="confirm-row mine-end" role="dialog" aria-label="Yeni oyun">
-              <span>
-                Bu oyunu bırakıp yeni bir oyun ({mergeLevelById(pendingLevel).name.toLocaleLowerCase('tr-TR')}) başlasın mı? Bu oyunun puanı sonuçlarına
-                yine yazılır.
-              </span>
-              <div className="button-row">
-                <button type="button" className="btn primary" onClick={() => startGame(pendingLevel)}>
-                  Evet, yeni oyun
-                </button>
-                <button type="button" className="btn" onClick={() => setPendingLevel(null)}>
-                  Vazgeç
-                </button>
-              </div>
-            </div>
-          ) : over ? (
-            <section className="end-panel mine-end loss" role="status">
-              <h2>Hamle kalmadı</h2>
-              <p>
-                {game.board.score.toLocaleString('tr-TR')} puan, en büyük taşın {maxTile(game.board)}.
-                {game.reached ? ` Hedefe (${level.target}) ulaştın!` : ''}
-                {newBest && ' Bu düzeyde en iyi puanın!'}
-                {game.helped && ' İpucu ya da Geri al kullandığın için en iyi puana sayılmadı.'}
-              </p>
-              <div className="button-row">
-                <button type="button" className="btn primary" onClick={() => startGame(level.id)}>
-                  Yeni oyun
-                </button>
-                <a className="btn" href="#/">
-                  Ana ekran
-                </a>
-              </div>
-            </section>
-          ) : reachedNote ? (
-            <section className="end-panel mine-end win" role="status">
-              <h2>🎉 {level.target} taşını yaptın!</h2>
-              <p>Hedefe ulaştın. İstersen devam et, daha büyük taşlar yapabilirsin.</p>
-              <div className="button-row">
-                <button type="button" className="btn primary" onClick={() => setReachedNote(false)}>
-                  Devam et
-                </button>
-                <button type="button" className="btn" onClick={() => requestNew(level.id)}>
-                  Yeni oyun
-                </button>
-              </div>
-            </section>
-          ) : (
-            hint && (
-              <p className="mine-hint" role="status">
-                {hint.text}
-              </p>
-            )
-          )}
-
-          <div
-            className={`merge-board${over ? ' over' : ''}`}
-            style={{ '--size': size } as CSSProperties}
-            onPointerDown={onPointerDown}
-            onPointerUp={onPointerUp}
-            onPointerCancel={() => (swipe.current = null)}
-            role="application"
-            aria-label={`Sayı Birleştir tahtası, ${size}×${size}. Ok tuşlarıyla ya da kaydırarak oyna.`}
-          >
-            {Array.from({ length: size * size }, (_, cell) => (
-              <div key={cell} className="merge-cell" />
-            ))}
-            {tiles.map(({ tile, ghost }) => {
-              const digits = String(tile.value).length
-              const born = fresh.merged.includes(tile.id) ? ' pop' : fresh.spawned === tile.id ? ' spawn' : ''
-              return (
-                <div
-                  key={`t${tile.id}`}
-                  className={`merge-tile${ghost ? ' ghost' : ''}`}
-                  style={{ '--r': Math.floor(tile.cell / size), '--c': tile.cell % size } as CSSProperties}
-                >
-                  <div
-                    className={`merge-face d${Math.min(digits, 5)}${tile.value >= 1024 ? ' glow' : ''}${born}`}
-                    style={{ '--tile': tileColor(tile.value) } as CSSProperties}
-                  >
-                    {tile.value}
-                  </div>
-                </div>
-              )
-            })}
-            {hint && !over && (
-              <div className="merge-hint-arrow" aria-hidden="true">
-                {ARROWS[hint.direction]}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <aside className="side-panel">
-          {!over && (
-            <>
-              <div className="status-box">
-                {hint ? `Koçun önerisi: ${DIRECTION_LABELS[hint.direction]}` : 'Kaydır: ok tuşları ya da tahtada parmağını (fareyi) kaydır.'}
-              </div>
-              <div className="button-row">
-                <button type="button" className="btn" onClick={() => requestNew(level.id)}>
-                  ↻ Yeni oyun
-                </button>
-              </div>
-            </>
-          )}
-
-          <section className="mine-stats">
-            <h2>{level.name} · senin sonuçların</h2>
-            <div className="player-levels">
-              <div className="level-box">
-                <span>En iyi puanın</span>
-                <strong>{levelStats.best === null ? '—' : levelStats.best.toLocaleString('tr-TR')}</strong>
-                <small>ipucusuz, geri almadan</small>
-              </div>
-              <div className="level-box">
-                <span>En büyük taşın</span>
-                <strong>{levelStats.bestTile || '—'}</strong>
-                <small>
-                  {levelStats.reached > 0 ? `${levelStats.reached} kez hedefe ulaştın` : `${levelStats.played} oyun`}
-                </small>
-              </div>
-            </div>
-          </section>
-
-          <details className="mine-rules" open={levelStats.played === 0 || undefined}>
-            <summary>Nasıl oynanır?</summary>
-            <ul>
-              {rulesFor(level.target).map((rule) => (
-                <li key={rule}>{rule}</li>
-              ))}
-            </ul>
-          </details>
-        </aside>
+      <div className="mine-toolbar">
+        <span className="mine-counter" title="Puan">
+          ⭐ {game.board.score.toLocaleString('tr-TR')}
+        </span>
+        <span className="mine-counter merge-best" title="Bu düzeyde ipucusuz en iyi puanın">
+          🏆 {best.toLocaleString('tr-TR')}
+        </span>
+        <button type="button" className="btn" onClick={takeBack} disabled={undo.length === 0 || over}>
+          ↶ Geri al
+        </button>
+        <button type="button" className="btn primary" onClick={askHint} disabled={over}>
+          💡 İpucu
+        </button>
       </div>
+
+      {over ? (
+        <section className="end-panel loss" role="status">
+          <h2>Hamle kalmadı</h2>
+          <p>
+            ⭐ {game.board.score.toLocaleString('tr-TR')} · En büyük taşın {maxTile(game.board)}
+            {newBest && ' · 🏆 Rekor!'}
+          </p>
+        </section>
+      ) : reachedNote ? (
+        <section className="end-panel win" role="status">
+          <h2>🎉 {level.target} taşını yaptın!</h2>
+          <button type="button" className="btn primary" onClick={() => setReachedNote(false)}>
+            Devam et
+          </button>
+        </section>
+      ) : (
+        hint && (
+          <p className="mine-hint" role="status">
+            {hint.text}
+          </p>
+        )
+      )}
+
+      <div className="board-box">
+        <div
+          className={`merge-board${over ? ' over' : ''}`}
+          style={{ '--size': size } as CSSProperties}
+          onPointerDown={onPointerDown}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => (swipe.current = null)}
+          role="application"
+          aria-label={`Sayı Birleştir tahtası, ${size}×${size}. Ok tuşlarıyla ya da kaydırarak oyna.`}
+        >
+          {Array.from({ length: size * size }, (_, cell) => (
+            <div key={cell} className="merge-cell" />
+          ))}
+          {tiles.map(({ tile, ghost }) => {
+            const digits = String(tile.value).length
+            const born = fresh.merged.includes(tile.id) ? ' pop' : fresh.spawned === tile.id ? ' spawn' : ''
+            return (
+              <div
+                key={`t${tile.id}`}
+                className={`merge-tile${ghost ? ' ghost' : ''}`}
+                style={{ '--r': Math.floor(tile.cell / size), '--c': tile.cell % size } as CSSProperties}
+              >
+                <div
+                  className={`merge-face d${Math.min(digits, 5)}${tile.value >= 1024 ? ' glow' : ''}${born}`}
+                  style={{ '--tile': tileColor(tile.value) } as CSSProperties}
+                >
+                  {tile.value}
+                </div>
+              </div>
+            )
+          })}
+          {hint && !over && (
+            <div className="merge-hint-arrow" aria-hidden="true">
+              {ARROWS[hint.direction]}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <SoloExtras
+        onNew={() => requestNew(level.id)}
+        over={over}
+        levelName={level.name}
+        results={[
+          ['En iyi puanın', levelStats.best === null ? '—' : levelStats.best.toLocaleString('tr-TR')],
+          ['En büyük taşın', levelStats.bestTile || '—'],
+          [`${level.target} yaptığın`, levelStats.reached],
+        ]}
+        rules={rulesFor(level.target)}
+      />
+
+      {pendingLevel !== null && (
+        <Confirm text="Bu oyunu bırakıp yeni oyun başlasın mı?">
+          <button type="button" className="btn primary" onClick={() => startGame(pendingLevel)}>
+            Evet, yeni oyun
+          </button>
+          <button type="button" className="btn" onClick={() => setPendingLevel(null)}>
+            Vazgeç
+          </button>
+        </Confirm>
+      )}
     </div>
   )
 }

@@ -96,14 +96,3 @@ export function levelFromGames(games: Pick<GameRecord, 'source' | 'level' | 'res
   }
   return botLevel(list, maxLevel)
 }
-
-/** "Orta botunu son 5 oyunda 1 kez yendin; 2 galibiyet daha." */
-export function nextLevelText(state: BotLevel, nameOf: (level: number) => string): string {
-  const next = state.next
-  if (!next) return 'En üst düzeydesin.'
-  const name = nameOf(next.level)
-  const so = next.played === 0 ? `${name} botuyla henüz oynamadın` : `${name} botunu son ${next.played} oyunda ${next.wins} kez yendin`
-  // A win about to drop out of the last games makes more wins needed than the count suggests.
-  const why = next.winsNeeded > WINS_NEEDED - next.wins ? ` (yalnızca son ${WINDOW} oyun sayılır)` : ''
-  return `${so}; ${name} düzeyi için ${next.winsNeeded} galibiyet daha${why}.`
-}

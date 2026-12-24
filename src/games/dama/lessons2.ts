@@ -31,7 +31,6 @@ export const DAMA_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '✋',
     title: 'Dama olmayı engellemek',
-    summary: 'Rakibin son sıraya ulaşacak taşını durdur.',
     steps: [
       {
         text: 'Siyahın c2 taşı bir adım sonra 1. sıraya ulaşıp dama olacak. Rakibin dama yapması çoğu zaman oyunu ona verir.',
@@ -55,7 +54,6 @@ export const DAMA_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '🪃',
     title: 'Damayla art arda almak',
-    summary: 'Dama aldıktan sonra yön değiştirip almaya devam edebilir.',
     steps: [
       {
         text: 'Dama bir taşı aldıktan sonra yana dönüp başka bir taşı da alabilir. Ama aynı hamlede geri dönüp ters yöne alamaz.',
@@ -79,7 +77,6 @@ export const DAMA_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '🛤️',
     title: 'Doğru alma yolu',
-    summary: 'Eşit alma yollarından güvenli olanı seç.',
     steps: [
       {
         text: 'Alma zorunlu ve en çok taş alan yol seçilmeli. Ama iki yol da aynı sayıda taş alıyorsa seçim senin: aldıktan sonra rakibin seni geri alamayacağı yolu seç.',

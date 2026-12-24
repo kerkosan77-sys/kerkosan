@@ -8,21 +8,9 @@ import type { Side } from '../../core/types'
  */
 
 const GROUPS: OpeningGroup[] = [
-  {
-    id: 'dik',
-    title: 'f5 d6 · Dik açılışlar',
-    text: 'Beyaz, siyahın taşına dik açıyla cevap verir. Ustalar arasında en çok oynanan açılış ailesi: Kaplan, Gül, Kedi ve At buradan çıkar.',
-  },
-  {
-    id: 'capraz',
-    title: 'f5 f6 · Çapraz açılışlar',
-    text: 'Beyaz çaprazdaki kareye oynar. Bufalo, İnek, Heath ve Yılan gibi pek çok ünlü açılış bu aileden çıkar.',
-  },
-  {
-    id: 'paralel',
-    title: 'f5 f4 · Paralel açılış',
-    text: 'Beyaz, siyahın taşının yanına paralel oynar. Siyaha kolay bir üstünlük verdiği için en zayıf cevap sayılır.',
-  },
+  { id: 'dik', title: 'f5 d6 · Dik açılışlar' },
+  { id: 'capraz', title: 'f5 f6 · Çapraz açılışlar' },
+  { id: 'paralel', title: 'f5 f4 · Paralel açılış' },
 ]
 
 interface Row {
@@ -233,8 +221,6 @@ function buildOpenings(): Opening[] {
 export const REVERSI_OPENING_ROWS: readonly { id: string; line: string }[] = ROWS
 
 export const REVERSI_OPENINGS: OpeningSet = {
-  intro:
-    'Reversi açılışlarının çoğunun bir adı vardır; adlarını genelde tahtada oluşan şekilden alırlar. Siyahın dört ilk hamlesi aslında aynıdır (tahta döndürülünce birbirine dönüşür), bu yüzden hepsi f5 ile yazılır. Genel ilke: az taş çevir, ortada kal, kenarlara ve köşe yanındaki karelere erken gitme.',
   groups: GROUPS,
   list: () => (built ??= buildOpenings()),
   variants: (moves) => SYMMETRIES.map((map) => moves.map((move) => transform(move, map))),

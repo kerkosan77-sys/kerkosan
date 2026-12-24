@@ -63,12 +63,6 @@ export function chromeLink(pageUrl: string): string {
   return `intent://${url.host}${url.pathname}#Intent;scheme=${scheme};package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(start)};end`
 }
 
-/** Resolves once the app's files are kept on this device, so it opens without internet. */
-export function offlineReady(): Promise<boolean> {
-  if (typeof navigator === 'undefined' || !navigator.serviceWorker) return Promise.resolve(false)
-  return navigator.serviceWorker.ready.then(() => true).catch(() => false)
-}
-
 /** True when the browser offered an install button for this page. */
 export function canPromptInstall(): boolean {
   return deferred !== null

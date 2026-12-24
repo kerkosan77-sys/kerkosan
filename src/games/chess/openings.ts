@@ -9,41 +9,13 @@ import { formatSan } from './logic/pieces'
  */
 
 const GROUPS: OpeningGroup[] = [
-  {
-    id: 'acik',
-    title: '1.e4 e5 · Açık oyunlar',
-    text: 'İki taraf da şah piyonunu iki kare sürer. Taşlar hızla oyuna girer, oyun çabuk açılır. Öğrenmeye en uygun açılışlar bunlardır.',
-  },
-  {
-    id: 'yari-acik',
-    title: '1.e4 · Yarı açık oyunlar',
-    text: 'Beyaz 1.e4 oynar, Siyah e5 dışında bir cevap verir. Siyah merkezi hemen paylaşmak yerine başka yoldan karşı oyun arar.',
-  },
-  {
-    id: 'kapali',
-    title: '1.d4 d5 · Kapalı oyunlar',
-    text: 'İki taraf da vezir piyonunu sürer. Piyonlar birbirini kilitler, oyun daha yavaş ve plana dayalı geçer.',
-  },
-  {
-    id: 'hint',
-    title: '1.d4 ♞f6 · Hint savunmaları',
-    text: 'Siyah merkeze hemen piyonla değil, atla ve filleriyle uzaktan baskı yapar. Fil çoğu zaman yandan (fianketto) gelişir.',
-  },
-  {
-    id: 'd4-diger',
-    title: '1.d4 · Diğer savunmalar',
-    text: 'Siyahın 1.d4\'e verdiği daha az görülen ama bilinen cevaplar.',
-  },
-  {
-    id: 'kanat',
-    title: 'Kanat açılışları',
-    text: 'Beyaz merkeze piyonunu hemen koymaz; c, f, b ya da g piyonuyla ya da atla başlar ve merkezi yandan kontrol eder.',
-  },
-  {
-    id: 'tuzak',
-    title: 'Bilinen tuzaklar ve hızlı matlar',
-    text: 'Açılışta sık düşülen tuzaklar. Kendin kurmak için değil, en çok düşmemek için öğren: her birinde hatalı hamle açıklanıyor.',
-  },
+  { id: 'acik', title: '1.e4 e5 · Açık oyunlar' },
+  { id: 'yari-acik', title: '1.e4 · Yarı açık oyunlar' },
+  { id: 'kapali', title: '1.d4 d5 · Kapalı oyunlar' },
+  { id: 'hint', title: '1.d4 ♞f6 · Hint savunmaları' },
+  { id: 'd4-diger', title: '1.d4 · Diğer savunmalar' },
+  { id: 'kanat', title: 'Kanat açılışları' },
+  { id: 'tuzak', title: 'Bilinen tuzaklar ve hızlı matlar' },
 ]
 
 interface Row {
@@ -1237,8 +1209,6 @@ function buildOpenings(): Opening[] {
 export const CHESS_OPENING_ROWS: readonly { id: string; san: string }[] = ROWS
 
 export const CHESS_OPENINGS: OpeningSet = {
-  intro:
-    'Ünlü satranç açılışları ve ana hatları. Her açılışı hamle hamle izleyebilir, sonra kendin oynayarak ezberleyebilirsin. Analizde bu hatlardaki hamleler "Kitap" olarak gösterilir.',
   groups: GROUPS,
   list: () => (built ??= buildOpenings()),
   // The move counters do not matter for the book; the en passant square is left out too, since it

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ChessComError, TIME_CLASS_LABELS, chessComOutcome, fetchRecentGames, type ChessComGame } from '../import/chesscom'
+import { ChessComError, chessComOutcome, fetchRecentGames, type ChessComGame } from '../import/chesscom'
 import { importChessComGame, importPgnGame } from '../import/importGame'
 import { guessUserColor, parsePgn, type ParsedPgn } from '../import/pgn'
 import { OUTCOME_LABELS, formatDate } from '../../../core/records'
@@ -18,21 +18,23 @@ export default function ImportPanel() {
   }, [])
 
   return (
-    <section className="card">
-      <h2>Oyun ekle</h2>
-      <div className="tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === 'pgn'} className={tab === 'pgn' ? 'selected' : ''} onClick={() => setTab('pgn')}>
-          PGN yapıştır
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'chesscom'}
-          className={tab === 'chesscom' ? 'selected' : ''}
-          onClick={() => setTab('chesscom')}
-        >
-          Chess.com
-        </button>
+    <section className="card import-card">
+      <div className="import-head">
+        <h2>Oyun ekle</h2>
+        <div className="tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'pgn'} className={tab === 'pgn' ? 'selected' : ''} onClick={() => setTab('pgn')}>
+            PGN
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'chesscom'}
+            className={tab === 'chesscom' ? 'selected' : ''}
+            onClick={() => setTab('chesscom')}
+          >
+            Chess.com
+          </button>
+        </div>
       </div>
       {tab === 'pgn' ? (
         <PgnImport knownName={username ?? ''} />
@@ -71,16 +73,24 @@ function PgnImport({ knownName }: { knownName: string }) {
 
   return (
     <form className="import-form" onSubmit={submit}>
-      <p className="muted small">Chess.com'da oyunu aç → Paylaş → PGN → Kopyala. Sonra buraya yapıştır.</p>
-      <textarea
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder={'[Event "Live Chess"]\n[White "..."]\n[Black "..."]\n\n1. e4 e5 2. Nf3 Nc6 ...'}
-        rows={7}
-        spellCheck={false}
-      />
+      <div className="inline-form">
+        <textarea
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value)
+            setAskColor(null)
+          }}
+          placeholder="PGN yapıştır"
+          rows={1}
+          spellCheck={false}
+          aria-label="Oyunun PGN'si"
+        />
+        <button type="submit" className="btn primary" disabled={saving || askColor !== null || !text.trim()}>
+          Analiz et
+        </button>
+      </div>
       {error && <p className="error-box">{error}</p>}
-      {askColor ? (
+      {askColor && (
         <div className="color-question">
           <p>Bu oyunda hangi renkle oynadın?</p>
           <div className="button-row">
@@ -92,10 +102,6 @@ function PgnImport({ knownName }: { knownName: string }) {
             </button>
           </div>
         </div>
-      ) : (
-        <button type="submit" className="btn primary big" disabled={saving}>
-          Analiz et
-        </button>
       )}
     </form>
   )
@@ -144,7 +150,7 @@ function ChessComImport({ initialUsername, onUsePgn }: { initialUsername: string
           type="text"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          placeholder="Chess.com kullanıcı adın"
+          placeholder="Kullanıcı adın"
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
@@ -167,23 +173,18 @@ function ChessComImport({ initialUsername, onUsePgn }: { initialUsername: string
       )}
 
       {games && (
-        <ul className="chesscom-list">
+        <ul className="game-list scroll-list chesscom-list">
           {games.map((game) => {
             const outcome = chessComOutcome(game.userResult)
             const opponent = game.userColor === 'w' ? game.black : game.white
             return (
               <li key={game.url}>
-                <div className="game-row-main">
-                  <strong>
-                    <span className="player-dot" data-color={game.userColor} /> vs {opponent}
+                <button type="button" className="game-row" disabled={opening !== null} title="Analiz et" onClick={() => void open(game)}>
+                  <strong className="game-row-name">
+                    <span className="player-dot" data-color={game.userColor} /> {opponent}
                   </strong>
-                  <small className="muted">
-                    {game.endTime ? formatDate(game.endTime * 1000) : ''} · {TIME_CLASS_LABELS[game.timeClass] ?? game.timeClass}
-                  </small>
-                </div>
-                <span className={`outcome ${outcome}`}>{OUTCOME_LABELS[outcome]}</span>
-                <button type="button" className="btn" disabled={opening !== null} onClick={() => void open(game)}>
-                  {opening === game.url ? 'Açılıyor…' : 'Analiz et'}
+                  {game.endTime > 0 && <span className="game-row-date">{formatDate(game.endTime * 1000)}</span>}
+                  <span className={`outcome ${outcome}`}>{opening === game.url ? 'Açılıyor…' : OUTCOME_LABELS[outcome]}</span>
                 </button>
               </li>
             )

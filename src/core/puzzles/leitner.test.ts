@@ -1,16 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  BOX_INTERVAL_DAYS,
-  addDays,
-  boxCounts,
-  duePuzzles,
-  intervalDays,
-  isDue,
-  nextDueAt,
-  relativeDay,
-  schedule,
-  startOfDay,
-} from './leitner'
+import { BOX_INTERVAL_DAYS, addDays, boxCounts, duePuzzles, intervalDays, isDue, schedule, startOfDay } from './leitner'
 
 /** Local time helper: 18 Nov 2026 at the given hour. */
 const at = (day: number, hour = 12, minute = 0) => new Date(2026, 10, day, hour, minute).getTime()
@@ -75,12 +64,6 @@ describe('due puzzles', () => {
     expect(duePuzzles(list, at(18, 12)).map((p) => p.id)).toEqual(['overdue', 'new-a', 'new-b'])
   })
 
-  it('finds when the next puzzle becomes due', () => {
-    const list = [puzzle('a', midnight(25)), puzzle('b', midnight(21)), puzzle('due', midnight(10))]
-    expect(nextDueAt(list, at(18))).toBe(midnight(21))
-    expect(nextDueAt([puzzle('due', midnight(10))], at(18))).toBeNull()
-  })
-
   it('counts puzzles per box', () => {
     const list = [puzzle('a', 0, 0, 1), puzzle('b', 0, 0, 1), puzzle('c', 0, 0, 3), puzzle('d', 0, 0, 5)]
     expect(boxCounts(list)).toEqual([2, 0, 1, 0, 1])
@@ -90,11 +73,5 @@ describe('due puzzles', () => {
 describe('date helpers', () => {
   it('finds the start of the local day', () => {
     expect(startOfDay(at(18, 17, 45))).toBe(midnight(18))
-  })
-
-  it('describes due dates relative to today in Turkish', () => {
-    expect(relativeDay(at(18, 9), at(18, 20))).toBe('bugün')
-    expect(relativeDay(midnight(19), at(18, 23))).toBe('yarın')
-    expect(relativeDay(midnight(21), at(18))).toBe('3 gün sonra')
   })
 })

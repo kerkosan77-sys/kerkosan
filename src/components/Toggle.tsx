@@ -1,18 +1,14 @@
 interface ToggleProps {
   label: string
-  description?: string
   checked: boolean
   disabled?: boolean
   onChange: (checked: boolean) => void
 }
 
-export default function Toggle({ label, description, checked, disabled, onChange }: ToggleProps) {
+export default function Toggle({ label, checked, disabled, onChange }: ToggleProps) {
   return (
     <label className={`toggle${disabled ? ' disabled' : ''}`}>
-      <span className="toggle-text">
-        <strong>{label}</strong>
-        {description && <small>{description}</small>}
-      </span>
+      <strong className="toggle-text">{label}</strong>
       <input
         type="checkbox"
         role="switch"

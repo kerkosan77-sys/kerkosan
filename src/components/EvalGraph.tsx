@@ -7,8 +7,8 @@ interface EvalGraphProps {
   current: number
   /** The user's errors: the position right after the move, and its class (for the colour). */
   marks: { index: number; className: string; title: string }[]
-  /** Where each part of the game begins. */
-  phases: { index: number; label: string }[]
+  /** The positions where the middlegame and the endgame begin. */
+  phases: number[]
   /** Games started from a later part: the computers' moves at the start, shaded. */
   prep?: number
   onSelect: (index: number) => void
@@ -68,24 +68,12 @@ export default function EvalGraph({ values, current, marks, phases, prep = 0, on
         <path d={area} className="eg-area-up" clipPath="url(#eval-graph-up)" />
         <path d={area} className="eg-area-down" clipPath="url(#eval-graph-down)" />
         <line x1="0" y1={H / 2} x2={W} y2={H / 2} className="eg-mid" vectorEffect="non-scaling-stroke" />
-        {phases
-          .filter((phase) => phase.index > 0)
-          .map((phase) => (
-            <line key={phase.index} x1={x(phase.index)} y1="0" x2={x(phase.index)} y2={H} className="eg-phase" vectorEffect="non-scaling-stroke" />
-          ))}
+        {phases.map((index) => (
+          <line key={index} x1={x(index)} y1="0" x2={x(index)} y2={H} className="eg-phase" vectorEffect="non-scaling-stroke" />
+        ))}
         {prep > 0 && <rect x="0" y="0" width={x(Math.min(prep, last))} height={H} className="eg-prep" />}
         <path d={line} className="eg-line" vectorEffect="non-scaling-stroke" />
       </svg>
-      {prep > 0 && (
-        <span className="eg-prep-label" style={{ left: percent(Math.min(prep, last)) }}>
-          sana geçti
-        </span>
-      )}
-      {phases.map((phase) => (
-        <span key={phase.index} className="eg-phase-label" style={{ left: percent(phase.index) }}>
-          {phase.label}
-        </span>
-      ))}
       {marks.map((mark) => (
         <span
           key={mark.index}

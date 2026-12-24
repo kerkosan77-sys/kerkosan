@@ -9,21 +9,9 @@ import { COLUMNS, coordOf, encode, indexOf, initialPosition } from './rules'
  */
 
 const GROUPS: OpeningGroup[] = [
-  {
-    id: 'fuseki',
-    title: '19×19 · Ünlü açılışlar (fuseki)',
-    text: 'Büyük tahtada ilk hamleler köşelere yapılır, sonra kenarlara geçilir: köşede alan kurmak en kolayıdır. Bu dizilişlerin çoğu Japonca adlarıyla bilinir.',
-  },
-  {
-    id: 'joseki',
-    title: '19×19 · Temel köşe kalıpları (joseki)',
-    text: 'Bir köşede iki taraf için de adil sonuç veren, herkesin bildiği hamle dizileri. Ezberlemekten çok her hamlenin nedenini anlamaya çalış.',
-  },
-  {
-    id: '9x9',
-    title: '9×9 · İlk hamle seçenekleri',
-    text: 'Küçük tahtada köşe, kenar ve merkez birbirine çok yakındır. İlk hamle genelde merkeze ya da merkeze yakın bir noktaya yapılır.',
-  },
+  { id: 'fuseki', title: '19×19 · Ünlü açılışlar (fuseki)' },
+  { id: 'joseki', title: '19×19 · Temel köşe kalıpları (joseki)' },
+  { id: '9x9', title: '9×9 · İlk hamle seçenekleri' },
 ]
 
 interface Row {
@@ -232,8 +220,6 @@ function buildOpenings(): Opening[] {
 export const GO_OPENING_ROWS: readonly { id: string; sgf: string; size: number }[] = ROWS
 
 export const GO_OPENINGS: OpeningSet = {
-  intro:
-    'Go açılışlarının çoğu Japonca adlarıyla bilinir. Büyük tahtada önce köşeler, sonra kenarlar, en son merkez alınır. 9×9 tahtada ise ilk hamle çoğu zaman merkeze yapılır. Açılışları izleyebilir, sonra kendin oynayarak ezberleyebilirsin.',
   groups: GROUPS,
   list: () => (built ??= buildOpenings()),
   variants: (moves, opening) => {

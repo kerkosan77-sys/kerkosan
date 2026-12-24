@@ -36,7 +36,6 @@ export default function EvalChange({
       ) : (
         after
       )}
-      {points && <span className="eval-hint"> (+ beyaz önde, − siyah önde)</span>}
     </>
   )
 }

@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import Confirm from '../components/Confirm'
+import Modal, { dialogOpen } from '../components/Modal'
+import SoloExtras from '../components/SoloExtras'
 import Toggle from '../components/Toggle'
 import TopBar from '../components/TopBar'
 import { sounds } from '../core/sound'
 import { loadSavedSudoku, loadSudokuStats, saveSavedSudoku, saveSudokuStats } from '../db/db'
 import type { SudokuLevelStats, SudokuStats } from '../db/types'
-import { timeText } from '../games/minesweeper/logic'
+import { clockText, timeText } from '../games/minesweeper/logic'
 import {
   PEERS,
   SUDOKU_LEVELS,
@@ -28,7 +31,7 @@ const RULES = [
   'Amaç: boş karelere 1-9 arası sayılar yazmak. Her satırda, her sütunda ve kalın çizgili her 3×3 kutuda 1-9 arası sayıların her biri bir kez bulunur.',
   'Bir kareye dokun, sonra alttan bir sayı seç (bilgisayarda klavyeden de yazabilirsin; oklarla kare değiştirirsin).',
   '✏️ Not açıkken seçtiğin sayılar karenin köşesine küçük not olarak yazılır: "buraya 3 ya da 7 gelebilir" diye hatırlamak için. Bir sayı yazınca aynı satır, sütun ve kutudaki o sayının notları kendiliğinden silinir.',
-  'Kurala uymayan sayı (aynı satırda, sütunda ya da kutuda ikinci kez) hep kırmızı görünür. "Yanlışları hemen göster" açıksa çözüme uymayan sayılar da kırmızı olur.',
+  'Kurala uymayan sayı (aynı satırda, sütunda ya da kutuda ikinci kez) hep kırmızı görünür. ⚙ ayarlarında "Yanlışları hemen göster" açıksa çözüme uymayan sayılar da kırmızı olur.',
   'İki kolay yol: 1) Bir karenin satırında, sütununda ve kutusunda 8 farklı sayı varsa oraya kalan sayı gelir. 2) Bir kutuda bir sayının gidebileceği tek kare kaldıysa o sayı oraya gelir.',
   'Takılınca 💡 İpucu: koç sıradaki kolay adımı gösterir ve nedenini anlatır. Bulmacalar tahminsiz, bu adımlarla çözülebilir. İpucu kullanılan bulmacalar en iyi süreye sayılmaz.',
 ]
@@ -59,6 +62,7 @@ export default function Sudoku() {
   const [pendingLevel, setPendingLevel] = useState<number | null>(null)
   const [newBest, setNewBest] = useState(false)
   const [preparing, setPreparing] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   const latest = useRef({ game, selected, noteMode, stats })
   latest.current = { game, selected, noteMode, stats }
@@ -219,7 +223,7 @@ export default function Sudoku() {
   // Keyboard: numbers write, Backspace / Delete erase, arrows move, N switches notes.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return
+      if (event.altKey || event.ctrlKey || event.metaKey || dialogOpen()) return
       const target = event.target as HTMLElement | null
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
       const { selected: cell } = latest.current
@@ -248,9 +252,9 @@ export default function Sudoku() {
 
   if (!game || !stats) {
     return (
-      <div className="page mine-page">
+      <div className="page fit-page solo-page">
         <TopBar title="Sudoku" />
-        <p className="status-box">Bulmaca hazırlanıyor…</p>
+        <p className="center">Hazırlanıyor…</p>
       </div>
     )
   }
@@ -301,15 +305,8 @@ export default function Sudoku() {
     )
   })
 
-  let status: string
-  if (preparing) status = 'Yeni bulmaca hazırlanıyor…'
-  else if (selected === null) status = 'Bir kareye dokun, sonra alttan sayısını seç.'
-  else if (game.puzzle[selected] !== 0) status = 'Bu sayı bulmacanın kendi sayısı; değişmez. Boş bir kare seç.'
-  else if (noteMode) status = '✏️ Not açık: seçtiğin sayılar karenin köşesine not olarak yazılır.'
-  else status = 'Alttan bir sayı seç. Aynı sayıya tekrar basmak siler.'
-
   return (
-    <div className="page mine-page sudoku-page">
+    <div className="page fit-page solo-page">
       <TopBar title="Sudoku" />
 
       <div className="mine-levels" role="radiogroup" aria-label="Zorluk">
@@ -323,100 +320,80 @@ export default function Sudoku() {
             onClick={() => requestNew(option.id)}
             disabled={preparing}
           >
-            <strong>{option.name}</strong>
-            <small>{option.id === 4 ? 'en az ipucu sayısı' : `${option.clues} sayı verili`}</small>
+            {option.name}
           </button>
         ))}
       </div>
 
-      <div className="mine-layout">
-        <div className="mine-board-column sudoku-column">
-          <div className="mine-toolbar">
-            <span className="mine-counter" title="Süre">
-              ⏱ {timeText(game.seconds)}
-            </span>
-            {showMistakes && (
-              <span className="mine-counter" title="Çözüme uymayan sayılar">
-                ❌ {game.mistakes}
-              </span>
+      <div className="mine-toolbar">
+        <span className="mine-counter" title="Süre">
+          ⏱ {clockText(game.seconds)}
+        </span>
+        {showMistakes && (
+          <span className="mine-counter" title="Çözüme uymayan sayılar">
+            ❌ {game.mistakes}
+          </span>
+        )}
+        <button type="button" className="btn" onClick={() => setSettingsOpen(true)} aria-label="Ayarlar" title="Ayarlar">
+          ⚙
+        </button>
+        <button type="button" className="btn primary" onClick={askHint} disabled={won || preparing}>
+          💡 İpucu
+        </button>
+      </div>
+
+      {won ? (
+        <section className="end-panel win" role="status">
+          <h2>🎉 Çözdün!</h2>
+          <p>
+            ⏱ {timeText(game.seconds)}
+            {game.mistakes === 0 && game.hints === 0 && ' · Hatasız'}
+            {newBest && ' · 🏆 Rekor!'}
+          </p>
+        </section>
+      ) : (
+        hint && (
+          <div className="mine-hint" role="status">
+            <p>{hint.text}</p>
+            {hint.digit !== null ? (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setSelected(hint.cell)
+                  latest.current.selected = hint.cell
+                  latest.current.noteMode = false
+                  setNoteMode(false)
+                  enter(hint.digit!)
+                }}
+              >
+                {hint.digit} yaz
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setSelected(hint.cell)
+                  latest.current.selected = hint.cell
+                  erase()
+                }}
+              >
+                Sil
+              </button>
             )}
-            <button type="button" className="btn sudoku-undo-btn" onClick={takeBack} disabled={undo.length === 0 || won}>
-              ↶ Geri al
-            </button>
-            <button type="button" className="btn primary" onClick={askHint} disabled={won || preparing}>
-              💡 İpucu
-            </button>
           </div>
+        )
+      )}
 
-          {pendingLevel !== null ? (
-            <div className="confirm-row mine-end" role="dialog" aria-label="Yeni bulmaca">
-              <span>Bu bulmacayı bırakıp yeni bir {sudokuLevelById(pendingLevel).name.toLocaleLowerCase('tr-TR')} bulmaca açılsın mı? Buradaki sayılar silinir.</span>
-              <div className="button-row">
-                <button type="button" className="btn primary" onClick={() => start(pendingLevel)}>
-                  Evet, yeni bulmaca
-                </button>
-                <button type="button" className="btn" onClick={() => setPendingLevel(null)}>
-                  Vazgeç
-                </button>
-              </div>
-            </div>
-          ) : won ? (
-            <section className="end-panel mine-end win" role="status">
-              <h2>🎉 Çözdün!</h2>
-              <p>
-                {level.name} bulmacayı {timeText(game.seconds)} içinde çözdün.
-                {game.mistakes === 0 && game.hints === 0 && ' Hiç yanlış yapmadan, ipucusuz!'}
-                {newBest && ' Bu düzeyde en iyi süren!'}
-                {game.hints > 0 && ` ${game.hints} ipucu kullandın; ipuçlu bulmacalar en iyi süreye sayılmaz.`}
-              </p>
-              <div className="button-row">
-                <button type="button" className="btn primary" onClick={() => start(level.id)} disabled={preparing}>
-                  Yeni bulmaca
-                </button>
-                <a className="btn" href="#/">
-                  Ana ekran
-                </a>
-              </div>
-            </section>
-          ) : (
-            hint && (
-              <div className="mine-hint" role="status">
-                <p>{hint.text}</p>
-                {hint.digit !== null ? (
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => {
-                      setSelected(hint.cell)
-                      latest.current.selected = hint.cell
-                      latest.current.noteMode = false
-                      setNoteMode(false)
-                      enter(hint.digit!)
-                    }}
-                  >
-                    {hint.digit} yaz
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => {
-                      setSelected(hint.cell)
-                      latest.current.selected = hint.cell
-                      erase()
-                    }}
-                  >
-                    Sil
-                  </button>
-                )}
-              </div>
-            )
-          )}
+      <div className="board-box">
+        <div className={`sudoku-grid${won ? ' over' : ''}${preparing ? ' waiting' : ''}`} aria-label="Sudoku tahtası" aria-busy={preparing}>
+          {cells}
+        </div>
+      </div>
 
-          <div className={`sudoku-grid${won ? ' over' : ''}`} aria-label="Sudoku tahtası">
-            {cells}
-          </div>
-
+      {!won && (
+        <>
           <div className="sudoku-pad">
             {DIGITS.map((digit, k) => (
               <button
@@ -424,77 +401,57 @@ export default function Sudoku() {
                 type="button"
                 className={`sudoku-key${placed[k] >= 9 ? ' done' : ''}`}
                 onClick={() => enter(digit)}
-                disabled={won || selected === null}
+                disabled={selected === null}
                 aria-label={`${digit}${placed[k] >= 9 ? ' (dokuzu da yerinde)' : ''}`}
               >
                 {digit}
-                <small>{placed[k] >= 9 ? '✓' : 9 - placed[k]}</small>
               </button>
             ))}
           </div>
-          <div className="sudoku-tools">
-            <button
-              type="button"
-              className={`btn${noteMode ? ' primary' : ''}`}
-              aria-pressed={noteMode}
-              onClick={() => setNoteMode((on) => !on)}
-              disabled={won}
-            >
-              ✏️ {noteMode ? 'Not: açık' : 'Not'}
+          <div className="button-row sudoku-tools">
+            <button type="button" className={`btn${noteMode ? ' primary' : ''}`} aria-pressed={noteMode} onClick={() => setNoteMode((on) => !on)}>
+              ✏️ Not
             </button>
-            <button type="button" className="btn" onClick={erase} disabled={won || selected === null}>
+            <button type="button" className="btn" onClick={erase} disabled={selected === null}>
               ⌫ Sil
             </button>
+            <button type="button" className="btn" onClick={takeBack} disabled={undo.length === 0}>
+              ↶ Geri al
+            </button>
           </div>
-        </div>
+        </>
+      )}
 
-        <aside className="side-panel">
-          {!won && (
-            <>
-              <div className="status-box">{status}</div>
-              <div className="button-row">
-                <button type="button" className="btn" onClick={() => requestNew(level.id)} disabled={preparing}>
-                  ↻ Yeni bulmaca
-                </button>
-              </div>
-            </>
-          )}
+      <SoloExtras
+        onNew={() => requestNew(level.id)}
+        over={won}
+        disabled={preparing}
+        levelName={level.name}
+        results={[
+          ['Çözdüğün', levelStats.solved],
+          ['Hatasız', levelStats.perfect],
+          ['En iyi süren', levelStats.best === null ? '—' : timeText(levelStats.best)],
+        ]}
+        rules={RULES}
+      />
 
+      {settingsOpen && (
+        <Modal title="Ayarlar" onClose={() => setSettingsOpen(false)}>
           <div className="toggle-list">
-            <Toggle
-              label="Yanlışları hemen göster"
-              description="Çözüme uymayan bir sayı yazınca hemen kırmızı olur ve yanlış sayısı sayılır."
-              checked={showMistakes}
-              onChange={(on) => saveStats({ ...stats, showMistakes: on })}
-            />
+            <Toggle label="Yanlışları hemen göster" checked={showMistakes} onChange={(on) => saveStats({ ...stats, showMistakes: on })} />
           </div>
-
-          <section className="mine-stats">
-            <h2>{level.name} · senin sonuçların</h2>
-            <div className="player-levels">
-              <div className="level-box">
-                <span>Çözdüğün</span>
-                <strong>{levelStats.solved}</strong>
-                <small>{levelStats.perfect > 0 ? `${levelStats.perfect} tanesi hatasız, ipucusuz` : 'bulmaca'}</small>
-              </div>
-              <div className="level-box">
-                <span>En iyi süren</span>
-                <strong>{levelStats.best === null ? '—' : timeText(levelStats.best)}</strong>
-                <small>ipucusuz</small>
-              </div>
-            </div>
-          </section>
-
-          <details className="mine-rules" open={levelStats.solved === 0 || undefined}>
-            <summary>Nasıl oynanır?</summary>
-            <ul>
-              {RULES.map((rule) => (
-                <li key={rule}>{rule}</li>
-              ))}
-            </ul>
-          </details>
-        </aside>
-      </div>
+        </Modal>
+      )}
+      {pendingLevel !== null && (
+        <Confirm text="Bu bulmacayı bırakıp yenisi açılsın mı?">
+          <button type="button" className="btn primary" onClick={() => start(pendingLevel)}>
+            Evet, yeni bulmaca
+          </button>
+          <button type="button" className="btn" onClick={() => setPendingLevel(null)}>
+            Vazgeç
+          </button>
+        </Confirm>
+      )}
     </div>
   )
 }

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import SoloExtras from '../components/SoloExtras'
 import TopBar from '../components/TopBar'
 import { sounds } from '../core/sound'
 import { loadMineStats, saveMineStats } from '../db/db'
 import type { MineLevelStats, MineStats } from '../db/types'
-import { MINE_LEVELS, flagsPlaced, levelById, newBoard, reveal, timeText, toggleFlag, type MineBoard } from '../games/minesweeper/logic'
+import { MINE_LEVELS, clockText, flagsPlaced, levelById, newBoard, reveal, timeText, toggleFlag, type MineBoard } from '../games/minesweeper/logic'
 import { findHint, reviewLoss, type LossReview, type MineHint } from '../games/minesweeper/solver'
 
 /** Holding a square this long puts a flag on it (or opens it in flag mode). */
@@ -187,9 +188,15 @@ export default function Minesweeper() {
     if (found && found.action !== 'start') setHintsUsed((n) => n + 1)
   }
 
+  // On phones the biggest board scrolls in its box: the hint's square comes into view.
+  const gridRef = useRef<HTMLDivElement>(null)
+  const hintAt = hint?.targets[0]
+  useEffect(() => {
+    if (hintAt !== undefined) gridRef.current?.children[hintAt]?.scrollIntoView({ block: 'nearest' })
+  }, [hintAt])
+
   const over = board.status === 'won' || board.status === 'lost'
   const minesLeft = board.mines - flagsPlaced(board)
-  const level = levelById(levelId)
   const levelStats = stats?.levels[String(levelId)] ?? EMPTY_STATS
 
   // What each square shows from the hint or the loss review.
@@ -247,13 +254,8 @@ export default function Minesweeper() {
     )
   }
 
-  let status: string
-  if (board.status === 'ready') status = 'İlk kareyi aç: ilk açtığın kare hep güvenlidir.'
-  else if (flagMode) status = 'Bayrak modu açık: dokunduğun kareye bayrak konur.'
-  else status = 'Kareye dokun: açılır. Basılı tut: bayrak.'
-
   return (
-    <div className="page mine-page">
+    <div className="page fit-page solo-page">
       <TopBar title="Mayın Tarlası" />
 
       <div className="mine-levels" role="radiogroup" aria-label="Zorluk">
@@ -266,120 +268,80 @@ export default function Minesweeper() {
             className={option.id === levelId ? 'selected' : ''}
             onClick={() => startGame(option.id)}
           >
-            <strong>{option.name}</strong>
-            <small>
-              {option.cols}×{option.rows} · {option.mines} mayın
-            </small>
+            {option.name}
           </button>
         ))}
       </div>
 
-      <div className="mine-layout">
-        <div className="mine-board-column">
-          <div className="mine-toolbar">
-            <span className="mine-counter" title="Kalan mayın (mayın sayısı eksi bayraklar)">
-              💣 {minesLeft}
-            </span>
-            <span className="mine-counter" title="Süre">
-              ⏱ {timeText(seconds)}
-            </span>
-            <button
-              type="button"
-              className={`btn mine-flag-btn${flagMode ? ' primary' : ''}`}
-              aria-pressed={flagMode}
-              onClick={() => setFlagMode((on) => !on)}
-              disabled={over}
-            >
-              🚩 {flagMode ? 'Bayrak: açık' : 'Bayrak'}
-            </button>
-            <button type="button" className="btn primary mine-hint-btn" onClick={askHint} disabled={over}>
-              💡 İpucu
-            </button>
-          </div>
-          {/* Above the board, so it is seen without scrolling on the tall board of a phone. */}
-          {over ? (
-            <section className={`end-panel mine-end ${board.status === 'won' ? 'win' : 'loss'}`} role="status">
-              <h2>{board.status === 'won' ? '🎉 Kazandın!' : '💥 Mayına bastın'}</h2>
-              {board.status === 'won' ? (
-                <p>
-                  {level.name} tahtayı {timeText(seconds)} içinde temizledin.
-                  {newBest && ' Bu düzeyde en iyi süren!'}
-                  {hintsUsed > 0 && ` ${hintsUsed} ipucu kullandın; ipuçlu oyunlar en iyi süreye sayılmaz.`}
-                </p>
-              ) : (
-                loss && <p>{loss.text}</p>
-              )}
-              <div className="button-row">
-                <button type="button" className="btn primary" onClick={() => startGame()}>
-                  Yeni oyun
-                </button>
-                <a className="btn" href="#/">
-                  Ana ekran
-                </a>
-              </div>
-            </section>
-          ) : (
-            hint && (
-              <p className="mine-hint" role="status">
-                {hint.text}
-              </p>
-            )
-          )}
-          <div
-            className={`mine-grid${over ? ' over' : ''}`}
-            style={{ ['--cols' as string]: board.cols, ['--rows' as string]: board.rows }}
-            onPointerDown={onPointerDown}
-            onPointerUp={endPress}
-            onPointerCancel={endPress}
-            onPointerLeave={endPress}
-            onClick={onClick}
-            onContextMenu={onContextMenu}
-            onKeyDown={onKeyDown}
-          >
-            {cells}
-          </div>
-        </div>
-
-        <aside className="side-panel">
-          {!over && (
-            <>
-              <div className="status-box">{status}</div>
-              <div className="button-row">
-                <button type="button" className="btn" onClick={() => startGame()}>
-                  ↻ Yeni oyun
-                </button>
-              </div>
-            </>
-          )}
-
-          <section className="mine-stats">
-            <h2>{level.name} · senin sonuçların</h2>
-            <div className="player-levels">
-              <div className="level-box">
-                <span>Kazandığın</span>
-                <strong>
-                  {levelStats.won} / {levelStats.played}
-                </strong>
-                <small>{levelStats.streak > 1 ? `Üst üste ${levelStats.streak} galibiyet` : 'oyun'}</small>
-              </div>
-              <div className="level-box">
-                <span>En iyi süren</span>
-                <strong>{levelStats.best === null ? '—' : timeText(levelStats.best)}</strong>
-                <small>ipucusuz</small>
-              </div>
-            </div>
-          </section>
-
-          <details className="mine-rules" open={levelStats.played === 0 || undefined}>
-            <summary>Nasıl oynanır?</summary>
-            <ul>
-              {RULES.map((rule) => (
-                <li key={rule}>{rule}</li>
-              ))}
-            </ul>
-          </details>
-        </aside>
+      <div className="mine-toolbar">
+        <span className="mine-counter" title="Kalan mayın (mayın sayısı eksi bayraklar)">
+          💣 {minesLeft}
+        </span>
+        <span className="mine-counter" title="Süre">
+          ⏱ {clockText(seconds)}
+        </span>
+        <button
+          type="button"
+          className={`btn${flagMode ? ' primary' : ''}`}
+          aria-pressed={flagMode}
+          onClick={() => setFlagMode((on) => !on)}
+          disabled={over}
+        >
+          🚩 Bayrak
+        </button>
+        <button type="button" className="btn primary" onClick={askHint} disabled={over}>
+          💡 İpucu
+        </button>
       </div>
+
+      {over ? (
+        <section className={`end-panel ${board.status === 'won' ? 'win' : 'loss'}`} role="status">
+          <h2>{board.status === 'won' ? '🎉 Kazandın!' : '💥 Mayına bastın'}</h2>
+          {board.status === 'won' ? (
+            <p>
+              ⏱ {timeText(seconds)}
+              {newBest && ' · 🏆 Rekor!'}
+            </p>
+          ) : (
+            loss && <p>{loss.text}</p>
+          )}
+        </section>
+      ) : (
+        hint && (
+          <p className="mine-hint" role="status">
+            {hint.text}
+          </p>
+        )
+      )}
+
+      <div className="board-box">
+        <div
+          ref={gridRef}
+          className={`mine-grid${over ? ' over' : ''}`}
+          style={{ ['--cols' as string]: board.cols, ['--rows' as string]: board.rows }}
+          onPointerDown={onPointerDown}
+          onPointerUp={endPress}
+          onPointerCancel={endPress}
+          onPointerLeave={endPress}
+          onClick={onClick}
+          onContextMenu={onContextMenu}
+          onKeyDown={onKeyDown}
+        >
+          {cells}
+        </div>
+      </div>
+
+      <SoloExtras
+        onNew={() => startGame()}
+        over={over}
+        levelName={levelById(levelId).name}
+        results={[
+          ['Kazandığın', `${levelStats.won} / ${levelStats.played}`],
+          ['Üst üste', levelStats.streak],
+          ['En iyi süren', levelStats.best === null ? '—' : timeText(levelStats.best)],
+        ]}
+        rules={RULES}
+      />
     </div>
   )
 }

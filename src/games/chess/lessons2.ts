@@ -45,7 +45,6 @@ export const CHESS_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '🍢',
     title: 'Şiş',
-    summary: 'Değerli taşa saldır, kaçınca arkasındakini al.',
     steps: [
       {
         text: 'Şiş, çatalın tersidir: önce değerli taşa (çoğu zaman şaha) saldırırsın. O kaçınca arkasındaki taş açıkta kalır ve onu alırsın.',
@@ -69,7 +68,6 @@ export const CHESS_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '🎭',
     title: 'Açarak saldırı',
-    summary: 'Bir taşı çekince arkasındaki taşın saldırısı açılır.',
     steps: [
       {
         text: 'Atın filinin önünü kapatıyor. At yerinden oynayınca fil siyah şaha şah çeker: buna açarak şah denir. Rakip önce şahını kurtarmak zorundadır.',
@@ -93,7 +91,6 @@ export const CHESS_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '🧱',
     title: 'Mat tehdidini savmak',
-    summary: 'Rakibin tek hamlede mat tehdidini gör ve önle.',
     steps: [
       {
         text: 'Siyah e1 karesine kale oynarsa mat olursun: şahının önündeki kendi piyonları onu hapsetmiş. Buna arka sıra zayıflığı denir.',
@@ -117,7 +114,6 @@ export const CHESS_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '🪜',
     title: 'İki kaleyle mat',
-    summary: 'Kaleler sırayla ilerleyerek şahı kenara iter.',
     steps: [
       {
         text: 'İki kale merdiven gibi çalışır: biri bir sırayı kapatır, öbürü bir üst sırada şah çeker. Böylece şah adım adım kenara itilir.',
@@ -138,7 +134,6 @@ export const CHESS_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '♛',
     title: 'Piyonu vezire çıkarmak',
-    summary: 'Önü açık piyon rakip şahtan hızlıysa vezir olur.',
     steps: [
       {
         text: 'Önünde rakip piyon olmayan piyona geçer piyon denir. Rakip şah yetişemezse son sıraya ulaşıp vezir olur. Kare kuralı: piyondan son sıraya kadar bir kare çiz; rakip şah bu karenin dışındaysa yetişemez.',

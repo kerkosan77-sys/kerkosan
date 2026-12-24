@@ -54,7 +54,6 @@ export const MANGALA_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '⛓️',
     title: 'Zincirleme tekrar oynama',
-    summary: 'Üst üste birkaç kez tekrar oynama hakkı kazan.',
     steps: [
       {
         text: 'Tekrar oynama hakkı kazandıktan sonra yine son taşı hazineye düşürebilirsen bir daha oynarsın. Ustalar böyle zincirler kurar.',
@@ -82,7 +81,6 @@ export const MANGALA_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '🚫',
     title: 'Rakibe fırsat verme',
-    summary: 'Rakibin tekrar oynama fırsatlarını boz.',
     steps: [
       {
         text: 'Rakibin işaretli kuyularındaki taşlar tam onun hazinesine kadar gidiyor: sıra ona geçince tekrar oynama hakkı kazanır.',
@@ -103,7 +101,6 @@ export const MANGALA_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '🧮',
     title: 'Hamleleri saymak',
-    summary: 'Her hamleden sonra hazinende kaç taş olacağını hesapla.',
     steps: [
       {
         text: 'İyi oyuncular her kuyuyu tek tek dener: son taş nereye düşer, bir şey alır mıyım? En çok kazandıran hamleyi seçer.',
@@ -123,7 +120,6 @@ export const MANGALA_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '🛡️',
     title: 'Boş kuyu tehlikesi',
-    summary: 'Rakibin boş kuyusunun karşısındaki taşlarını koru.',
     steps: [
       {
         text: 'Rakibin 3. kuyusu boş ve tam karşısında senin 4. kuyunda 6 taş var. Rakip 2. kuyusundaki tek taşı oraya oynarsa boş kuyu kuralıyla 6 taşını alır.',

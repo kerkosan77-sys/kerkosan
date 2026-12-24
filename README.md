@@ -1,6 +1,6 @@
 # Akıl Oyunları Koçu
 
-Kendi oyunlarından öğrenmek için kişisel bir akıl oyunları çalışma uygulaması. Puan ya da sıralama yok; amaç daha iyi oynamak.
+Kendi oyunlarından öğrenmek için kişisel bir akıl oyunları çalışma uygulaması; amaç her gün biraz daha iyi oynamak.
 
 Bilgisayara karşı beş oyun var: **Satranç**, **Mangala**, **Go**, **Dama** ve **Reversi**. Bir de tek başına oynanan **Mayın Tarlası**, **Sayı Birleştir** ve **Sudoku** var (bkz. aşağıda). Ana ekranın üstündeki sekmelerden oyun seçilir; bilgisayara karşı oynanan her oyunun aynı dört bölümü vardır:
 
@@ -11,6 +11,10 @@ Bilgisayara karşı beş oyun var: **Satranç**, **Mangala**, **Go**, **Dama** v
 - **Bulmaca:** Kendi hatalarından oluşan bulmacalar, aralıklı tekrarla (1, 3, 7, 14, 30 gün) yeniden karşına çıkar.
 
 Her şey bilgisayarında çalışır. Hesap, API anahtarı ya da ücretli bir servis gerekmez. İstersen **bilgisayarına uygulama olarak kurabilirsin**: masaüstünde simgesi olur, kendi penceresinde açılır ve internetsiz de çalışır (bkz. "Uygulama olarak kurmak").
+
+### Ekranlar
+- **Az yazı:** Ekranlarda yalnızca başlıklar, düğmeler ve sonuçlar var; altlarında açıklama yazmaz. Oyunun kuralları, **Koç ayarları** ve tek kişilik oyunlardaki **Sonuçlar** ile **Kurallar** dokununca açılır.
+- **Telefonda sayfa kaymaz:** Uzun listeler kendi kutularının içinde kayar, kutunun başlığı yerinde kalır. Örneğin Analiz sayfasında **Oyunların** başlığı sabittir, yalnızca oyunlar kayar. Ders ve açılış listelerinde, bulmacada, analizde ve oyun öncesi seçimlerde de böyledir. Bilgisayarda pencere bir oyuna göre çok kısaysa sayfa biraz kayabilir.
 
 ### Öğrenme modu ve oynama modu
 Her oyundan önce **"Nasıl oynamak istersin?"** diye sorulur (son seçimin işaretli gelir):
@@ -23,16 +27,16 @@ Her oyundan önce **"Nasıl oynamak istersin?"** diye sorulur (son seçimin işa
   Bu yardımları "Koç ayarları"ndan ayrı ayrı kapatabilirsin. Koç kendi motorunu kullanır, bilgisayarın hamlelerini yavaşlatmaz.
 - **♟ Oynama modu:** Hiç yardım yok, gerçek bir oyun gibi.
 
-İki modda da oyun kaydedilir, analiz edilir ve bulmacalar üretilir. Her oyun için hangi modda oynandığı ve öğrenme modunda koçun kaç kez uyardığı / kaç kez geri aldığın saklanır; analiz ekranında ve oyun listesinde görünür. Ana ekrandaki büyük hata ortalaması, iki modda da oyunun varsa **yardımsız oyunlar** (oynama modu ve dışarıdan eklenen oyunlar) ile **öğrenme modu** için ayrı ayrı da gösterilir. Bir oyunun modu başladıktan sonra değişmez.
+İki modda da oyun kaydedilir, analiz edilir ve bulmacalar üretilir. Bir oyunun modu başladıktan sonra değişmez.
 
 ### İki kişi (aynı cihazda)
-Satranç, Mangala, Go, Dama ve Reversi'de oyundan önce **"Kiminle oynayacaksın?"** sorusunda **👥 İki kişi** seçilirse iki kişi aynı telefonda ya da bilgisayarda sırayla oynar (Mayın Tarlası tek kişiliktir).
+Satranç, Mangala, Go, Dama ve Reversi'de oyundan önce **"Kiminle oynayacaksın?"** sorusunda **👥 İki kişi** seçilirse iki kişi aynı telefonda ya da bilgisayarda sırayla oynar (Mayın Tarlası, Sayı Birleştir ve Sudoku tek kişiliktir).
 - **Oyuncular:** İki oyuncunun ismi yazılabilir; boş bırakılırsa "Beyaz/Siyah" (Mangala'da "Birinci/İkinci oyuncu") yazılır. Durum kutusu sıranın kimde olduğunu söyler ("Sıra: Ayşe").
 - **Tahta dönmez:** İlk başlayan oyuncu (Beyaz; Mangala'da birinci oyuncu) hep alttadır, rakibi üstte.
 - **Öğrenme modu iki oyuncu için de çalışır:** koçun notu sırası gelen oyuncuya, hamle analizi iki oyuncunun hamlelerine (isimleriyle), üstünlük çubuğu alttaki oyuncuya göre. Son hamlenin açıklaması, rakip cevap verene kadar onu cezalandıracak hamleyi söylemez. Taş kaptırma uyarısı çıkarsa hamleyi yapan **Geri al** ile hamlesini geri alabilir ya da **Devam et** ile uyarıyı kapatır. **Geri al** son hamleyi (kim yaptıysa) geri alır.
 - **Bitir:** Üstteki **🏳 Bitir** düğmesiyle sırası gelen oyuncu teslim olur ya da oyun berabere bitirilir.
 - **Analiz:** Oyun kaydedilir ve iki oyuncunun hamleleri de, bilgisayara karşı oyundaki senin hamlelerin gibi açıklanır (ne ters gitti, daha iyisi neydi). Özet, Chess.com'daki gibi iki oyuncunun doğruluğunu ve hamle türlerini yan yana gösterir; hamle sayısına dokununca o oyuncunun o türdeki hamlesine gidilir. Tahtada denenen hamleler de oynayan tarafa göre değerlendirilir.
-- İki kişilik oyunlar **puana, düzeye, oyuncu özetine ve bulmaca bankasına sayılmaz**; oyun listesinde "👥 İki kişi" diye görünür.
+- İki kişilik oyunlar **puana, düzeye, oyuncu özetine ve bulmaca bankasına sayılmaz**; oyun listesinde iki oyuncunun adıyla görünür ("Ayşe – Ali").
 
 ### Tahtaya daire çizmek (sağ tık)
 Satranç, Mangala, Go, Dama ve Reversi'de tahta nerede görünürse görünsün (oyun, analiz, bulmaca, dersler, açılışlar) fareyle daire çizilebilir:
@@ -79,11 +83,9 @@ Durdurmak için terminalde `Ctrl + C`.
 
 Uygulama internette: **https://kerkosan77-sys.github.io/kerkosan/**. Bir kez kurunca telefonda gerçek bir uygulama gibi durur ve **internet olmadan da çalışır**; bütün oyunlar ve satranç motoru ilk açılışta telefona kaydedilir. İnternet yalnızca Google ile eşitleme ve güncellemeler için gerekir (güncellemeler internet varken kendiliğinden gelir).
 
-- **Android:** Adresi **Chrome**'da aç → ana ekrandaki **⬇ Kur** düğmesine bas; tarayıcı izin veriyorsa kurulum hemen başlar. Başlamazsa açılan pencere adımları gösterir (Chrome menüsü **⋮ → Uygulamayı yükle** ya da **Ana ekrana ekle → Yükle**; **Kısayol** uygulamayı kurmaz). Sayfa Google uygulaması ya da WhatsApp gibi başka bir uygulamanın içinde açıldıysa oradan yalnızca simgesiz bir kısayol eklenebilir; Kur penceresi bunu söyler ve **Chrome'da aç** düğmesini gösterir.
+- **Android:** Adresi **Chrome**'da aç → ana ekrandaki **⬇ Kur** düğmesine bas; tarayıcı izin veriyorsa kurulum hemen başlar. Başlamazsa açılan pencere adımları gösterir (Chrome menüsü **⋮ → Uygulamayı yükle** ya da **Ana ekrana ekle → Yükle**; **Kısayol** uygulamayı kurmaz). Sayfa Google uygulaması ya da WhatsApp gibi başka bir uygulamanın içinde açıldıysa oradan yalnızca simgesiz bir kısayol eklenebilir; Kur penceresinde bu yüzden **Chrome'da aç** düğmesi çıkar.
 - **iPhone / iPad:** Adresi **Safari**'de aç → **Paylaş** (kare ve yukarı ok) → **Ana Ekrana Ekle**.
 - Link WhatsApp gibi bir uygulamanın içinde açıldıysa önce "Chrome'da aç" / "Safari'de aç" de.
-
-Kur penceresinde "✓ Bu cihazda internetsiz kullanıma hazır" yazıyorsa her şey telefona kaydedilmiştir.
 
 **Geliştirme sırasında** bilgisayardaki sürümü telefonda denemek için: bilgisayar ve telefon aynı Wi-Fi'de olsun, `npm run dev` çalışırken terminaldeki `Network:` adresini (örneğin `http://192.168.1.20:5173`) telefonun tarayıcısına yaz. Telefondaki veriler telefonda, bilgisayardakiler bilgisayarda ayrı saklanır (Google ile eşitleme bunları birleştirir).
 
@@ -109,13 +111,13 @@ Uygulamayı Edge ya da Chrome ile bilgisayarına kurabilirsin. Kurduktan sonra B
 2. Adres çubuğunun sağındaki **"Uygulamayı yükle"** simgesine (ekran ve aşağı ok) tıkla. Simgeyi göremezsen: Edge'de **⋯ → Uygulamalar → Bu siteyi uygulama olarak yükle**, Chrome'da **⋮ → Yayınla, kaydet ve paylaş → Sayfayı uygulama olarak yükle**.
 3. "Yükle" de. Uygulama kendi penceresinde açılır. Artık terminali `Ctrl + C` ile kapatabilirsin.
 
-Ana ekranın altındaki **"Uygulama olarak kur"** kartı da aynı işi yapar: tarayıcı izin veriyorsa **Uygulamayı kur** düğmesi çıkar. Kart, uygulamayı kurduktan sonra kendi penceresinde görünmez.
+Ana ekranın altındaki **⬇ Uygulamayı kur** düğmesi de aynı işi yapar: tarayıcı izin veriyorsa kurulum hemen başlar, vermiyorsa adımlar açılır. Kurulu uygulamada bu düğme görünmez.
 
 Bundan sonra uygulamayı masaüstündeki ya da Başlat menüsündeki **Akıl Oyunları Koçu** simgesinden aç.
 
 **Güncellemek:** Kodda değişiklik olduğunda `npm.cmd run app` komutunu bir kez daha çalıştır ve uygulamayı aç. Yeni sürüm kendiliğinden alınır; bir sonraki açılışta görünür. Kayıtların silinmez.
 
-**Kayıtlarını taşımak:** Uygulama verilerini kendi içinde saklar. Bu veriler tarayıcıda (`localhost:5173`) oynadığın oyunlardan ayrıdır. Eski oyunlarını uygulamaya almak için tarayıcıdaki ana ekranın en altında **Yedekle**'ye bas, sonra uygulamanın ana ekranında **Yedeği yükle** ile indirilen `akil-oyunlari-yedek-….json` dosyasını seç. Yedek yüklemek hiçbir şeyi silmez; aynı oyun iki kez eklenmez.
+**Kayıtlarını taşımak:** Uygulama verilerini kendi içinde saklar. Bu veriler tarayıcıda (`localhost:5173`) oynadığın oyunlardan ayrıdır. Eski oyunlarını uygulamaya almak için tarayıcıdaki ana ekranda **💾 Verilerin → Yedekle**'ye bas, sonra uygulamada **💾 Verilerin → Yedeği yükle** ile indirilen `akil-oyunlari-yedek-….json` dosyasını seç. Yedek yüklemek hiçbir şeyi silmez; aynı oyun iki kez eklenmez.
 
 > PowerShell'de `npm` yazınca "running scripts is disabled" hatası alırsan, `npm` yerine `npm.cmd` yaz. Bu, aynı programın betik olmayan hâlidir; bilgisayarının güvenlik ayarını değiştirmen gerekmez.
 
@@ -143,24 +145,25 @@ npm run preview
 ## Satranç
 
 ### Oyna
-1. Zorluk seç: 8 eğitilmiş bot (bkz. **Botlar ve eğitimleri**). Alt seviyeler insan gibi hata yapar; yeni başlıyorsan 1-2 ile başla, uygulama sonuçlarına göre **sana uygun botu** işaretler.
+1. Zorluk seç: 8 eğitilmiş bot (bkz. **Botlar ve eğitimleri**). Alt seviyeler insan gibi hata yapar; yeni başlıyorsan 1-2 ile başla, uygulama sonuçlarına göre **sana uygun botu** ★ ile işaretler.
 2. Rengini seç (Beyaz / Siyah / Rastgele).
 3. **Öğrenme modu** ya da **oynama modu** seç. Öğrenme modunda hatırlatmaları ve taş bırakma uyarısını ayrı ayrı açıp kapatabilirsin (oyun sırasında da "Koç ayarları"ndan).
 4. Taşları sürükleyerek ya da önce taşa, sonra gideceği kareye tıklayarak oyna.
-5. Oyun bitince **Bu oyunu analiz et** butonuna bas; analiz kendiliğinden başlar.
+5. Oyun bitince **Analiz et**'e bas; analiz kendiliğinden başlar.
 
 ### Oyun ortasından ya da oyun sonundan başlamak
 **"Nereden başlansın?"** sorusunda **Oyun ortası** ya da **Oyun sonu** seçilirse oyun baştan başlamaz:
 - İki bilgisayar oyunu baştan oynar. İkisi de en iyi hamlelere yakın oynar, her seferinde biraz farklı. Bunu tahtada izlersin; oyun ortası hemen, oyun sonu birkaç saniyede hazır olur.
 - Seçilen bölüme gelinince (oyun ortası: yaklaşık 11.–14. hamle; oyun sonu: iki tarafın vezir, kale, fil ve atları toplam 6 ya da daha az), **denk bir pozisyonda** sıra sana geçer. Pozisyon bir tarafa fazla kayarsa bilgisayarlar birkaç hamle geri gidip başka türlü oynar.
 - Oyunu seçtiğin seviyedeki botla (ya da iki kişilik modda arkadaşınla) sürdürürsün.
-- Bilgisayarların hamleleri hamle listesinde ve analizde **gri** görünür. Değerlendirilmez; doğruluğa, puana ve bulmacalara sayılmaz. Analizde **Hamle hamle incele** oyunun sana geçtiği pozisyondan başlar, grafikte de o kısım koyu görünür.
+- Bilgisayarların hamleleri hamle listesinde ve analizde **gri** görünür. Değerlendirilmez; doğruluğa, puana ve bulmacalara sayılmaz. Analizde **İncele** oyunun sana geçtiği pozisyondan başlar, grafikte de o kısım koyu görünür.
 - "Geri al" oyunun sana geçtiği yerden öteye gitmez.
 
 ### Analiz
-- **PGN yapıştır:** Chess.com'da oyunu aç → Paylaş → PGN → Kopyala, buraya yapıştır.
-- **Chess.com:** Kullanıcı adını yaz, son oyunların listelensin, birini seç.
-  Chess.com'a bağlanılamazsa (internet ya da tarayıcı kısıtlaması) PGN yapıştırma yöntemini kullan.
+- **Oyun ekle** kutusunda iki yol var:
+  - **PGN:** Chess.com'da oyunu aç → Paylaş → PGN → Kopyala, kutuya yapıştır ve **Analiz et**'e bas.
+  - **Chess.com:** Kullanıcı adını yaz, **Oyunları getir**'e bas, çıkan listeden bir oyuna dokun. Chess.com'a bağlanılamazsa (internet ya da tarayıcı kısıtlaması) PGN yolunu kullan.
+- **Oyunların** kutusunda oynadığın ve eklediğin bütün oyunlar durur; bir oyuna dokununca analizi açılır.
 - **Sonraki hata** butonu seni doğrudan hatalarına götürür. Kırmızı ok senin hamleni, yeşil ok daha iyisini gösterir.
 - Açıklamalar şunları tanır: korumasız taş, korumayı kaldırma, gözden kaçan saldırı, çatal, bedava taş, mat tehdidi, kaçırılan mat.
 
@@ -182,7 +185,7 @@ Yanlış cevapta ipucu olarak hangi taşla oynaman gerektiği (yeşil çerçevel
 
 ### Oyna
 1. Zorluk seç: 8 eğitilmiş bot. 1. seviye sık sık rastgele oynar (kuralları öğrenmek için); 3-4 iyi bir başlangıç, 8 tam güçtür.
-2. **Kim başlasın?** Ben başlayayım / Bilgisayar başlasın / Rastgele.
+2. **Kim başlasın?** Ben / Bilgisayar / Rastgele.
 3. Oynamak için kendi kuyuna (alttaki sıra) tıkla. Dağıtım taş taş gösterilir; yakalanan taşlar son taş düşünce hazineye gider.
 4. Kuyu numaraları sahibinin bakış açısındandır: senin kuyuların soldan sağa 1-6. Hamleler "4. kuyu (tekrar)", "6. kuyu (+4 taş)" gibi yazılır.
 
@@ -211,7 +214,7 @@ Sadece 6 kuyu olduğu için ipucu doğru kuyuyu göstermez, **fikri** söyler: "
 - İki oyuncu üst üste **pas geçince** oyun biter.
 
 ### Oyna
-1. Başlamadan önce kısa bir **"Go nasıl oynanır?"** kartı görünür (yarım kalmış bir oyunun varsa kapalı gelir; dokunarak açabilirsin).
+1. Kuralları bilmiyorsan en üstteki **"Go nasıl oynanır?"** başlığına dokun; kurallar açılır. (Dama ve Reversi'de de var.)
 2. Zorluk seç: 8 eğitilmiş bot. Alt seviyeler bilerek hata yapar (1 en çok); **2 (Kolay)** yeni başlayanlar için iyi bir başlangıç, 8 (Usta) en güçlüsüdür.
 3. **Tahta boyutunu** seç:
    - **9×9:** Kısa oyunlar; hamle analizi, üstünlük çubuğu ve bulmacalar yalnızca bu tahtada var. Öğrenirken bununla başla.
@@ -313,7 +316,7 @@ Tek başına oynanır; bilgisayar rakibi, analizi ve bulmacası yoktur.
 - İlk açtığın kare hep güvenlidir, çevresi de.
 - **💡 İpucu:** Koç yalnızca tahtada görünen sayılara bakar (bayraklara güvenmez) ve sıradaki adımı nedeniyle söyler: "Bu 1 sayısının çevresinde tek kapalı kare kalmış, demek ki mayın orada", "Bu 2 sayısının çevresindeki 2 mayın belli, diğer kareler güvenli" ya da iki sayıyı birlikte düşünmeyi gerektiren durumlarda "A ve B sayılarına birlikte bak…". Yanlış yere konmuş bir bayrağı fark ederse söyler. Kesin bilinen bir kare yoksa mayın olma ihtimali en düşük görünen kareyi önerir.
 - **Mayına basınca** koç ne olduğunu söyler: o karenin mayın olduğu belli miydi, açılabilecek kesin güvenli kareler var mıydı (yeşil çerçeveyle gösterir), yoksa kaçınılmaz bir tahmin miydi.
-- Her zorluk için kazandığın oyunlar, üst üste galibiyetler ve **ipucusuz** en iyi süren saklanır; ana ekrandaki Mayın Tarlası sekmesinde görünür. İpucu kullanılan oyunlar en iyi süreye sayılmaz.
+- Her zorluk için kazandığın oyunlar, üst üste galibiyetler ve **ipucusuz** en iyi süren saklanır ve **🏆 Sonuçlar** penceresinde görünür; en iyi sürelerin ana ekranda da yazar. İpucu kullanılan oyunlar en iyi süreye sayılmaz. Kurallar **📖 Kurallar** düğmesindedir.
 
 ## Sayı Birleştir
 
@@ -325,21 +328,21 @@ Tek başına oynanan sayı kaydırma oyunu (bilinen 2048 oyununun kurallarıyla,
 - **💡 İpucu:** Koç iki hamle ileriye bakar (aradaki yeni taşın gelebileceği her yeri hesaba katarak) ve hangi yöne kaydırmanın iyi olduğunu nedeniyle söyler: kaç birleşme yaptığı, en büyük taşın köşede kalıp kalmadığı, kaç karenin boşaldığı. Önerilen yön tahtanın üstünde büyük bir okla da görünür. Tahta neredeyse doluysa üç hamle ileriye bakar.
 - **↶ Geri al** son hamleleri geri alır. İpucu ya da Geri al kullanılan oyunlar en iyi puana sayılmaz.
 - Yarım kalan oyun her hamleden sonra saklanır; sayfa kapansa da kaldığın yerden devam edersin. Yarım bir oyunu bırakıp yenisine başlamadan önce sorar.
-- Her zorluk için ipucusuz en iyi puanın, en büyük taşın ve hedefe kaç kez ulaştığın saklanır; ana ekrandaki Sayı Birleştir sekmesinde görünür.
+- Her zorluk için ipucusuz en iyi puanın, en büyük taşın ve hedefe kaç kez ulaştığın saklanır ve **🏆 Sonuçlar** penceresinde görünür; en iyi puanların ana ekranda da yazar. Kurallar **📖 Kurallar** düğmesindedir.
 
 ## Sudoku
 
 Tek başına oynanır. Her bulmaca uygulamanın içinde yeni üretilir.
 
 - Amaç: her satırda, her sütunda ve kalın çizgili her 3×3 kutuda 1-9 arası sayıların her biri bir kez olacak şekilde boş kareleri doldurmak.
-- Kareye dokun, alttan sayıyı seç (bilgisayarda klavyeden yazabilir, oklarla kare değiştirebilirsin; Backspace siler, N notları açıp kapatır). Aynı sayıya tekrar basmak siler. Sayı tuşlarının altında o sayıdan kaç tane kaldığı yazar.
+- Kareye dokun, alttan sayıyı seç (bilgisayarda klavyeden yazabilir, oklarla kare değiştirebilirsin; Backspace siler, N notları açıp kapatır). Aynı sayıya tekrar basmak siler. Dokuzu da yerine konan sayının tuşu soluklaşır.
 - **✏️ Not:** açıkken seçilen sayılar karenin köşesine küçük not olarak yazılır. Bir sayı yazınca aynı satır, sütun ve kutudaki o sayının notları kendiliğinden silinir.
-- Seçilen karenin satırı, sütunu ve kutusu hafifçe, aynı sayılar daha belirgin boyanır. Kurala uymayan sayılar hep kırmızıdır; **Yanlışları hemen göster** açıksa (varsayılan) çözüme uymayan sayılar da hemen kırmızı olur ve yanlış sayısı sayılır.
+- Seçilen karenin satırı, sütunu ve kutusu hafifçe, aynı sayılar daha belirgin boyanır. Kurala uymayan sayılar hep kırmızıdır; **⚙** ayarlarındaki **Yanlışları hemen göster** açıksa (varsayılan) çözüme uymayan sayılar da hemen kırmızı olur ve yanlış sayısı sayılır.
 - Dört zorluk: **Çok kolay** (46 sayı verili), **Kolay** (38), **Orta** (32), **Zor** (verilebilecek en az sayı, genelde 26-30).
 - Bulmacalar şöyle üretilir: rastgele dolu bir tablo kurulur, sonra sayılar merkeze göre simetrik çiftler halinde silinir. Bir sayı ancak bulmacanın **tek çözümü** kalıyorsa ve bulmaca **tahmin etmeden**, aşağıdaki iki adımla hâlâ çözülebiliyorsa silinir.
 - **💡 İpucu:** Önce yanlış bir sayı varsa onu gösterir (aynı satırda/sütunda/kutuda ikinci kez mi, yoksa çözüme mi uymuyor). Yoksa sıradaki kolay adımı nedeniyle gösterir: "Bu kutuda 5 yalnızca buraya gelebilir: kutunun diğer boş karelerinin her birinin satırında ya da sütununda zaten bir 5 var" ya da "Bu kareye yalnızca 7 gelebilir: satırında, sütununda ve kutusunda diğer bütün sayılar var". İlgili satır/sütun/kutu ve nedeni olan sayılar tahtada işaretlenir; **"7 yaz"** düğmesi sayıyı yerine koyar.
 - **↶ Geri al**, süre ve yarım kalan bulmaca: Bulmaca her değişiklikte saklanır, sayfa kapansa da devam edersin; süre yalnızca sayfa açıkken işler. Yarım bir bulmacayı bırakmadan önce sorar.
-- Her zorluk için çözdüğün bulmacalar, hatasız-ipucusuz çözdüklerin ve **ipucusuz** en iyi süren saklanır; ana ekrandaki Sudoku sekmesinde görünür.
+- Her zorluk için çözdüğün bulmacalar, hatasız-ipucusuz çözdüklerin ve **ipucusuz** en iyi süren saklanır ve **🏆 Sonuçlar** penceresinde görünür; en iyi sürelerin ana ekranda da yazar. Kurallar **📖 Kurallar** düğmesindedir.
 
 ---
 
@@ -353,18 +356,17 @@ Ekran, sade ve koyu renkli bir oyun incelemesi düzenindedir ve **tek ekrana sı
 - **Telefonda** tahtanın altında sekmeler: **Hamle** (açıklama ya da kendi denemen), **Motor**, **Grafik**, **Liste**, **Özet**; düğmeler hep en altta. Tahta, sekmelere yer kalacak kadar küçülür.
 - **Özet** sekmesi doğruluk kartını tahtanın üstüne koyar ve oyunun puanını, hata türlerini gösterir.
 
-- **Üstte** rakibin adı ("vs. Bilgisayar · Kolay+") ve sonuç (yeşil **Kazandın**, kırmızı **Kaybettin**).
+- **Üstte** rakibin adı ("Kolay+ bot") ve sonuç (yeşil **Kazandın**, kırmızı **Kaybettin**); iki kişilik oyunda kimin kazandığı ("Ayşe kazandı").
 - **Tahtanın üstünde özet kartı:** büyük harflerle **doğruluğun** (ör. %82,7; yanında rakibinki) ve her türden kaç hamle yaptığın; her türün renkli yuvarlak bir simgesi var. Bir satıra dokununca o türdeki hamlene gider. Doğruluk, Lichess'in hesapladığı yolla bulunur: her hamle kaybettirdiği kazanma şansına göre 0-100 arası puan alır.
 - **Tahtanın solunda üstünlük çubuğu:** tahtadaki pozisyonda kimin önde olduğu (alttaki senin rengin). Kendi denemende motorun o pozisyon için bulduğu değeri gösterir.
 - **Satrançta puan, Chess.com'daki gibi:** Satrançta yüzde yerine motorun puanı yazar: **+1.20** beyaz yaklaşık 1 piyon önde, **−0.50** siyah yarım piyon önde, **M3** 3 hamlede mat, **1-0 / 0-1** oyun bitti. Puan hep beyazın gözünden yazılır (artı beyaz, eksi siyah önde). Çubukta, açıklama şeridinde, motor satırlarında, öğrenme modundaki koçta ve bulmaca açıklamalarında böyle. Diğer oyunlarda senin kazanma şansın (yüzde) yazar.
 - **Tahtanın altında açıklama şeridi:** tahtadaki hamle, türü ve ne yaptığı; senin hatalarında puanın (diğer oyunlarda kazanma şansının) ne kadar düştüğü ve daha iyisi.
-- **Oyun grafiği:** oyun boyunca kazanma şansın. Orta çizginin üstü senin üstün olduğun anlar. Oyun başı, oyun ortası ve oyun sonu ince çizgilerle ayrılır, senin hataların renkli noktalarla gösterilir. Grafikte bir yere dokunup parmağını kaydırarak o ana gidersin.
-- **Düğmeler:** ⏮ ◀ ▶ ⏭ ve turuncu düğme: önce **Hamle hamle incele**, sonra **Sonraki hata** (kendi denemendeyken **Oyuna dön**).
+- **Oyun grafiği:** oyun boyunca kazanma şansın. Orta çizginin üstü senin üstün olduğun anlar. Oyun ortasının ve oyun sonunun başladığı yerler ince çizgilerle ayrılır, senin hataların renkli noktalarla gösterilir. Grafikte bir yere dokunup parmağını kaydırarak o ana gidersin.
+- **Düğmeler:** ⏮ ◀ ▶ ⏭ ve turuncu düğme: önce **İncele**, sonra **Sonraki hata** (kendi denemendeyken **Oyuna dön**).
 - **Tahtada hamle yap:** Analizde tahtada istediğin hamleyi yapabilirsin (iki taraf için de). Oyundaki hamleyi yaparsan oyunda bir hamle ilerlersin; başka bir hamle yaparsan **Kendi denemen** başlar: denediğin hamleler sırayla yazılır, birine dokununca tahta o ana döner, ◀ ▶ ile aralarında gezinirsin. **Denediğin her hamle oyundaki hamleler gibi değerlendirilir:** türü (En iyi, Yanlışlık, Hata…, hamlenin yanında renkli simgesiyle), kısa açıklaması ve puanı (satrançta "Puan: +1.10 → +0.43"). Motor kapalıyken de değerlendirilir; o zaman yalnızca motorun satırları ve oku gizli kalır. Oyundaki hamleler değişmez; **Oyuna dön** ile oyuna geri dönersin.
 - **Motor:** Tahtadaki pozisyonu (oyunun bir anı ya da kendi denemen) inceler ve en iyi üç yolu gösterir: o yoldan gidilirse durum (satrançta puan, diğer oyunlarda senin kazanma şansın) ve ilk hamleleri. Önce hızlıca, sonra daha derine bakar. Sıranın kimde olduğu yazar; satırlar, sırası gelen taraf için en iyiden başlar. Bir satıra dokununca ilk hamlesi tahtada oynanır; en iyi hamle tahtada yeşil okla da gösterilir. **Açık/Kapalı** düğmesiyle kapatabilirsin; seçimin hatırlanır.
-- Hamle listesi (her hamlenin simgesiyle) ve oyun özeti (puan, hata türleri, bulmacalar) sekmelerdedir.
+- Hamle listesi (her hamlenin simgesiyle) ve oyun özeti (puan, hata türleri) sekmelerdedir.
 - Mangala gibi geniş tahtalarda özet kartı tahtanın üstüne değil altına gelir.
-- Oyun listesinde her analiz edilmiş oyunun doğruluğu da yazar.
 
 | Simge | Etiket | Anlamı |
 | --- | --- | --- |
@@ -382,15 +384,15 @@ Ekran, sade ve koyu renkli bir oyun incelemesi düzenindedir ve **tek ekrana sı
 - **İyi hamlelerin açıklaması** hamlenin ne yaptığını söyler: "En iyi hamle. Atı alıyor ve şah çekiyor.", "Son taş hazineye düşüyor, bir daha oynuyor.", "Atari yapıyor: karşıdaki 2 taş bir hamle sonra alınabilir.", "Dama oluyor.", "Köşeyi alıyor, bu taş bir daha çevrilemez."
 - **Senin hatalarının açıklaması** neyin ters gittiğini anlatır (aşağıda her oyunun bölümünde). Tahtada kırmızı ok senin hamleni, yeşil ok daha iyisini gösterir.
 - **Rakibin hatalarında** bunu nasıl cezalandıracağın yazar: "Rakip hata yaptı. Şimdi en iyi cevap ♘xe5: piyonu alıyor." Tahtadaki yeşil işaret o cevabı gösterir; bulduysan "Sen de bunu buldun!" der.
-- Satranç, Go ve Reversi'de oyun özetinin üstünde oyunun **açılışı** yazar ("Açılış: İtalyan Oyunu"); dokununca o açılışın sayfası açılır. Oyunun geldiği, bilinen bir açılışın son pozisyonu olan en son pozisyon seçilir.
+- Satranç, Go ve Reversi'de oyun özetinin üstünde oyunun **açılışı** yazar ("📖 İtalyan Oyunu"); dokununca o açılışın sayfası açılır. Oyunun geldiği, bilinen bir açılışın son pozisyonu olan en son pozisyon seçilir.
 - Bu sürümden önce analiz edilmiş oyunlar açıldıklarında kendiliğinden yeniden analiz edilir.
 
 ## Açılışlar (satranç, Go, Reversi)
 
-Dersler sayfasının üstünde **Dersler / Açılışlar** sekmeleri var (ana ekrandaki Dersler düğmesinin altında "Dersler ve ünlü açılışlar" yazar). Açılışlar bölümünde ünlü açılışlar gruplar halinde listelenir; en üstte yeni başlayanlar için "Önce bunları öğren" seçkisi, satrançta bir de arama kutusu vardır.
+Dersler sayfasının üstünde **Dersler / Açılışlar** sekmeleri var. Açılışlar bölümünde ünlü açılışlar gruplar halinde listelenir; en üstte yeni başlayanlar için "Önce bunları öğren" seçkisi, satrançta bir de arama kutusu vardır.
 
 - **İzle:** Bir açılışa dokununca tahtada son pozisyonu, hamleleri, açılışın fikri ve bazı hamlelerin notları görünür. Hamlelere dokunarak ya da ⏮ ◀ ▶ ⏭ ve **▶ Oynat** ile hamle hamle gezilir.
-- **Kendin oyna:** Açılışı ezberden oynarsın; rakibin hamlelerini uygulama yapar. Sıradaki hamleler gizlenir. Yanlış hamlede uyarı çıkar, iki yanlıştan sonra doğru hamle okla gösterilir. Açılışı oksuz baştan sona oynarsan **Öğrendin** olarak kaydedilir (ilerleme yedeğe ve Google eşitlemesine girer). İki renkle de denenebilir.
+- **Kendin oyna:** **Beyaz ile oyna** ya da **Siyah ile oyna**'ya bas. Açılışı ezberden oynarsın; rakibin hamlelerini uygulama yapar. Sıradaki hamleler gizlenir. Yanlış hamlede uyarı çıkar, iki yanlıştan sonra doğru hamle okla gösterilir. Açılışı oksuz baştan sona oynarsan listede ✓ ile işaretlenir (ilerleme yedeğe ve Google eşitlemesine girer).
 - **Devamları:** Her açılışın sayfasında hangi açılışın devamı olduğu ve kendi devamları (ör. Sicilya → Açık Sicilya → Najdorf) bağlantı olarak yazar.
 
 | Oyun | Açılışlar |
@@ -406,7 +408,7 @@ Açılışların adları oyunun döndürülmüş ya da aynalanmış halinde de t
 Ana ekranda her oyunun ilk düğmesi **Dersler**. Her ders birkaç dakika sürer:
 - **Adımlar:** Kısa, büyük harfli açıklamalar ve tahtada örnekler. Önemli kareler işaretlidir.
 - **"Sıra sende" alıştırmaları:** Dersin istediği hamleyi tahtada oynarsın. Yanlış hamlede tahta geri döner ve bir ipucu çıkar. İki yanlıştan sonra **Çözümü göster** düğmesi belirir.
-- **Ders sonu:** "Unutma" maddeleri çıkar ve ders bitti olarak kaydedilir. Ana ekranda kaç ders bitirdiğin görünür; ilerleme yedeğe de girer.
+- **Ders sonu:** "Unutma" maddeleri çıkar ve ders bitti olarak kaydedilir. Ders listesinin başında kaç ders bitirdiğin görünür; ilerleme yedeğe de girer.
 
 | Oyun | Dersler |
 | --- | --- |
@@ -432,7 +434,7 @@ Alıştırmaların doğru cevapları elle yazılmak yerine çoğu zaman oyunun k
 
 ## Bulmacalar (bütün oyunlarda aynı)
 
-- **Kendiliğinden oluşur ve kaydolur:** Bir oyun bittiği anda analizi arka planda başlar. Oyun bitti ekranında ilerleme görünür, sonunda "Hatalarından 2 yeni bulmaca kaydedildi." gibi bir yazı çıkar. Sayfadan çıksan da analiz sürer. Uygulama kapalıyken biten ya da hiç analiz edilmemiş oyunlar, ana ekran açılınca sırayla analiz edilir.
+- **Kendiliğinden oluşur ve kaydolur:** Bir oyun bittiği anda analizi arka planda başlar. Oyun bitti ekranında ilerleme görünür, sonunda kısaca ne çıktığı yazar ("✓ Analiz hazır · +12 puan · 2 yeni bulmaca"). Sayfadan çıksan da analiz sürer. Uygulama kapalıyken biten ya da hiç analiz edilmemiş oyunlar, ana ekran açılınca sırayla analiz edilir.
 - **Üç bölüm:** Bulmacalar hatanın yapıldığı yere göre **Oyun başı**, **Oyun ortası** ve **Oyun sonu** diye ayrılır. Bölümler her oyunda o oyuna uygun şekilde belirlenir:
 
   | Oyun | Oyun başı | Oyun sonu |
@@ -443,22 +445,21 @@ Alıştırmaların doğru cevapları elle yazılmak yerine çoğu zaman oyunun k
   | Dama | 28 taş ve üstü | 12 taş ve altı |
   | Reversi | 20 taşa kadar | 16 boş kare ve altı |
 
-- **Bulmaca sayfası:** Önce bugün tekrar edilecek bulmacaların hepsine birden başlayabilirsin. İstersen bir bölüm seçip yalnızca onu çözebilirsin. Bugün tekrarı olmayan bir bölümü seçersen, en yakında tekrarı gelecek bulmacalardan başlanır.
-- **Çözerken:** Bulmaca yalnızca pozisyonu gösterir ("En iyi hamleyi bul"); oyunda ne oynadığın söylenmez. İstediğin kadar deneyebilirsin: yanlışta tahta geri gelir, **3. yanlıştan sonra ipucu** çıkar. **Çözümü göster** her zaman var.
+- **Bulmaca sayfası:** **Başla** ile bugünün bulmacalarını karışık sırayla çözersin; tekrar zamanı gelenler 10 taneden azsa bankandan seçilen bulmacalarla 10'a tamamlanır. İstersen bir bölüm seçip yalnızca onu çözebilirsin. Alttaki **Kutu 1-5** sayıları tekrar kutularında kaç bulmacan olduğunu gösterir. Bugün tekrarı olmayan bir bölümü seçersen, en yakında tekrarı gelecek bulmacalardan başlanır.
+- **Çözerken:** Bulmaca yalnızca pozisyonu gösterir ("Beyaz oynar: en iyi hamleyi bul"); oyunda ne oynadığın söylenmez. İstediğin kadar deneyebilirsin: yanlışta tahta geri gelir, **3. yanlıştan sonra ipucu** çıkar. **Çözümü göster** her zaman var.
 - **Hangi cevaplar kabul edilir:** Yalnızca motorun önerisi değil, **aynı işi gören her iyi hamle**. Senin hamlen ile en iyi hamle motor tarafından aynı şekilde incelenir ve kazanma şansı en iyi hamleden 5 puandan az düşükse (analizin "İyi" dediği hamleler) kabul edilir. Neredeyse aynıysa "en iyisi kadar iyi", biraz gerideyse "iyi; motorun önerisi biraz daha iyiydi" yazar.
 - **Yanlış denemede neden olmadığı yazar** (cevabı söylemeden): oyundaki hatanı tekrar oynadıysan bunu söyler; hamlen fena değilse "fena değil ama daha iyisi var" der; değilse analizdeki gibi açıklar, örneğin "filini korumasız bıraktın, rakip onu bedavaya alabilir (♔xf7)" ya da "rakip şimdi ♘xf3+ oynayabilir: atı alıyor ve şah çekiyor".
 - **Bitince:** Üç şey yazar: oyundaki hamlenin neden kötü olduğu, doğru hamlenin ne işe yaradığı (göze çarpan bir şey yapmıyorsa neyi engellediği: "Oyundaki hamlenden sonra rakip ♕g5 oynayabiliyordu: … ♘xd4 buna izin vermiyor.") ve doğru hamleyle kazanma şansının ne kadar korunduğu ("%88 kalıyordu; oyundaki hamlenle %41'e düştü"; satrançta puanla: "puan +1.20 olacaktı; oyundaki hamlenle −0.80 oldu").
 - Tekrar düzeni aynı: ilk denemede doğru çözdükçe bulmaca üst kutuya çıkar (1, 3, 7, 14, 30 gün); yanlış denemeyle çözülen ya da çözümü gösterilen bulmaca ertesi gün döner.
-- Kayıtların **kalıcı olması için uygulamayı kur** ve oyunlarını orada oyna (bkz. "Uygulama olarak kurmak"). Arada bir **Yedekle** düğmesiyle yedek almayı da unutma.
+- Kayıtların **kalıcı olması için uygulamayı kur** ve oyunlarını orada oyna (bkz. "Uygulama olarak kurmak"). Arada bir **💾 Verilerin → Yedekle** ile yedek almayı da unutma.
 
 ## Ana ekran
-Ana ekran her pencere boyutunda (telefon dahil) tek ekrana sığar, aşağı yukarı kaydırma gerekmez. Telefonda ekran ya da yazı boyutu büyütülmüşse (Android o zaman sayfaları da büyütür) ya da telefon yan tutuluyorsa, hiçbir şey kesilip daralmasın diye ana ekran hafifçe kayan normal bir sayfaya döner. Diğer sayfalar da büyütülmüş ekranda yana taşmaz: dar ekranda geri düğmesi yalnızca ← olur, uzun başlıklar "…" ile kısalır. Üstte oyun sekmeleri, solda büyük yeşil **Oyna** düğmesi ve altında **Dersler**, **Analiz**, **Bulmaca** düğmeleri, sağda **oyuncu özeti** vardır (telefonda özet düğmelerin altındadır ve kısadır).
+Ana ekran her pencere boyutunda (telefon dahil) tek ekrana sığar, aşağı yukarı kaydırma gerekmez. Çok küçük ekranda ya da telefon yan tutulunca yalnızca oyuncu özeti kendi kutusunda kayar. Diğer sayfalar da büyütülmüş ekranda yana taşmaz: dar ekranda geri düğmesi yalnızca ← olur, uzun başlıklar "…" ile kısalır. Üstte oyun sekmeleri, solda büyük yeşil **Oyna** düğmesi ve altında **Dersler**, **Analiz**, **Bulmaca** düğmeleri, sağda **oyuncu özeti** vardır (telefonda özet düğmelerin altındadır ve kısadır).
 
 **Oyuncu özeti** (seçili oyun için):
 - **Düzeyin:** Düzenli olarak yenebildiğin en güçlü bot (bkz. "Düzeyler") ve bir sonrakine doğru dolan çubuk. Dokununca bütün düzeyler, senin yerin ve bir sonraki düzey için kaç galibiyet gerektiği açılır.
-- **Sana uygun bot:** Aynı seviyede son 3 oyunun 2'sini kazandıysan bir üst seviye, 2'sini kaybettiysen bir alt seviye, yoksa aynı seviye önerilir. Oyna ekranında bu seviyenin yanında "Sana uygun" yazar.
-- **Oyunun aşamaları:** Son 10 analiz edilmiş oyunda oyun başı, ortası ve sonunda 10 hamlede kaç hata ve büyük hata yaptığın; en zor aşama turuncu gösterilir.
-- **Dikkat et:** Son oyunundaki en büyük hatan (hangi hamle olduğu ve ne yapman gerektiği; dokununca analizde o an açılır), ve en zor aşaman ya da sık yaptığın başka bir hata için bir öğüt. Öğütler her oyunda her aşama için birkaç tanedir ve uygulama her açıldığında başka biri seçilir. Telefonda biri gösterilir.
+- **Sana uygun bot:** Aynı seviyede son 3 oyunun 2'sini kazandıysan bir üst seviye, 2'sini kaybettiysen bir alt seviye, yoksa aynı seviye önerilir. Oyna ekranında bu seviyenin yanında ★ görünür.
+- **10 hamlede hata:** Son 10 analiz edilmiş oyunda oyun başı, ortası ve sonunda 10 hamlede kaç hata ve büyük hata yaptığın; en zor aşama turuncu gösterilir.
 - Her oyunun ayrıntısı **Analiz**'dedir. **Verilerin** (yedekleme) ve **Uygulamayı kur** alttaki küçük düğmelerle açılan pencerelerdedir.
 
 **Hız:** Özet, bütün oyunların analizinden hesaplanır; bu, bir oyunun analizi bitince bir kez yapılır ve saklanır. Ana ekran açılırken saklanan özet kullanılır, yeni bir oyun gelmedikçe baştan hesaplanmaz. Google eşitlemesi de yalnızca uygulama açılınca ve her kayıttan sonra yapılır, ana ekrana her dönüşte yapılmaz.
@@ -491,11 +492,11 @@ Düzeyin, puana göre değil **hangi botları yenebildiğine** göre belirlenir 
 - **İnmek:** Kendi düzeyindeki ya da daha kolay botlara **art arda 3 kez** kaybedersen bir düzey inersin. Daha güçlü botlara kaybetmek düzeyini düşürmez; beraberlik ya da galibiyet kayıp serisini bozar.
 - Başta bir düzeyin yoktur; ilk düzeyin, bir botu son 5 oyunun 3'ünde yendiğinde gelir. Yalnızca bilgisayara karşı oynadığın oyunlar sayılır; eski oyunların da hesaba katılır.
 
-Ana ekrandaki **Düzeyin** kutusu düzeyini gösterir; kutuya ya da ⭐ puana dokununca bütün düzeyler ve bir sonraki düzeyin botunu son oyunlarda kaç kez yendiğin açılır ("Orta botunu son 5 oyunda 2 kez yendin; Orta düzeyi için 1 galibiyet daha"). Oyun bitince bir üst düzeye çıktıysan ya da indiysen bunu oyun ekranı söyler.
+Ana ekrandaki **Düzeyin** kutusu düzeyini gösterir; kutuya ya da ⭐ puana dokununca bütün düzeyler açılır, sıradaki düzeyin yanında kaç galibiyetin olduğu yazar ("2 / 3 galibiyet"). Oyun bitince bir üst düzeye çıktıysan ya da indiysen bunu oyun ekranı söyler.
 
 **Puan** ise ne kadar oynadığını ve iyi hamlelerini gösterir; düzeyi belirlemez. **Sana uygun bot** son sonuçlarına bakar (aynı seviyede 3 oyunun 2'sini kazanınca bir üst seviye önerilir), yani hangi botla oynaman gerektiğini söyler.
 
-Puan ana ekrandaki özette (son oyunun getirdiğiyle), son oyunlar listesinde, oyun bitti ekranında ve analiz ekranında görünür. Özetteki **📈 satırı** son 10 oyundaki hata oranını önceki 10 oyunla karşılaştırır: uygulamanın işe yarayıp yaramadığını en kolay buradan görürsün.
+Puan ana ekrandaki özette, oyun bitti ekranında ve analizin Özet bölümünde görünür.
 
 ## Botlar ve eğitimleri
 
@@ -563,7 +564,7 @@ Bulmaca düğmesinde o gün seni bekleyen bulmaca sayısı görünür.
 Ana ekranın altındaki **☁️ Eşitle** düğmesi oyunlarını, bulmacalarını ve derslerini Google hesabınla eşitler. Kayıtlar senin Google Drive'ında, yalnızca bu uygulamanın görebildiği gizli bir klasörde tek bir dosya olarak durur; başka hiçbir yere gitmez ve Drive'ındaki diğer dosyalarına dokunulmaz.
 
 - **Eşitle:** Önce Drive'daki kayıtlar bu cihaza eklenir, sonra bu cihazın kayıtları Drive'a yazılır. Hiçbir şey silinmez; aynı oyun iki kez eklenmez, bir oyunun hangi cihazdaki analizi daha yeniyse o kalır, bitirilen dersler birleşir.
-- **Otomatik kayıt:** Bir kez bağlandıktan sonra her oyun (analiziyle birlikte), her bulmaca ve her ders bitince kayıtlar birkaç saniye içinde kendiliğinden Drive'a yazılır; arka arkaya çözülen bulmacalar tek seferde kaydedilir. Oyun bitti ekranında "☁️ Google Drive'a kaydedildi" yazar.
+- **Otomatik kayıt:** Bir kez bağlandıktan sonra her oyun (analiziyle birlikte), her bulmaca ve her ders bitince kayıtlar birkaç saniye içinde kendiliğinden Drive'a yazılır; arka arkaya çözülen bulmacalar tek seferde kaydedilir. Son kaydın ne zaman yapıldığı **☁️ Eşitle** penceresinde yazar.
 - **Uygulama açılınca:** Diğer cihazlarda kaydedilenler kendiliğinden gelir. Google bağlantısı yaklaşık bir saat geçerlidir; süresi dolmuşsa uygulama açılırken bir anlığına Google'ın sayfasına uğrar, hiçbir şey sormadan yeni bağlantıyı alıp geri döner. Google bunu kendisi yapamazsa (örneğin Google hesabından çıkış yapılmışsa) **☁️ Eşitle** düğmesinde kırmızı **!** çıkar: bir kez **Şimdi eşitle**'ye basman yeter.
 - **Bağlantıyı kes:** Bu cihazda hesabı unutur; Drive'daki kayıtlar durur.
 
@@ -590,7 +591,7 @@ Giriş ayrı bir pencerede değil, uygulamanın kendi sayfasında yapılır: **G
 
 Oyunlar, analizler, bulmacalar ve ayarlar tarayıcının **IndexedDB** deposunda, senin cihazında saklanır; Google ile eşitlemeyi açarsan bir kopyası da kendi Drive'ında durur. Tarayıcı verilerini (site verilerini) silersen bunlar da silinir. Farklı tarayıcı ya da cihazların verileri birbirinden ayrıdır; kurulan uygulamanın verileri de tarayıcıdakinden ayrıdır.
 
-**Yedek:** Ana ekranın en altındaki **Yedekle** düğmesi her şeyi tek bir `.json` dosyasına indirir; **Yedeği yükle** bu dosyayı başka bir tarayıcıya, cihaza ya da kurulan uygulamaya ekler. Yükleme buradaki hiçbir şeyi silmez: aynı oyunlar iki kez eklenmez, bir bulmaca iki yerde de varsa en son çalışılan hâli kalır, burada zaten olan ayarlar değişmez. Arada bir yedek almak, tarayıcı verileri silinirse her şeyi geri getirmenin tek yoludur. Uygulamanın satranç-only eski sürümünden kalan veriler ilk açılışta otomatik olarak yeni biçime taşınır.
+**Yedek:** Ana ekrandaki **💾 Verilerin** penceresinde **Yedekle** düğmesi her şeyi tek bir `.json` dosyasına indirir; **Yedeği yükle** bu dosyayı başka bir tarayıcıya, cihaza ya da kurulan uygulamaya ekler. Yükleme buradaki hiçbir şeyi silmez: aynı oyunlar iki kez eklenmez, bir bulmaca iki yerde de varsa en son çalışılan hâli kalır, burada zaten olan ayarlar değişmez. Arada bir yedek almak, tarayıcı verileri silinirse her şeyi geri getirmenin tek yoludur. Uygulamanın satranç-only eski sürümünden kalan veriler ilk açılışta otomatik olarak yeni biçime taşınır.
 
 ## Sorun giderme
 

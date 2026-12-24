@@ -32,7 +32,6 @@ export const CHESS_LESSONS: Lesson[] = [
     id: 'values',
     icon: '⚖️',
     title: 'Taşların değeri',
-    summary: 'Hangi taş ne kadar değerli? Takas yaparken buna bak.',
     steps: [
       {
         text: 'Her taşın bir değeri vardır: piyon 1, at 3, fil 3, kale 5, vezir 9. Şahın değeri biçilemez: şahını kaybeden oyunu kaybeder.',
@@ -56,7 +55,6 @@ export const CHESS_LESSONS: Lesson[] = [
     id: 'hanging',
     icon: '🛡️',
     title: 'Korumasız taşlar',
-    summary: 'Saldırı altındaki taşını kurtar, rakibin bıraktığı taşı al.',
     steps: [
       {
         text: 'Korumasız taş: rakibin saldırdığı ama senin hiçbir taşının korumadığı taş. Rakip onu bedavaya alabilir.',
@@ -87,7 +85,6 @@ export const CHESS_LESSONS: Lesson[] = [
     id: 'fork',
     icon: '🍴',
     title: 'Çatal',
-    summary: 'Bir taşla aynı anda iki taşa saldır.',
     steps: [
       {
         text: 'Çatal: bir taşın aynı anda iki rakip taşa saldırması. Rakip ikisini birden kurtaramaz, biri gider. Atlar çatal yapmakta çok iyidir.',
@@ -118,7 +115,6 @@ export const CHESS_LESSONS: Lesson[] = [
     id: 'pin',
     icon: '📌',
     title: 'Açmaz',
-    summary: 'Arkasında değerli taş olan bir taşı yerine çivile.',
     steps: [
       {
         text: 'Açmaz: bir taş kıpırdarsa arkasındaki daha değerli taş alınır. Burada siyah at kıpırdayamaz, çünkü arkasında şahı var.',
@@ -149,7 +145,6 @@ export const CHESS_LESSONS: Lesson[] = [
     id: 'opening',
     icon: '🏁',
     title: 'Açılışın üç kuralı',
-    summary: 'Merkezi tut, taşlarını oyuna sok, rok yap.',
     steps: [
       {
         text: 'Oyunun başında üç şey yap: 1) Merkezi tut (e4, d4, e5, d5). 2) Atlarını ve fillerini oyuna sok. 3) Rok yaparak şahını güvenceye al.',
@@ -185,7 +180,6 @@ export const CHESS_LESSONS: Lesson[] = [
     id: 'mate',
     icon: '👑',
     title: 'Tek hamlede mat',
-    summary: 'Şahı kaçacak yer bırakmadan sıkıştır.',
     steps: [
       {
         text: 'Mat: şah saldırı altında ve kaçacak yeri yok. Mat oyunu hemen bitirir. Hamle yapmadan önce rakibi mat edebilir misin diye bak.',

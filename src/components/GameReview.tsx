@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Captures from './Captures'
 import ClassIcon, { CLASS_GLYPHS } from './ClassIcon'
 import EvalBar from './EvalBar'
@@ -16,25 +16,14 @@ import { cachedQuickAnalysis, quickAnalysis } from '../core/analysis/quick'
 import { sortedErrorTypes } from '../core/analysis/summary'
 import type { GameAnalysis, MoveAnalysis } from '../core/analysis/types'
 import { CLASSIFICATION_INFO, isErrorClass, type Classification } from '../core/classify'
-import { EVAL_HINT, endedEval, evalBarText, evalFor, evalText, evalWin, evalWords, type Eval } from '../core/evalScore'
+import { endedEval, evalBarText, evalFor, evalText, evalWin, evalWords, type Eval } from '../core/evalScore'
 import { findOpening } from '../core/openings'
-import {
-  MODE_LABELS,
-  OUTCOME_LABELS,
-  START_PHASE_LABELS,
-  dotColor,
-  duoResultText,
-  formatDate,
-  matchTitle,
-  modeSummary,
-  outcomeFor,
-  recordStartNote,
-} from '../core/records'
+import { OUTCOME_LABELS, dotColor, duoResultText, opponentName, outcomeFor } from '../core/records'
 import { moveSound } from '../core/sound'
 import { gamePoints, signed } from '../core/stats/points'
-import { PHASE_LABELS, opposite, type BoardMark, type EngineLine, type GameModule, type GamePhase, type MoverResult, type Side } from '../core/types'
+import { opposite, type BoardMark, type EngineLine, type GameModule, type GamePhase, type MoverResult, type Side } from '../core/types'
 import { getGame } from '../db/db'
-import type { GameRecord, GameSource } from '../db/types'
+import type { GameRecord } from '../db/types'
 
 /**
  * The user's own inaccuracies, mistakes and blunders (both players' in two-player games): shown
@@ -54,8 +43,6 @@ const SUMMARY_GROUPS: Classification[][] = [
 const ALWAYS_LISTED = new Set<Classification>(['brilliant', 'great', 'best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'])
 
 const PHASE_ORDER: GamePhase[] = ['opening', 'middlegame', 'endgame']
-
-const SOURCE_LABELS: Record<GameSource, string> = { play: '', pgn: 'PGN', chesscom: 'Chess.com', sgf: 'SGF' }
 
 /** A move the user tried on the analysis board. */
 interface TriedMove {
@@ -230,21 +217,21 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
 
   const accuracy = useMemo(() => (analysis ? gameAccuracy(analysis.moves) : null), [analysis])
 
-  // The graph: the user's chances position by position, and where each part of the game begins.
+  // The graph: the user's chances position by position, and where the later parts of the game begin.
   const graph = useMemo(() => {
     if (!analysis || analysis.moves.length === 0) return null
     const list = analysis.moves
     const values = [list[0].winBefore ?? 50]
     for (const move of list) values.push(move.winAfter ?? values[values.length - 1])
-    const phases: { index: number; label: string }[] = []
-    let reached = -1
+    const phases: number[] = []
+    let reached = 0
     for (let i = 0; i <= list.length; i++) {
       const position = i < list.length ? list[i].before : list[list.length - 1].after
       const phase = module.phaseOf?.(position, i)
       const order = phase ? PHASE_ORDER.indexOf(phase) : 0
       if (order > reached) {
         reached = order
-        phases.push({ index: i, label: PHASE_LABELS[phase ?? 'opening'] })
+        phases.push(i)
       }
     }
     const marks = list
@@ -442,20 +429,19 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
 
   if (record === undefined) {
     return (
-      <div className="page">
+      <div className="page fit-page">
         {topBar(`${module.name} · Analiz`)}
-        <p className="muted center">Yükleniyor…</p>
+        <p className="center">Yükleniyor…</p>
       </div>
     )
   }
 
   if (record === null) {
     return (
-      <div className="page">
+      <div className="page fit-page">
         {topBar(`${module.name} · Analiz`)}
-        <section className="card">
+        <section className="card center-card">
           <h2>Oyun bulunamadı</h2>
-          <p className="muted">Bu oyun kayıtlı değil. Oyunlar listesine dönüp başka bir oyun seçebilirsin.</p>
         </section>
       </div>
     )
@@ -464,16 +450,15 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
   if (!analysis && !analysable(module, record.record)) {
     const points = gamePoints(record).total
     return (
-      <div className="page">
+      <div className="page fit-page">
         {topBar(`${module.name} · Analiz`)}
-        <section className="card analysis-progress">
+        <section className="card center-card">
           <h2>
             {record.names.w} – {record.names.b}
           </h2>
           <p>{module.noAnalysisNote ?? 'Bu oyunun hamleleri analiz edilmiyor.'}</p>
-          <p className="muted small">
-            Sonuç:{' '}
-            {duo ? duoResultText(record.result, names) : `${OUTCOME_LABELS[outcomeFor(record.result, record.userSide)]} · ${signed(points)} puan`}
+          <p>
+            <strong>{duo ? duoResultText(record.result, names) : `${OUTCOME_LABELS[outcomeFor(record.result, record.userSide)]} · ${signed(points)} puan`}</strong>
           </p>
           <a className="btn" href={`#/${module.slug}/analiz`}>
             Oyunlara dön
@@ -500,14 +485,6 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
     variation ? [...moves.slice(0, variation.base.index), ...variation.moves.slice(0, variation.at)] : moves.slice(0, index),
   )
   const hasErrors = moves.some((m) => isError(m, duo))
-  const source = SOURCE_LABELS[record.source]
-  const meta = [
-    formatDate(record.playedAt ?? record.createdAt),
-    source || (record.mode ? MODE_LABELS[record.mode] : ''),
-    record.prepPlies && record.startPhase ? START_PHASE_LABELS[record.startPhase] : '',
-  ]
-    .filter(Boolean)
-    .join(' · ')
   // Tall boards carry the summary over them; wide ones (Mangala) have it below.
   const overBoard = !module.wideBoard
   const canPlay = Boolean(analysis) && !summaryOpen && !boardEnded
@@ -532,7 +509,6 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
           names={duo ? names : null}
           variation={variation}
           evals={triedEvals}
-          judging={searching}
           onPick={(at) => setVariation({ ...variation, at })}
           onLeave={() => setVariation(null)}
         />
@@ -541,7 +517,7 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
           module={module}
           names={duo ? names : null}
           move={current}
-          handOver={current?.prep && current.ply === prepPlies - 1 ? (record.startPhase ?? 'middlegame') : null}
+          handOver={ply === prepPlies - 1}
           showBefore={showBefore}
           onToggle={() => setShowAfter((value) => !value)}
         />
@@ -568,9 +544,7 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
     <EvalGraph values={graph.values} current={index} marks={graph.marks} phases={graph.phases} prep={prepPlies} onSelect={(i) => go(i - 1)} />
   ) : null
   const listArea = analysis ? <MoveList layout={module.moveListLayout} moves={items} current={variation ? -1 : ply} onSelect={go} /> : null
-  const detailsArea = analysis ? (
-    <Details module={module} analysis={analysis} record={record} modeLine={[modeSummary(record), recordStartNote(record)].filter(Boolean).join(' ') || null} />
-  ) : null
+  const detailsArea = analysis ? <Details module={module} analysis={analysis} record={record} /> : null
   const tabs = (list: ReviewTab[], shown: ReviewTab) => (
     <div className="review-tabs" role="tablist" aria-label="Analiz bölümleri">
       {list.map((id) => (
@@ -602,7 +576,7 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
       </button>
       {summaryOpen ? (
         <button type="button" className="review-main-btn" onClick={() => go(ply < 0 ? Math.max(0, prepPlies - 1) : ply)}>
-          Hamle hamle incele
+          İncele
         </button>
       ) : variation ? (
         <button type="button" className="review-main-btn" onClick={() => setVariation(null)}>
@@ -618,14 +592,10 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
 
   return (
     <div className={`page review-page ${wide ? 'wide-layout' : 'narrow-layout'}${module.wideBoard ? ' wideboard' : ''}`}>
-      {topBar(
-        matchTitle(record),
-        duo ? (
-          <span className={`result-chip ${record.result === '1/2-1/2' ? 'draw' : 'win'}`}>{duoResultText(record.result, names)}</span>
-        ) : (
-          <span className={`result-chip ${outcome}`}>{OUTCOME_LABELS[outcome]}</span>
-        ),
-      )}
+      {/* Two players' names are beside the board, so the title says how their game ended. */}
+      {duo
+        ? topBar(duoResultText(record.result, names))
+        : topBar(opponentName(record), <span className={`result-chip ${outcome}`}>{OUTCOME_LABELS[outcome]}</span>)}
       <AnalysisStatus analysis={analysis} job={job} upgraded={upgraded} />
       <div className="review-body">
         <div className="review-board-col">
@@ -633,7 +603,6 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
             <span className="player-dot" data-color={dotColor(module, opponentSide)} />
             {record.names[opponentSide]}
             <Captures info={captures?.[opponentSide]} you={false} />
-            <span className="review-meta">{meta}</span>
           </div>
           <div className="board-with-bar review-board-row">
             <EvalBar
@@ -715,6 +684,12 @@ export default function GameReview({ game: module, gameId, initialPly }: GameRev
   )
 }
 
+/** A move with whose it is: "Sen · 12. Vxf7"; in two-player games with the player's name. */
+function ownedTitle(module: GameModule, names: Record<Side, string> | null, move: MoveAnalysis): string {
+  const owner = names ? names[move.side] : move.isUserMove ? 'Sen' : 'Rakip'
+  return `${owner} · ${module.moveTitle(move.ply, move.side, move.label)}`
+}
+
 /**
  * The moves the user tried on the board, each judged like the game's moves (class, explanation and
  * score); tapping one shows the board after it.
@@ -724,7 +699,6 @@ function TryBar({
   names,
   variation,
   evals,
-  judging,
   onPick,
   onLeave,
 }: {
@@ -734,8 +708,6 @@ function TryBar({
   variation: Variation
   /** The judgement of each tried move, null while the engine is still looking. */
   evals: (MoveAnalysis | null)[]
-  /** The engine is at work (not waiting for the quick analysis). */
-  judging: boolean
   onPick: (at: number) => void
   onLeave: () => void
 }) {
@@ -745,10 +717,7 @@ function TryBar({
   const info = judged?.classification ? CLASSIFICATION_INFO[judged.classification] : null
   return (
     <section className="review-bar trying" aria-live="polite">
-      <div className="rb-head">
-        <strong className="rb-title">Kendi denemen</strong>
-        <span className="rb-owner">oyundaki hamleler değişmez</span>
-      </div>
+      <strong className="rb-title">Kendi denemen</strong>
       <div className="try-moves">
         <button type="button" className={`try-move start${variation.at === 0 ? ' on' : ''}`} onClick={() => onPick(0)}>
           Başlangıç
@@ -772,9 +741,8 @@ function TryBar({
         <div className={`try-eval ${info.className}`}>
           <div className="rb-head">
             <ClassIcon classification={judged.classification} />
-            <strong className="rb-title">{module.moveTitle(judged.ply, judged.side, judged.label)}</strong>
+            <strong className="rb-title">{ownedTitle(module, names, judged)}</strong>
             <span className={`rb-class c-${judged.classification}`}>{info.label}</span>
-            <span className="rb-owner">{names ? `${names[judged.side]} yerine` : judged.isUserMove ? 'senin tarafın' : 'rakibin yerine'}</span>
           </div>
           {judged.explanation && <p className="rb-text">{judged.explanation}</p>}
           <p className="rb-win">
@@ -782,7 +750,7 @@ function TryBar({
           </p>
         </div>
       ) : (
-        shown && <p className="rb-text try-wait">{judging ? 'Hamlen değerlendiriliyor…' : 'Hamlen, hızlı analiz bitince değerlendirilecek.'}</p>
+        shown && <p className="rb-text try-wait">Değerlendiriliyor…</p>
       )}
       {last.ended && variation.at === variation.moves.length && (
         <p className="rb-text">{last.ended === 'win' ? 'Bu hamle oyunu kazandırıyor.' : last.ended === 'loss' ? 'Bu hamleyle oyun kaybediliyor.' : 'Bu hamleyle oyun berabere bitiyor.'}</p>
@@ -830,18 +798,15 @@ function EngineLines({
     () => (view ? view.lines.filter((line) => line.pv[0]).map((line) => describeLine(module, position, line, turn, names ? turn : userSide, names)) : []),
     [module, position, turn, userSide, names, view],
   )
-  let status: string
-  if (!on) status = 'kapalı'
-  else if (waiting) status = 'hızlı analiz bitince başlar'
-  else if (ended) status = 'oyun bitti'
-  else if (!view || view.lines.length === 0) status = view && !view.thinking ? 'hamle yok' : 'düşünüyor…'
-  else status = view.thinking ? 'daha derine bakıyor…' : 'hazır'
+  // Said only when there are no lines to show.
+  let status = ''
+  if (on && lines.length === 0) status = ended ? 'Oyun bitti' : waiting || !view || view.thinking ? 'Düşünüyor…' : 'Hamle yok'
 
   return (
     <section className="engine-panel" aria-label="Motorun önerileri">
       <div className="ep-head">
         <strong>Motor</strong>
-        <span className="ep-status">{status}</span>
+        {status && <span className="ep-status">{status}</span>}
         {on && !ended && (
           <span className={`ep-turn${!names && turn === userSide ? ' mine' : ''}`}>
             {names ? `Sıra: ${names[turn]}` : turn === userSide ? 'Sıra sende' : 'Sıra rakipte'}
@@ -865,15 +830,6 @@ function EngineLines({
         <button type="button" className="rb-toggle" onClick={() => onPlay(module.pass!.move)}>
           Pas geç
         </button>
-      )}
-      {module.pointScores ? (
-        <p className="ep-note" title="Puan: o yoldan gidilirse durum. Artı beyaz, eksi siyah önde demek; M3: 3 hamlede mat. Satıra dokununca ilk hamlesi tahtada oynanır.">
-          Puan: {EVAL_HINT}
-        </p>
-      ) : (
-        <p className="ep-note" title="Yüzde: o yoldan gidilirse kazanma şansı. Satıra dokununca ilk hamlesi tahtada oynanır.">
-          Yüzde: o yoldan {names ? 'sırası gelenin kazanma şansı' : 'senin kazanma şansın'} · satıra dokun: ilk hamlesi oynanır
-        </p>
       )}
     </section>
   )
@@ -917,18 +873,18 @@ function AnalysisStatus({ analysis, job, upgraded }: { analysis: GameAnalysis | 
   if (upgraded && analysis && !analysis.quick) {
     return (
       <p className="review-status done" role="status">
-        ✓ Ayrıntılı analiz bitti, sonuçlar güncellendi.
+        ✓ Ayrıntılı analiz bitti
       </p>
     )
   }
   if (!analysis?.quick) return null
   const pct = job && job.status === 'running' && job.total > 0 ? Math.round((job.done / job.total) * 100) : null
-  let text = 'Ayrıntılı analiz sırada.'
-  if (job?.status === 'error') text = 'Ayrıntılı analiz yapılamadı; hızlı analiz gösteriliyor.'
-  else if (pct !== null) text = `Ayrıntılı analiz sürüyor: %${pct}`
+  let text = 'Ayrıntılı analiz sırada'
+  if (job?.status === 'error') text = 'Ayrıntılı analiz yapılamadı'
+  else if (pct !== null) text = `Ayrıntılı analiz: %${pct}`
   return (
     <p className="review-status" role="status">
-      <span className="review-status-tag">⚡ Hızlı analiz</span> {text}
+      {text}
       {pct !== null && (
         <span className="review-status-bar" aria-hidden="true">
           <span style={{ width: `${pct}%` }} />
@@ -973,7 +929,6 @@ function Summary({
             <div className="progress-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
               <div style={{ width: `${pct}%` }} />
             </div>
-            <p className="rs-note">Hızlı analiz birkaç saniye sürer. Ayrıntılı analiz arka planda devam eder; sayfadan çıksan da kaydedilir.</p>
           </>
         )}
       </section>
@@ -984,9 +939,7 @@ function Summary({
   const openingLink = opening && (
     <a className="rs-opening" href={opening.href}>
       <span className="class-icon ci-book small" aria-hidden="true" />
-      <span>
-        Açılış: <strong>{opening.name}</strong>
-      </span>
+      <strong>{opening.name}</strong>
     </a>
   )
 
@@ -1010,14 +963,15 @@ function Summary({
       <section className="review-summary duo" aria-label="Oyun özeti">
         <div className="rs-duo-head">
           {sides.map((side) => (
-            <div key={side} className="rs-player">
-              <span className="rs-player-name">
-                <span className="player-dot" data-color={players.colors[side]} /> {players.names[side]}
-              </span>
-              <strong>{value[side] != null ? accuracyText(value[side]) : '–'}</strong>
-              <span className="rs-player-note">doğruluk</span>
-            </div>
+            <span key={side} className="rs-player-name">
+              <span className="player-dot" data-color={players.colors[side]} /> {players.names[side]}
+            </span>
           ))}
+        </div>
+        <div className="rs-duo-accuracy">
+          <strong>{value.w != null ? accuracyText(value.w) : '–'}</strong>
+          <span>Doğruluk</span>
+          <strong>{value.b != null ? accuracyText(value.b) : '–'}</strong>
         </div>
         {openingLink}
         {SUMMARY_GROUPS.map((group, i) => (
@@ -1044,7 +998,7 @@ function Summary({
     <section className="review-summary" aria-label="Oyun özeti">
       <div className="rs-accuracy">
         <strong>{accuracy?.user != null ? accuracyText(accuracy.user) : '–'}</strong>
-        <span>Doğruluğun{accuracy?.opponent != null && ` · rakibin ${accuracyText(accuracy.opponent)}`}</span>
+        <span>Doğruluk{accuracy?.opponent != null && ` · rakip ${accuracyText(accuracy.opponent)}`}</span>
       </div>
       {openingLink}
       {SUMMARY_GROUPS.map((group, i) => (
@@ -1079,46 +1033,36 @@ function MoveBar({
   /** Two-player games: the players' names. */
   names: Record<Side, string> | null
   move: MoveAnalysis | null
-  /** The computers' last move before the game was handed over: the part of the game it started from. */
-  handOver: GamePhase | null
+  /** The computers' last move before the game was handed over. */
+  handOver: boolean
   showBefore: boolean
   onToggle: () => void
 }) {
   if (!move) {
     return (
       <section className="review-bar start">
-        <p className="rb-text">Oyunun başı. ▶ ile hamle hamle ilerle ya da tahtada kendi hamleni dene: motor o pozisyonu inceler.</p>
+        <strong className="rb-title">Oyunun başı</strong>
       </section>
     )
   }
 
-  const title = module.moveTitle(move.ply, move.side, move.label)
   if (move.prep) {
     return (
       <section className="review-bar prep">
-        <div className="rb-head">
-          <strong className="rb-title">{title}</strong>
-          <span className="rb-owner">Bilgisayarların hamlesi</span>
-        </div>
-        <p className="rb-text">
-          {handOver
-            ? `Oyun bu pozisyonda ${handOver === 'endgame' ? 'oyun sonundan' : 'oyun ortasından'} ${names ? 'size' : 'sana'} geçti. ▶ ile ${names ? 'sizin' : 'senin'} hamlelerine geç.`
-            : 'Bu hamleyi, oyunu hazırlayan iki bilgisayar oynadı. Değerlendirilmez ve puana sayılmaz.'}
-        </p>
+        <strong className="rb-title">Bilgisayar · {module.moveTitle(move.ply, move.side, move.label)}</strong>
+        {handOver && <p className="rb-text">Oyun burada {names ? 'size' : 'sana'} geçti.</p>}
         <p className="rb-win">
           <EvalChange game={module} move={move} change={false} />
         </p>
       </section>
     )
   }
-  const owner = names ? `${names[move.side]} oynadı` : move.isUserMove ? 'Senin hamlen' : 'Rakibin hamlesi'
+  const title = ownedTitle(module, names, move)
   if (!move.classification) {
     return (
       <section className="review-bar">
-        <div className="rb-head">
-          <strong className="rb-title">{title}</strong>
-        </div>
-        <p className="rb-text">{owner}. Bu hamle değerlendirilemedi.</p>
+        <strong className="rb-title">{title}</strong>
+        <p className="rb-text">Bu hamle değerlendirilemedi.</p>
       </section>
     )
   }
@@ -1126,6 +1070,7 @@ function MoveBar({
   const info = CLASSIFICATION_INFO[move.classification]
   const error = isErrorClass(move.classification)
   const userError = error && (Boolean(names) || move.isUserMove) && Boolean(move.bestMove)
+  const reply = error && !move.isUserMove && move.replyMove ? module.playAt(move.after, move.replyMove)?.label : undefined
 
   return (
     <section className={`review-bar ${info.className}`} aria-live="polite">
@@ -1133,7 +1078,6 @@ function MoveBar({
         <ClassIcon classification={move.classification} />
         <strong className="rb-title">{title}</strong>
         <span className={`rb-class c-${move.classification}`}>{info.label}</span>
-        <span className="rb-owner">{owner}</span>
       </div>
       {move.explanation && <p className="rb-text">{move.explanation}</p>}
       <p className="rb-win">
@@ -1141,120 +1085,69 @@ function MoveBar({
       </p>
       {userError && (
         <div className="rb-actions">
-          {showBefore && (
-            <span className="arrow-legend small">
-              <span className="legend-dot played" /> {names ? 'oynanan' : 'senin hamlen'} <span className="legend-dot best" /> daha iyisi:{' '}
-              {move.bestLabel}
-            </span>
-          )}
+          <span className="rb-better">
+            <span className="legend-dot best" /> Daha iyisi: <strong>{move.bestLabel}</strong>
+          </span>
           <button type="button" className="rb-toggle" onClick={onToggle}>
-            {names
-              ? showBefore
-                ? 'Hamleden sonrasını göster'
-                : 'Hamleden öncesini göster'
-              : showBefore
-                ? 'Hamlenden sonrasını göster'
-                : 'Hamlenden öncesini göster'}
+            {showBefore ? 'Hamleden sonrasını göster' : 'Hamleden öncesini göster'}
           </button>
         </div>
       )}
-      {error && !move.isUserMove && move.replyMove && (
-        <p className="arrow-legend small">
-          <span className="legend-dot best first" /> yeşil işaret: senin en iyi cevabın
+      {reply && (
+        <p className="rb-better">
+          <span className="legend-dot best" /> En iyi cevap: <strong>{reply}</strong>
         </p>
       )}
     </section>
   )
 }
 
-/** Below the moves: points, the error types of the game and the puzzles it gave. */
-function Details({ module, analysis, record, modeLine }: { module: GameModule; analysis: GameAnalysis; record: GameRecord; modeLine: string | null }) {
-  const points = gamePoints({ ...record, analysis })
-  const { counts, errorTypes, topErrorType, opponentCounts: opponent } = analysis.summary
-  const errors = counts.mistake + counts.blunder
-  const labelOf = (id: string) => module.errorTypes.find((t) => t.id === id)?.label ?? id
-  const types = sortedErrorTypes(
-    errorTypes,
-    module.errorTypes.map((t) => t.id),
-  )
-
-  if (record.twoPlayer) {
-    // Two players: each one's errors and most frequent error type; no points and no puzzles.
-    const sides: Side[] = ['w', 'b']
+/** Below the moves: the game's points and the user's errors by type (each player's, in two-player games). */
+function Details({ module, analysis, record }: { module: GameModule; analysis: GameAnalysis; record: GameRecord }) {
+  if (!record.twoPlayer) {
     return (
       <section className="review-details">
-        <h2>Oyun özeti</h2>
-        {modeLine && <p className="muted small">{modeLine}</p>}
-        {sides.map((side) => {
-          const own = analysis.moves.filter((m) => m.side === side)
-          const count = (c: Classification) => own.filter((m) => m.classification === c).length
-          const kinds: Record<string, number> = {}
-          for (const m of own) {
-            if ((m.classification === 'mistake' || m.classification === 'blunder') && m.errorType) kinds[m.errorType] = (kinds[m.errorType] ?? 0) + 1
-          }
-          const top = sortedErrorTypes(
-            kinds,
-            module.errorTypes.map((t) => t.id),
-          )[0]
-          return (
-            <p key={side}>
-              <span className="player-dot" data-color={dotColor(module, side)} /> <strong>{record.names[side]}</strong>: {count('inaccuracy')} yanlışlık,{' '}
-              {count('mistake')} hata, {count('blunder')} büyük hata.
-              {top && (
-                <>
-                  {' '}
-                  En sık hata türü: <strong>{labelOf(top[0])}</strong> ({top[1]} kez).
-                </>
-              )}
-            </p>
-          )
-        })}
-        <p className="muted small">İki kişilik oyunlar puana, düzeye ve bulmaca bankasına sayılmaz.</p>
+        <h2>⭐ {signed(gamePoints({ ...record, analysis }).total)} puan</h2>
+        <h3>Hataların</h3>
+        <ErrorTypes module={module} kinds={analysis.summary.errorTypes} />
       </section>
     )
   }
-
+  const sides: Side[] = ['w', 'b']
   return (
     <section className="review-details">
-      <h2>Oyun özeti</h2>
-      {modeLine && <p className="muted small">{modeLine}</p>}
-      <p>
-        ⭐ Bu oyunun puanı{analysis.quick ? ' (yaklaşık)' : ''}: <strong>{signed(points.total)}</strong>{' '}
-        <span className="muted small">
-          (hamleler {signed(points.moves)}
-          {points.result !== 0 && `, sonuç ${signed(points.result)}`})
-        </span>
-      </p>
-      {opponent && (
-        <p className="muted small">
-          Rakibin: {opponent.inaccuracy} yanlışlık, {opponent.mistake} hata, {opponent.blunder} büyük hata.
-        </p>
-      )}
-      {errors === 0 ? (
-        <p>Bu oyunda hata ya da büyük hata yapmadın. Harika!</p>
-      ) : (
-        <>
-          {topErrorType && (
-            <p>
-              En sık yaptığın hata türü: <strong>{labelOf(topErrorType)}</strong> ({errorTypes[topErrorType]} kez)
-            </p>
-          )}
-          {types.length > 1 && (
-            <ul className="error-type-list">
-              {types.map(([type, count]) => (
-                <li key={type}>
-                  {labelOf(type)}: {count}
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="muted small">
-            {analysis.quick
-              ? 'Hatalarından bulmacalar, ayrıntılı analiz bitince bulmaca bankana eklenir.'
-              : `Bu oyundaki ${errors} hata ve büyük hata bulmaca bankana eklendi. Bulmaca bölümünde tekrar çözebilirsin.`}
-          </p>
-        </>
-      )}
+      <h2>Hatalar</h2>
+      {sides.map((side) => {
+        const kinds: Record<string, number> = {}
+        for (const move of analysis.moves) {
+          const error = move.classification === 'mistake' || move.classification === 'blunder'
+          if (move.side === side && error && move.errorType) kinds[move.errorType] = (kinds[move.errorType] ?? 0) + 1
+        }
+        return (
+          <Fragment key={side}>
+            <h3>
+              <span className="player-dot" data-color={dotColor(module, side)} /> {record.names[side]}
+            </h3>
+            <ErrorTypes module={module} kinds={kinds} />
+          </Fragment>
+        )
+      })}
     </section>
+  )
+}
+
+/** Mistakes and blunders by type, the most frequent first. */
+function ErrorTypes({ module, kinds }: { module: GameModule; kinds: Record<string, number> }) {
+  const ids = module.errorTypes.map((t) => t.id)
+  const types = sortedErrorTypes(kinds, ids)
+  if (types.length === 0) return <p>Hiç hata yok</p>
+  return (
+    <ul className="error-type-list">
+      {types.map(([type, count]) => (
+        <li key={type}>
+          {module.errorTypes.find((t) => t.id === type)?.label ?? type} <strong>{count}</strong>
+        </li>
+      ))}
+    </ul>
   )
 }

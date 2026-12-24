@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { duoResultText, matchTitle, modeSummary, playerName } from './records'
+import { duoResultText, opponentName, playerName } from './records'
 
 describe('two-player records', () => {
   const names = { w: 'Ali', b: 'Ayşe' }
@@ -11,9 +11,10 @@ describe('two-player records', () => {
     expect(duoResultText('*', names)).toBe('Sonuç yok')
   })
 
-  it('titles a game by both names, and a game against the computer by the opponent', () => {
-    expect(matchTitle({ names, userSide: 'w', twoPlayer: true })).toBe('Ali – Ayşe')
-    expect(matchTitle({ names: { w: 'Bilgisayar', b: 'Sen' }, userSide: 'b' })).toBe('vs. Bilgisayar')
+  it('names the opponent, a computer one by its level', () => {
+    expect(opponentName({ names: { w: 'magnus', b: 'Sen' }, userSide: 'b' })).toBe('magnus')
+    expect(opponentName({ names: { w: 'Sen', b: 'Stockfish (Çok kolay)' }, userSide: 'w' })).toBe('Çok kolay bot')
+    expect(opponentName({ names: { w: 'Bilgisayar (Orta+)', b: 'Sen' }, userSide: 'b' })).toBe('Orta+ bot')
   })
 
   it("uses the side's own name when a player leaves the name empty", () => {
@@ -21,9 +22,5 @@ describe('two-player records', () => {
     expect(playerName({ w: '  Ali ', b: '' }, 'w', labels)).toBe('Ali')
     expect(playerName({ w: 'Ali', b: '   ' }, 'b', labels)).toBe('Siyah')
     expect(playerName(undefined, 'b', labels)).toBe('Siyah')
-  })
-
-  it('tells in the summary that two people played', () => {
-    expect(modeSummary({ twoPlayer: true, mode: 'learn' })).toBe('İki kişi aynı cihazda oynandı · Öğrenme modu.')
   })
 })

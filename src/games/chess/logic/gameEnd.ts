@@ -14,13 +14,13 @@ export function detectGameEnd(game: Chess, userColor: Color): GameEnd | null {
   if (game.isCheckmate()) {
     const loser = game.turn()
     return loser === userColor
-      ? { result: lossResult(loser), outcome: 'loss', title: 'Mat oldun', detail: 'Bu sefer olmadı. Analizde nerede işlerin ters gittiğine bakalım.' }
-      : { result: lossResult(loser), outcome: 'win', title: 'Kazandın!', detail: 'Rakibini mat ettin. Tebrikler!' }
+      ? { result: lossResult(loser), outcome: 'loss', title: 'Mat oldun', detail: '' }
+      : { result: lossResult(loser), outcome: 'win', title: 'Kazandın!', detail: 'Rakibini mat ettin.' }
   }
-  if (game.isStalemate()) return draw('Pat: sırası gelen tarafın yasal hamlesi yok ama şahı tehdit altında değil.')
-  if (game.isInsufficientMaterial()) return draw('Tahtada mat etmeye yetecek taş kalmadı.')
+  if (game.isStalemate()) return draw('Pat: oynanacak hamle kalmadı.')
+  if (game.isInsufficientMaterial()) return draw('Mat etmeye yetecek taş kalmadı.')
   if (game.isThreefoldRepetition()) return draw('Aynı pozisyon üç kez tekrarlandı.')
-  if (game.isDrawByFiftyMoves()) return draw('50 hamle boyunca taş alınmadı ve piyon oynanmadı.')
+  if (game.isDrawByFiftyMoves()) return draw('50 hamledir taş alınmadı, piyon oynanmadı.')
   return null
 }
 

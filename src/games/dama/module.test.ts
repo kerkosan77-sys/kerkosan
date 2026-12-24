@@ -52,7 +52,7 @@ describe('Dama module', () => {
     const move = (from: typeof a, to: typeof a) => ({ code: 'x', label: 'x', side: from.turn, before: encode(from), after: encode(to) })
     const moves = [move(a, b), move(b, a), move(a, b), move(b, a), move(a, b), move(b, a)]
     const end = damaModule.end({ position: a, moves }, 'w')
-    expect(end).toMatchObject({ outcome: 'draw', detail: 'Aynı pozisyon üç kez tekrarlandı: oyun berabere.' })
+    expect(end).toMatchObject({ outcome: 'draw', detail: 'Aynı pozisyon üç kez tekrarlandı.' })
   })
 
   it('turns material into winning chances', () => {

@@ -8,8 +8,7 @@ import { QUIET_RIGHT_MOVE, explainSolution, pointChangeText, preventionText, win
 import { explainTry } from '../core/puzzles/explainTry'
 import { moveSound, sounds } from '../core/sound'
 import { dayKey, mixedOrder, todaysPuzzles } from '../core/puzzles/daily'
-import { BOX_INTERVAL_DAYS, boxCounts, duePuzzles, nextDueAt, relativeDay, schedule } from '../core/puzzles/leitner'
-import { formatDate, opponentName } from '../core/records'
+import { boxCounts, duePuzzles, schedule } from '../core/puzzles/leitner'
 import { PHASE_LABELS, type BoardMark, type GameModule, type GamePhase } from '../core/types'
 import { autoSave } from '../core/cloud'
 import { addAttempt, getGame, listPuzzles, savePuzzle } from '../db/db'
@@ -18,10 +17,10 @@ import type { AttemptResult, GameRecord, PuzzleRecord } from '../db/types'
 type Phase = 'loading' | 'empty' | 'menu' | 'solving' | 'finished'
 type Section = GamePhase | 'all'
 
-const SECTIONS: { id: GamePhase; icon: string; text: string }[] = [
-  { id: 'opening', icon: '🌱', text: 'İlk hamleler: taşlarını oyuna sokarken yaptığın hatalar.' },
-  { id: 'middlegame', icon: '⚔️', text: 'Oyunun en karışık yeri: taktikler ve saldırılar.' },
-  { id: 'endgame', icon: '🏁', text: 'Az taş kaldığında: oyunu bitirmeyi öğren.' },
+const SECTIONS: { id: GamePhase; icon: string }[] = [
+  { id: 'opening', icon: '🌱' },
+  { id: 'middlegame', icon: '⚔️' },
+  { id: 'endgame', icon: '🏁' },
 ]
 
 export default function Puzzles({ game }: { game: GameModule }) {
@@ -76,39 +75,32 @@ export default function Puzzles({ game }: { game: GameModule }) {
 
   let content
   if (phase === 'loading') {
-    content = <p className="muted center">Yükleniyor…</p>
+    content = <p className="center">Yükleniyor…</p>
   } else if (phase === 'empty') {
     content = <EmptyBank game={game} />
   } else if (phase === 'menu') {
     content = <SectionMenu game={game} puzzles={all} phaseOf={phaseOf} onStart={begin} />
   } else if (phase === 'finished') {
-    content = <FinishedScreen game={game} section={section} puzzles={all} results={results} onBack={() => setPhase('menu')} />
+    content = <FinishedScreen game={game} section={section} results={results} onBack={() => setPhase('menu')} />
   } else {
     const puzzle = queue[index]
-    content = (
-      <>
-        <div className="puzzle-section-bar">
-          <button type="button" className="btn subtle small-btn" onClick={() => setPhase('menu')}>
-            ← Bölümler
-          </button>
-          <span className="muted small">{section === 'all' ? 'Günün bulmacaları' : PHASE_LABELS[section]}</span>
-        </div>
+    return (
+      <div className="page">
+        <TopBar title={`Bulmaca ${index + 1} / ${queue.length}`} onBack={() => setPhase('menu')} backLabel="Bölümler" />
         <PuzzleSolver
           key={puzzle.id}
           game={game}
           puzzle={puzzle}
-          number={index + 1}
-          total={queue.length}
           isLast={index + 1 >= queue.length}
           onReviewed={handleReviewed}
           onNext={next}
         />
-      </>
+      </div>
     )
   }
 
   return (
-    <div className="page">
+    <div className="page fit-page">
       <TopBar title={`${game.name} · Bulmaca`} />
       {content}
     </div>
@@ -131,40 +123,24 @@ function SectionMenu({
   onStart: (section: Section) => void
 }) {
   const now = Date.now()
-  const allDue = duePuzzles(puzzles, now).length
   const today = todaysPuzzles(puzzles, now, game.id).length
-  const next = nextDueAt(puzzles, now)
   return (
-    <div className="puzzle-menu">
-      <section className="card puzzle-today">
+    <div className="narrow fit-body">
+      <section className="card">
         {today > 0 ? (
           <>
-            <h2>{allDue > 0 ? `Bugün ${today} bulmaca seni bekliyor` : 'Günün bulmacaları hazır'}</h2>
-            <p className="muted">
-              {allDue > 0
-                ? today > allDue
-                  ? `Tekrar zamanı gelen ${allDue} bulmacaya, bugün için seçilen ${today - allDue} bulmaca eklendi. `
-                  : ''
-                : `Bugün tekrar zamanı gelen bulmaca yok; bankandan senin için ${today} bulmaca seçildi. `}
-              Bulmacalar karışık sırayla gelir; seçim ve sıra her gün değişir.
-            </p>
+            <h2>Bugün {today} bulmaca seni bekliyor</h2>
             <button type="button" className="btn primary big" onClick={() => onStart('all')}>
-              {allDue > 0 ? 'Bugünün bulmacalarına başla' : 'Günün bulmacalarını çöz'}
+              Başla
             </button>
           </>
         ) : (
-          <>
-            <h2>Bugünlük bulmacaların bitti</h2>
-            <p className="muted">
-              {next !== null ? <>Sıradaki bulmaca {relativeDay(next, now)} hazır olacak; yarın yeni bir seçim gelir. </> : null}
-              İstersen aşağıdan bir bölüm seçip yine de çözebilirsin.
-            </p>
-          </>
+          <h2>Bugünlük bulmacaların bitti</h2>
         )}
       </section>
 
-      <div className="section-cards">
-        {SECTIONS.map(({ id, icon, text }) => {
+      <div className="section-cards scroll-list">
+        {SECTIONS.map(({ id, icon }) => {
           const pool = puzzles.filter((p) => phaseOf(p) === id)
           const due = duePuzzles(pool, now).length
           return (
@@ -172,13 +148,7 @@ function SectionMenu({
               <span className="section-icon" aria-hidden="true">
                 {icon}
               </span>
-              <span className="section-text">
-                <strong>{PHASE_LABELS[id]}</strong>
-                <small>{text}</small>
-                <small className="section-count">
-                  {pool.length === 0 ? 'Henüz bulmaca yok' : `${pool.length} bulmaca${due > 0 ? ` · bugün ${due} tekrar` : ''}`}
-                </small>
-              </span>
+              <strong className="section-text">{PHASE_LABELS[id]}</strong>
               {due > 0 && <span className="count-badge">{due}</span>}
             </button>
           )
@@ -186,7 +156,6 @@ function SectionMenu({
       </div>
 
       <BoxOverview puzzles={puzzles} />
-      <p className="muted small center">Bulmacalar oyunlarındaki hatalardan kendiliğinden oluşur: her oyun bittiğinde analiz arka planda yapılır ve yeni bulmacalar buraya kaydedilir.</p>
     </div>
   )
 }
@@ -198,14 +167,12 @@ type Status = 'ready' | 'checking' | 'wrong' | 'solved' | 'failed'
 interface SolverProps {
   game: GameModule
   puzzle: PuzzleRecord
-  number: number
-  total: number
   isLast: boolean
   onReviewed: (updated: PuzzleRecord, result: AttemptResult) => void
   onNext: () => void
 }
 
-function PuzzleSolver({ game, puzzle, number, total, isLast, onReviewed, onNext }: SolverProps) {
+function PuzzleSolver({ game, puzzle, isLast, onReviewed, onNext }: SolverProps) {
   const Board = game.Board
   const startMove = puzzle.prevMove ?? null
   const [source, setSource] = useState<GameRecord | null>(null)
@@ -223,7 +190,6 @@ function PuzzleSolver({ game, puzzle, number, total, isLast, onReviewed, onNext 
   const [wrongText, setWrongText] = useState<string | null>(null)
   // One evaluator per puzzle: the best move's position is searched once, not again with every try.
   const evaluate = useMemo(() => engineEvaluator(game, game.engine('coach'), game.analysisDepth), [game, puzzle.id])
-  const [nextReview, setNextReview] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const alive = useRef(true)
   const timer = useRef<number | undefined>(undefined)
@@ -241,7 +207,6 @@ function PuzzleSolver({ game, puzzle, number, total, isLast, onReviewed, onNext 
     const now = Date.now()
     const next = schedule(puzzle, result === 'correct' ? 'correct' : 'wrong', now)
     const updated: PuzzleRecord = { ...puzzle, ...next, lastReviewedAt: now }
-    setNextReview(next.dueAt)
     await savePuzzle(updated)
     await addAttempt({ gameType: game.id, puzzleId: puzzle.id, at: now, result })
     // Saved to Google Drive a moment later (a run of puzzles goes together).
@@ -326,12 +291,6 @@ function PuzzleSolver({ game, puzzle, number, total, isLast, onReviewed, onNext 
   return (
     <div className={game.wideBoard ? 'game-layout wide' : 'game-layout'}>
       <div className="board-column">
-        <div className="puzzle-progress">
-          <span>
-            Bulmaca {number} / {total}
-          </span>
-          <span className="muted">Kutu {puzzle.box}</span>
-        </div>
         <Board
           id="puzzle-board"
           position={position}
@@ -344,30 +303,15 @@ function PuzzleSolver({ game, puzzle, number, total, isLast, onReviewed, onNext 
       </div>
 
       <aside className="side-panel">
-        <section className={`puzzle-card ${status}`}>
+        <section className={`puzzle-card panel-scroll ${status}`}>
           {!done && (
             <>
-              <h2>En iyi hamleyi bul</h2>
-              <p>Sıra sende ({game.sideLabels[puzzle.userSide]}).</p>
-              {status === 'checking' && <p className="muted">Kontrol ediliyor…</p>}
+              <h2>{game.sideLabels[puzzle.userSide]} oynar: en iyi hamleyi bul</h2>
+              {status === 'checking' && <p>Kontrol ediliyor…</p>}
               {(status === 'wrong' || status === 'ready') && wrongText && <p className="feedback wrong">{wrongText}</p>}
               {status === 'wrong' && answerLabel && !wrongText && <p className="feedback wrong">{answerLabel} olmadı.</p>}
-              {status === 'wrong' && wrongs + 1 >= HINT_AFTER && <p className="muted small">Sana bir ipucu veriyorum.</p>}
-              {status === 'ready' && wrongs > 0 && wrongs < HINT_AFTER && (
-                <p className="muted small">
-                  {wrongs}. deneme olmadı. {HINT_AFTER - wrongs === 1 ? 'Bir yanlış daha olursa ipucu gelecek.' : 'Düşün ve tekrar dene.'}
-                </p>
-              )}
               {showHint && <p className="feedback hint">{hint.text}</p>}
               {error && <p className="error-box">{error}</p>}
-              <button
-                type="button"
-                className="btn subtle"
-                disabled={status === 'checking' || status === 'wrong'}
-                onClick={() => revealSolution(null)}
-              >
-                Çözümü göster
-              </button>
             </>
           )}
 
@@ -375,58 +319,42 @@ function PuzzleSolver({ game, puzzle, number, total, isLast, onReviewed, onNext 
             <>
               <h2 className="feedback-title correct">Doğru! ✓</h2>
               <p>
-                {isBest ? (
-                  <>
-                    <strong>{answerLabel}</strong> en iyi hamleydi.
-                  </>
-                ) : (
-                  <>
-                    <strong>{answerLabel}</strong> oynadın.{' '}
-                    {equal
-                      ? `Bu hamle de en iyisi kadar iyi. Motorun önerisi: ${puzzle.bestLabel}.`
-                      : `İyi bir hamle, aynı işi görüyor. Motorun önerisi ${puzzle.bestLabel} biraz daha iyiydi.`}
-                  </>
-                )}
-                {wrongs >= HINT_AFTER ? ' (İpucuyla çözdün.)' : wrongs > 0 ? ` (${wrongs + 1}. denemede çözdün.)` : ''}
+                <strong>{answerLabel}</strong>{' '}
+                {isBest
+                  ? 'en iyi hamleydi.'
+                  : equal
+                    ? `de en iyisi kadar iyi. Motorun önerisi: ${puzzle.bestLabel}.`
+                    : `iyi bir hamle, aynı işi görüyor. Motorun önerisi ${puzzle.bestLabel} biraz daha iyiydi.`}
               </p>
             </>
           )}
 
-          {status === 'failed' && (
-            <>
-              <h2 className="feedback-title failed">Çözüm: {puzzle.bestLabel}</h2>
-              <p className="muted">Yeşil işaret doğru hamleyi gösteriyor{wrongMove ? ', kırmızı işaret senin denemeni' : ''}.</p>
-            </>
-          )}
+          {status === 'failed' && <h2 className="feedback-title failed">Çözüm: {puzzle.bestLabel}</h2>}
 
           {done && (
             <>
               <SolutionExplanation game={game} puzzle={puzzle} source={source} />
-              <div className="explain-block">
-                {others.length > 0 && (
-                  <p className="muted small">Kabul edilen diğer hamleler: {others.map((c) => c.label).join(', ')}</p>
-                )}
-              </div>
-              {nextReview !== null && (
-                <p className="muted small">Bu bulmaca {relativeDay(nextReview, Date.now())} tekrar gelecek.</p>
-              )}
-              <div className="button-row">
-                <button type="button" className="btn primary" onClick={onNext}>
-                  {isLast ? 'Bitir' : 'Sonraki bulmaca'}
-                </button>
-                <a className="btn" href={`#/${game.slug}/analiz/${puzzle.gameId}/${puzzle.ply}`}>
-                  Oyunda gör
-                </a>
-              </div>
+              {others.length > 0 && <p>Diğer iyi hamleler: {others.map((c) => c.label).join(', ')}</p>}
             </>
           )}
         </section>
 
-        {source && (
-          <p className="muted small puzzle-source">
-            Kaynak: vs {opponentName(source)} · {formatDate(source.playedAt ?? source.createdAt)}
-          </p>
-        )}
+        <div className="button-row">
+          {done ? (
+            <>
+              <button type="button" className="btn primary" onClick={onNext}>
+                {isLast ? 'Bitir' : 'Sonraki bulmaca'}
+              </button>
+              <a className="btn" href={`#/${game.slug}/analiz/${puzzle.gameId}/${puzzle.ply}`}>
+                Oyunda gör
+              </a>
+            </>
+          ) : (
+            <button type="button" className="btn" disabled={status === 'checking' || status === 'wrong'} onClick={() => revealSolution(null)}>
+              Çözümü göster
+            </button>
+          )}
+        </div>
       </aside>
     </div>
   )
@@ -434,20 +362,16 @@ function PuzzleSolver({ game, puzzle, number, total, isLast, onReviewed, onNext 
 
 // ---------------------------------------------------------------------------
 
+/** How many puzzles are in each repetition box (a puzzle moves up a box when it is solved). */
 function BoxOverview({ puzzles }: { puzzles: PuzzleRecord[] }) {
-  const counts = boxCounts(puzzles)
   return (
-    <div className="box-overview-wrap">
-      <div className="box-overview">
-        {counts.map((count, i) => (
-          <div key={i} className="box-cell">
-            <strong>{count}</strong>
-            <span>Kutu {i + 1}</span>
-            <small>{BOX_INTERVAL_DAYS[i]} gün</small>
-          </div>
-        ))}
-      </div>
-      <p className="muted small">Doğru çözdükçe bulmacalar üst kutulara çıkar ve daha seyrek gelir. Yanlışlar ertesi gün geri döner.</p>
+    <div className="box-overview">
+      {boxCounts(puzzles).map((count, i) => (
+        <div key={i} className="box-cell">
+          <strong>{count}</strong>
+          <span>Kutu {i + 1}</span>
+        </div>
+      ))}
     </div>
   )
 }
@@ -471,33 +395,14 @@ function EmptyBank({ game }: { game: GameModule }) {
       <div className="big-icon" aria-hidden="true">
         🧩
       </div>
-      <h2>Bulmaca bankan henüz boş</h2>
-      <p>
-        Buradaki bulmacalar senin kendi {game.name.toLocaleLowerCase('tr-TR')} oyunlarındaki hatalardan oluşur. Bir oyun oyna: oyun
-        bitince analiz kendiliğinden yapılır ve hata yaptığın pozisyonlar burada oyun başı, oyun ortası ve oyun sonu bölümlerinde
-        bulmaca olarak belirir.
-      </p>
+      <h2>Henüz bulmacan yok</h2>
       <PlayLinks game={game} />
     </section>
   )
 }
 
-function FinishedScreen({
-  game,
-  section,
-  puzzles,
-  results,
-  onBack,
-}: {
-  game: GameModule
-  section: Section
-  puzzles: PuzzleRecord[]
-  results: AttemptResult[]
-  onBack: () => void
-}) {
+function FinishedScreen({ game, section, results, onBack }: { game: GameModule; section: Section; results: AttemptResult[]; onBack: () => void }) {
   const firstTry = results.filter((r) => r === 'correct').length
-  const now = Date.now()
-  const next = nextDueAt(puzzles, now)
   return (
     <section className="card center-card">
       <div className="big-icon" aria-hidden="true">
@@ -505,10 +410,8 @@ function FinishedScreen({
       </div>
       <h2>{section === 'all' ? 'Günün bulmacaları bitti!' : `${PHASE_LABELS[section]} bulmacaları bitti!`}</h2>
       <p>
-        {results.length} bulmacadan <strong>{firstTry}</strong> tanesini ilk denemede çözdün.
-        {next !== null && <> Sıradaki bulmaca {relativeDay(next, now)} hazır olacak.</>}
+        İlk denemede: <strong>{firstTry}</strong> / {results.length}
       </p>
-      <BoxOverview puzzles={puzzles} />
       <div className="button-row">
         <button type="button" className="btn primary" onClick={onBack}>
           Bölümlere dön
@@ -565,20 +468,20 @@ function SolutionExplanation({ game, puzzle, source }: { game: GameModule; puzzl
   // Nothing to say about the right move itself: what it stops is its point.
   const right = text.right ?? stopped?.text ?? (stopped ? QUIET_RIGHT_MOVE : '…')
   return (
-    <div className="explain-block solution-explain">
-      <p className="muted small">Oyundaki hatan</p>
+    <div className="solution-explain">
+      <h3>Oyundaki hatan</h3>
       <p>
         <strong>{puzzle.playedLabel}</strong>: {text.mistake}
       </p>
-      <p className="muted small">Doğru hamle ne işe yarıyor?</p>
+      <h3>Doğru hamle ne işe yarıyor?</h3>
       <p>
         <strong>{puzzle.bestLabel}</strong>: {right}
       </p>
       {/* Said with the right move's own facts, unless the mistake's text already names that reply. */}
       {text.right && stopped?.text && stopped.reply && !text.mistake.includes(stopped.reply) && <p>{stopped.text}</p>}
       {line && line.length > 0 && (
-        <p className="muted small">
-          Doğru hamleden sonra beklenen devam: {puzzle.bestLabel} {line.join(' ')}
+        <p>
+          Devamı: {puzzle.bestLabel} {line.join(' ')}
         </p>
       )}
       {change && <p className="solution-change">{change}</p>}

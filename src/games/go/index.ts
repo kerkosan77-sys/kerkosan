@@ -66,8 +66,8 @@ function endOf(state: GoState, userSide: Side): GameEnd | null {
   const marks = scoreMarks(position, score)
   if (winner === 'draw') return { result, outcome: 'draw', title: 'Berabere', detail: `${count} Alanlar eşit.`, marks }
   return winner === userSide
-    ? { result, outcome: 'win', title: 'Kazandın!', detail: `${count} ${diff} farkla kazandın. Tebrikler!`, marks }
-    : { result, outcome: 'loss', title: 'Kaybettin', detail: `${count} ${diff} farkla kaybettin. Analizde nerede alan kaçırdığına bakalım.`, marks }
+    ? { result, outcome: 'win', title: 'Kazandın!', detail: `${count} ${diff} farkla kazandın.`, marks }
+    : { result, outcome: 'loss', title: 'Kaybettin', detail: `${count} ${diff} farkla kaybettin.`, marks }
 }
 
 function pad(n: number): string {
@@ -147,59 +147,26 @@ export const goModule: GameModule<GoState> = {
   // Monte Carlo search is optimistic for the side to move at the root (about 2-4 points on 9x9).
   compareAfterBest: true,
   analysisRevision: 1,
-  phaseTips: {
-    opening: [
-      'Önce köşelere, sonra kenarlara oyna.',
-      'Tek bir yerde çok taş yığma; tahtanın farklı bölgelerinde yer edin.',
-      'İlk hamlelerde en dış iki çizgiye oynama; orada alan küçük kalır.',
-      'Rakibin taşına hemen yapışma; önce kendi alanını kur.',
-    ],
-    middlegame: [
-      'Zayıf gruplarını güçlendir, rakibin zayıf gruplarına saldır.',
-      'Nefesi az kalan grubunu önce kurtar, sonra saldır.',
-      'Ayrı duran gruplarını birbirine bağlamaya çalış.',
-      'Rakibin iki zayıf grubunu aynı anda sıkıştıran noktaları ara.',
-    ],
-    endgame: [
-      'Sınırları kapat; açık nokta kalmayınca pas geç.',
-      'Önce büyük sınırları kapat, küçükleri sonra.',
-      'Kendi alanının içine boşuna taş koyma.',
-      'Pas geçmeden önce açık kalan sınır var mı bak.',
-    ],
-  },
   errorTypes: [
-    { id: 'lost_group', label: 'Taşlarını yakalatma', tip: 'Taşlarının nefeslerini say; tek nefesi kalan gruplarını kurtar.' },
-    { id: 'self_atari', label: 'Kendi taşlarını atariye sokma', tip: 'Hamlenden sonra kendi taşlarının kaç nefesi kaldığına bak.' },
-    { id: 'missed_capture', label: 'Yakalama fırsatını kaçırma', tip: 'Rakibin tek nefesi kalan taşlarını ara ve yakala.' },
-    { id: 'early_pass', label: 'Erken pas geçme', tip: 'Tahtada hâlâ açık sınır varken pas geçme.' },
-    { id: 'small_move', label: 'Küçük hamle (büyük yeri kaçırma)', tip: 'Her hamlede tahtadaki en büyük boş bölgeyi düşün.' },
-    { id: 'other', label: 'Diğer (plan hatası)', tip: 'Gruplarını bağlı ve canlı tut, alanını büyüt.' },
+    { id: 'lost_group', label: 'Taşlarını yakalatma' },
+    { id: 'self_atari', label: 'Kendi taşlarını atariye sokma' },
+    { id: 'missed_capture', label: 'Yakalama fırsatını kaçırma' },
+    { id: 'early_pass', label: 'Erken pas geçme' },
+    { id: 'small_move', label: 'Küçük hamle (büyük yeri kaçırma)' },
+    { id: 'other', label: 'Diğer (plan hatası)' },
   ],
   moveListLayout: 'pairs',
   computerDelayMs: 500,
-  warningLabel: {
-    title: 'Taş kaptırma uyarısı',
-    description:
-      'Taşlarını atariye sokan ya da atarideki taşlarını kurtarmayan bir hamle yaparsan, ya da erken pas geçersen hamlenin altında seni uyarır; istersen Geri al ile hamleni geri alırsın.',
-  },
+  warningTitle: 'Taş kaptırma uyarısı',
   rules: { title: 'Go nasıl oynanır?', items: RULES },
 
   newState: (options) => newState(options?.boardSize),
   canAnalyse: (position) => decode(position).size === 9,
-  noAnalysisNote:
-    'Bu oyun büyük tahtada oynandı. Hamle analizi yalnızca 9×9 oyunlarda yapılıyor: bilgisayarın hesabı 13×13 ve 19×19 tahtalarda hamleleri doğru değerlendirecek kadar güçlü değil. Oyunun sonucu ve puanı kayıtlı.',
+  noAnalysisNote: 'Hamle analizi yalnızca 9×9 tahtada var.',
   boardSizes: [
-    { value: 9, label: '9×9', note: 'Küçük tahta: oyunlar kısa sürer. Hamle analizi, üstünlük çubuğu ve bulmacalar yalnızca bu tahtada var.' },
-    {
-      value: 13,
-      label: '13×13',
-      note: 'Orta tahta: bir oyun 9×9\'un yaklaşık iki katı sürer. Koçun notu ve taş kaptırma uyarısı var; hamle analizi yok (yalnızca sonuç puanı).',
-    },
-    {
-      value: 19,
-      label: '19×19',
-      note: 'Tam tahta: gerçek Go, oyunlar uzun sürer ve bilgisayar burada daha zayıf oynar. Koçun notu ve taş kaptırma uyarısı var; hamle analizi yok (yalnızca sonuç puanı).',
-    },
+    { value: 9, label: '9×9' },
+    { value: 13, label: '13×13' },
+    { value: 19, label: '19×19' },
   ],
   stateFromRecord: (record) => replay(record).state,
   stateToRecord: recordText,
@@ -269,7 +236,7 @@ export const goModule: GameModule<GoState> = {
       const dead = toggleDead(state.position, state.dead ?? estimateDead(state.position), index)
       return dead ? { ...state, dead } : null
     },
-    help: 'Ölü sayılan taşlar soluk ve ✕ işaretli; küçük kareler kimin alanı olduğunu gösteriyor. Yanlış sayılan bir grup varsa taşına dokunarak düzelt, sonuç hemen güncellenir.',
+    help: 'Yanlış sayılan bir grup varsa taşına dokun.',
   },
 
   Board: GoBoard,

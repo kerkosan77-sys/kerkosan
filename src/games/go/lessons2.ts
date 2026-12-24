@@ -66,7 +66,6 @@ export const GO_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '🔗',
     title: 'Kesmek ve bağlamak',
-    summary: 'Taşlarını birbirine bağla, kesilmelerine izin verme.',
     steps: [
       {
         text: 'Çapraz duran iki taş sağlam bağlı değildir. Beyaz D4 noktasına oynarsa taşlarını ikiye böler (keser); ayrılan zayıf taşlar kolay avlanır.',
@@ -90,7 +89,6 @@ export const GO_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '↙️',
     title: 'Doğru taraftan atari',
-    summary: 'Rakibi kaçamayacağı yöne, kenara doğru sür.',
     steps: [
       {
         text: 'Beyaz B2 taşının iki nefesi var: A2 ve B1. Hangi taraftan atari yaptığın önemlidir: rakibi kenara ve köşeye doğru sürersen kaçamaz.',
@@ -111,7 +109,6 @@ export const GO_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '✌️',
     title: 'Çifte atari',
-    summary: 'Tek hamleyle iki grubu birden atariye sok.',
     steps: [
       {
         text: 'İki beyaz taşın da ikişer nefesi var ve E5 noktası ikisinin de nefesi. Tek bir hamle ikisini birden atariye sokabilir: rakip ancak birini kurtarabilir.',
@@ -132,7 +129,6 @@ export const GO_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '🎯',
     title: 'Hayati nokta',
-    summary: 'Üç noktalık göz alanının ortası iki göz yapar.',
     steps: [
       {
         text: 'Siyah grubun içinde yan yana üç boş nokta var: A1, B1, C1. Ortadaki nokta hayatidir: oraya kim oynarsa grubun kaderini o belirler.',

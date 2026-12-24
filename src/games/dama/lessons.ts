@@ -50,7 +50,6 @@ export const DAMA_LESSONS: Lesson[] = [
     id: 'moves',
     icon: '↕️',
     title: 'Taşların hareketi',
-    summary: 'Taşlar ileri ya da yana gider.',
     steps: [
       {
         text: "Türk damasında her oyuncunun 16 taşı var. Beyaz başlar. Sen beyazsın: taşların yukarı doğru ilerler.",
@@ -78,7 +77,6 @@ export const DAMA_LESSONS: Lesson[] = [
     id: 'capture',
     icon: '🦘',
     title: 'Taş almak',
-    summary: 'Rakip taşın üstünden atlayıp alırsın. Alma zorunludur.',
     steps: [
       {
         text: 'Rakip taş hemen önünde ya da yanındaysa ve arkası boşsa, üstünden atlayıp alırsın. Alınan taş tahtadan kalkar.',
@@ -105,7 +103,6 @@ export const DAMA_LESSONS: Lesson[] = [
     id: 'multi',
     icon: '⛓️',
     title: 'Art arda almak',
-    summary: 'Aldıktan sonra yine alabiliyorsan devam edersin.',
     steps: [
       {
         text: 'Bir taşı aldıktan sonra aynı taşla yine alabiliyorsan almaya devam edersin. Birden fazla yol varsa en çok taş alan yolu seçmek zorundasın.',
@@ -125,7 +122,6 @@ export const DAMA_LESSONS: Lesson[] = [
     id: 'dama',
     icon: '👑',
     title: 'Dama olmak',
-    summary: 'Son sıraya ulaşan taş dama olur ve uzağa gider.',
     steps: [
       {
         text: 'Taşın son sıraya (8. sıra) ulaşınca dama olur. Dama düz çizgide istediği kadar ileri, geri ve yana gidebilir.',
@@ -152,7 +148,6 @@ export const DAMA_LESSONS: Lesson[] = [
     id: 'sacrifice',
     icon: '🎁',
     title: 'Taş verip kazanmak',
-    summary: 'Rakibi zorunlu almaya sokup daha çok taş al.',
     steps: [
       {
         text: 'Alma zorunlu olduğu için bazen bir taş vermek iyidir: rakip almak zorunda kalır, sonra sen daha çok taş alırsın.',
@@ -179,7 +174,6 @@ export const DAMA_LESSONS: Lesson[] = [
     id: 'together',
     icon: '🤝',
     title: 'Birlikte durmak',
-    summary: 'Taşlarını yan yana tut, tek taş bırakma.',
     steps: [
       {
         text: 'Taşlarını yan yana ve arka arkaya tut. Arkası boş kalan tek taş kolayca alınır.',

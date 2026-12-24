@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import ListHead from '../components/ListHead'
 import TopBar from '../components/TopBar'
 import TrainingTabs from '../components/TrainingTabs'
 import { autoSave } from '../core/cloud'
@@ -6,7 +7,6 @@ import {
   continuationsOf,
   numberedLabel,
   openingLabels,
-  openingMoveText,
   openingPositions,
   parentOf,
   type Opening,
@@ -46,16 +46,19 @@ export default function Openings({ game, openingId }: { game: GameModule; openin
   }
 
   return (
-    <div className="page">
+    <div className="page fit-page">
       <TopBar title={`${game.name} · Açılışlar`} />
       <TrainingTabs game={game} current="openings" />
-      {set ? <OpeningList game={game} list={list} learned={learned} /> : <p className="muted center">Bu oyun için açılış listesi yok.</p>}
+      <div className="narrow fit-body">
+        {set ? <OpeningList game={game} list={list} learned={learned} /> : <p className="center">Bu oyun için açılış listesi yok.</p>}
+      </div>
     </div>
   )
 }
 
 const fold = (text: string) => text.toLocaleLowerCase('tr-TR').replace(/[^\p{L}\p{N}]+/gu, ' ')
 
+/** The heading, the progress and the search stay in place; the openings scroll under them, group by group. */
 function OpeningList({ game, list, learned }: { game: GameModule; list: Opening[]; learned: string[] }) {
   const set = game.openings!
   const [query, setQuery] = useState('')
@@ -68,88 +71,61 @@ function OpeningList({ game, list, learned }: { game: GameModule; list: Opening[
   }
   const shown = list.filter(matches)
   const popular = list.filter((o) => o.popular)
+  // A new search shows its first results, wherever the list was scrolled to.
+  const listRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (listRef.current) listRef.current.scrollTop = 0
+  }, [query])
 
   return (
-    <div className="lesson-list opening-list">
-      <section className="card lesson-progress">
-        <h2>{game.name} açılışları</h2>
-        <p className="muted">{set.intro}</p>
-        <div className="progress-bar" role="progressbar" aria-valuenow={done} aria-valuemin={0} aria-valuemax={list.length}>
-          <div style={{ width: `${(done / Math.max(1, list.length)) * 100}%` }} />
-        </div>
-        <p className="small">
-          {done} / {list.length} açılışı ezbere oynadın. Bir açılışı açıp <strong>Kendin oyna</strong> ile baştan sona doğru oynayınca öğrenilmiş sayılır.
-        </p>
-      </section>
-
+    <section className="card scroll-box">
+      <ListHead title={`${game.name} açılışları`} done={done} total={list.length} />
       {list.length > 20 && (
         <input
           type="search"
           className="opening-search"
-          placeholder={game.id === 'chess' ? 'Açılış ara (ör. Sicilya, Najdorf, d4)' : 'Açılış ara'}
+          placeholder="Açılış ara"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           aria-label="Açılış ara"
         />
       )}
 
-      {words.length === 0 && popular.length > 0 && (
-        <section className="lesson-level">
-          <h3>⭐ Önce bunları öğren</h3>
-          <p className="muted small">Yeni başlayanlar için en faydalı ve en çok karşılaşılan açılışlar.</p>
-          {popular.map((opening) => (
-            <OpeningCard key={opening.id} game={game} opening={opening} learned={learned.includes(opening.id)} />
-          ))}
-        </section>
-      )}
-
-      {set.groups.map((group) => {
-        const items = shown.filter((o) => o.group === group.id)
-        if (items.length === 0) return null
-        return (
-          <section key={group.id} className="lesson-level">
-            <h3>{group.title}</h3>
-            <p className="muted small">{group.text}</p>
-            {items.map((opening) => (
+      <div className="lesson-list scroll-list" ref={listRef}>
+        {words.length === 0 && popular.length > 0 && (
+          <section className="lesson-level">
+            <h3>⭐ Önce bunları öğren</h3>
+            {popular.map((opening) => (
               <OpeningCard key={opening.id} game={game} opening={opening} learned={learned.includes(opening.id)} />
             ))}
           </section>
-        )
-      })}
-      {shown.length === 0 && <p className="muted center">"{query}" ile eşleşen açılış yok.</p>}
+        )}
 
-      <div className="button-row">
-        <a className="btn" href={`#/${game.slug}/oyna`}>
-          Oyna
-        </a>
-        <a className="btn" href="#/">
-          Ana ekran
-        </a>
+        {set.groups.map((group) => {
+          const items = shown.filter((o) => o.group === group.id)
+          if (items.length === 0) return null
+          return (
+            <section key={group.id} className="lesson-level">
+              <h3>{group.title}</h3>
+              {items.map((opening) => (
+                <OpeningCard key={opening.id} game={game} opening={opening} learned={learned.includes(opening.id)} />
+              ))}
+            </section>
+          )
+        })}
+        {shown.length === 0 && <p className="center">Bulunamadı</p>}
       </div>
-    </div>
+    </section>
   )
 }
 
 function OpeningCard({ game, opening, learned }: { game: GameModule; opening: Opening; learned: boolean }) {
-  const shown = Math.min(opening.moves.length, 10)
-  const more = opening.moves.length > shown ? ' …' : ''
   return (
     <a href={`#/${game.slug}/acilislar/${opening.id}`} className={`lesson-card opening-card${learned ? ' done' : ''}`}>
       <span className="lesson-number" aria-hidden="true">
         {learned ? '✓' : opening.trap ? '!' : opening.moves.length}
       </span>
-      <span className="lesson-text">
-        <strong>
-          {opening.name}
-          {opening.aka && <span className="opening-aka"> · {opening.aka}</span>}
-        </strong>
-        <small className="opening-moves">
-          {openingMoveText(game, opening, shown)}
-          {more}
-        </small>
-      </span>
-      {opening.trap && <span className="lesson-chip trap">Tuzak</span>}
-      {learned && <span className="lesson-chip done">Öğrendin</span>}
+      <strong className="lesson-text">{opening.name}</strong>
     </a>
   )
 }
@@ -174,7 +150,6 @@ function OpeningViewer({
   const labels = useMemo(() => openingLabels(game, opening), [game, opening])
   const parent = useMemo(() => parentOf(game, opening), [game, opening])
   const next = useMemo(() => continuationsOf(game, opening), [game, opening])
-  const group = game.openings?.groups.find((g) => g.id === opening.group)
   const total = opening.moves.length
   const [ply, setPly] = useState(total)
   const [autoplay, setAutoplay] = useState(false)
@@ -182,6 +157,14 @@ function OpeningViewer({
   const timer = useRef<number | undefined>(undefined)
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
+
+  // On phones the moves are one sliding line: the move on the board stays in view.
+  const movesRef = useRef<HTMLOListElement>(null)
+  useEffect(() => {
+    const line = movesRef.current
+    const move = line?.querySelector<HTMLElement>('.current')
+    if (line) line.scrollLeft = move ? move.offsetLeft - (line.clientWidth - move.offsetWidth) / 2 : 0
+  }, [ply, practice])
 
   const sideAt = (at: number): Side => (at % 2 === 0 ? 'w' : 'b')
 
@@ -273,21 +256,13 @@ function OpeningViewer({
           />
         </div>
 
-        <aside className="side-panel lesson-panel opening-panel">
-          <div className="opening-head">
-            <h2>{opening.name}</h2>
-            {opening.aka && <p className="muted small">Diğer adı: {opening.aka}</p>}
-            <p className="muted small">
-              {group?.title}
-              {learned && <span className="lesson-chip done opening-learned">✓ Öğrendin</span>}
-            </p>
-          </div>
+        <aside className="side-panel opening-panel">
+          <h2 className="opening-title">
+            {opening.name}
+            {learned && <span className="ok-text"> ✓</span>}
+          </h2>
 
-          <section className={`lesson-text-card${opening.trap ? ' trap' : ''}`}>
-            <p>{opening.idea}</p>
-          </section>
-
-          <ol className="opening-moves-list" aria-label="Hamleler">
+          <ol className="opening-moves-list" aria-label="Hamleler" ref={movesRef}>
             {/* While practising, only the moves already played are shown: the rest is from memory. */}
             {(practice && practice.status !== 'done' ? labels.slice(0, ply) : labels).map((label, i) => (
               <li key={i}>
@@ -301,12 +276,18 @@ function OpeningViewer({
                 </button>
               </li>
             ))}
-            {practice && practice.status !== 'done' && ply < total && (
-              <li className="opening-left muted small">… {total - ply} hamle kaldı</li>
-            )}
           </ol>
 
-          {note && <p className="lesson-feedback hint opening-note">💡 {note}</p>}
+          <div className="panel-scroll">
+            {note && <p className="lesson-feedback hint opening-note">💡 {note}</p>}
+
+            <section className={`lesson-text-card${opening.trap ? ' trap' : ''}`}>
+              <p>{opening.idea}</p>
+            </section>
+
+            {parent && <RelatedOpenings game={game} title="Bu açılış şunun devamı" list={[parent]} />}
+            {next.length > 0 && <RelatedOpenings game={game} title="Devamları" list={next} />}
+          </div>
 
           {practice ? (
             <PracticeStatus
@@ -347,47 +328,36 @@ function OpeningViewer({
                   ⏭
                 </button>
               </div>
-              <div className="opening-practice">
-                <p className="small muted">Hamleleri izledikten sonra ezberden oyna: rakibin hamlelerini uygulama yapar, sen kendi hamlelerini bulursun.</p>
-                <div className="button-row">
-                  <button type="button" className="btn primary" onClick={() => startPractice(opening.side)}>
-                    Kendin oyna ({sideName(opening.side)})
+              <div className="button-row">
+                <button type="button" className="btn primary" onClick={() => startPractice(opening.side)}>
+                  {sideName(opening.side)} ile oyna
+                </button>
+                {total > 1 && (
+                  <button type="button" className="btn" onClick={() => startPractice(otherSide)}>
+                    {sideName(otherSide)} ile oyna
                   </button>
-                  {total > 1 && (
-                    <button type="button" className="btn" onClick={() => startPractice(otherSide)}>
-                      {sideName(otherSide)} ile oyna
-                    </button>
-                  )}
-                </div>
+                )}
               </div>
             </>
-          )}
-
-          {(parent || next.length > 0) && (
-            <section className="opening-related">
-              {parent && (
-                <p className="small">
-                  Bu açılış şunun devamı: <a href={`#/${game.slug}/acilislar/${parent.id}`}>{parent.name}</a>
-                </p>
-              )}
-              {next.length > 0 && (
-                <>
-                  <p className="small">Devamları:</p>
-                  <ul>
-                    {next.map((o) => (
-                      <li key={o.id}>
-                        <a href={`#/${game.slug}/acilislar/${o.id}`}>{o.name}</a>
-                        {o.trap && <span className="muted small"> (tuzak)</span>}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </section>
           )}
         </aside>
       </div>
     </div>
+  )
+}
+
+function RelatedOpenings({ game, title, list }: { game: GameModule; title: string; list: Opening[] }) {
+  return (
+    <section className="opening-related">
+      <h3>{title}</h3>
+      <ul>
+        {list.map((opening) => (
+          <li key={opening.id}>
+            <a href={`#/${game.slug}/acilislar/${opening.id}`}>{opening.name}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -412,18 +382,14 @@ function PracticeStatus({
     <div className="opening-practice">
       {practice.status === 'done' ? (
         practice.helped ? (
-          <p className="lesson-feedback hint">Açılışın sonuna geldin, ama bazı hamleler okla gösterildi. Ezberlemek için bir kez daha oyna.</p>
+          <p className="lesson-feedback hint">Bir de oksuz dene</p>
         ) : (
-          <p className="lesson-feedback good">🎉 Tebrikler! Açılışı baştan sona ezberden oynadın.</p>
+          <p className="lesson-feedback good">🎉 Açılışı ezberden oynadın!</p>
         )
       ) : practice.status === 'wrong' ? (
-        <p className="lesson-feedback bad">
-          ✗ Bu açılışta başka bir hamle oynanır. {practice.tries >= 2 ? 'Doğru hamle okla gösterildi.' : 'Tekrar dene.'}
-        </p>
-      ) : yourTurn ? (
-        <p className="lesson-feedback hint">Sıra sende ({sideName}): açılışın sıradaki hamlesini oyna.</p>
+        <p className="lesson-feedback bad">✗ {practice.tries >= 2 ? 'Doğru hamle okla gösterildi' : 'Başka bir hamle dene'}</p>
       ) : (
-        <p className="small muted">Rakip oynuyor…</p>
+        <p className="lesson-feedback hint">{yourTurn ? `Sıra sende (${sideName})` : 'Rakip oynuyor…'}</p>
       )}
       <div className="button-row">
         {practice.status === 'done' ? (

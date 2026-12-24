@@ -57,27 +57,33 @@ export default function ImportPanel() {
   }
 
   return (
-    <section className="card">
-      <h2>Oyun ekle</h2>
-      <form className="import-form" onSubmit={submit}>
-        <p className="muted small">
-          Başka bir yerde (örneğin OGS'de) oynadığın 9×9 bir oyunu analiz edebilirsin: oyunun SGF dosyasını seç ya da metnini
-          buraya yapıştır.
-        </p>
-        <label className="btn file-btn">
+    <section className="card import-card">
+      <div className="import-head">
+        <h2>Oyun ekle</h2>
+        <label className={`btn file-btn${saving ? ' disabled' : ''}`}>
           SGF dosyası seç
           <input type="file" accept=".sgf,application/x-go-sgf,text/plain" onChange={pickFile} disabled={saving} />
         </label>
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={'(;GM[1]FF[4]SZ[9]KM[7.5]PB[...]PW[...]\n;B[ee];W[gc];B[cg] ...)'}
-          rows={6}
-          spellCheck={false}
-          aria-label="SGF metni"
-        />
+      </div>
+      <form className="import-form" onSubmit={submit}>
+        <div className="inline-form">
+          <textarea
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value)
+              setAskColor(null)
+            }}
+            placeholder="SGF yapıştır"
+            rows={1}
+            spellCheck={false}
+            aria-label="SGF metni"
+          />
+          <button type="submit" className="btn primary" disabled={saving || askColor !== null || !text.trim()}>
+            Analiz et
+          </button>
+        </div>
         {error && <p className="error-box">{error}</p>}
-        {askColor ? (
+        {askColor && (
           <div className="color-question">
             <p>Bu oyunda hangi renkle oynadın?</p>
             <div className="button-row">
@@ -89,10 +95,6 @@ export default function ImportPanel() {
               </button>
             </div>
           </div>
-        ) : (
-          <button type="submit" className="btn primary big" disabled={saving || !text.trim()}>
-            Analiz et
-          </button>
         )}
       </form>
     </section>

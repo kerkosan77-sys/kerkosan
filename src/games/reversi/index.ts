@@ -79,10 +79,10 @@ function endOf(state: ReversiState, userSide: Side): GameEnd | null {
   const theirs = counts[opponentOf(userSide)]
   const result: GameEnd['result'] = winner === 'w' ? '1-0' : winner === 'b' ? '0-1' : '1/2-1/2'
   const count = `Senin taşların: ${mine} · Rakibinin: ${theirs}.`
-  if (winner === 'draw') return { result, outcome: 'draw', title: 'Berabere', detail: `${count} Taş sayıları eşit.` }
+  if (winner === 'draw') return { result, outcome: 'draw', title: 'Berabere', detail: count }
   return winner === userSide
-    ? { result, outcome: 'win', title: 'Kazandın!', detail: `${count} ${mine - theirs} farkla kazandın. Tebrikler!` }
-    : { result, outcome: 'loss', title: 'Kaybettin', detail: `${count} ${theirs - mine} farkla kaybettin. Analizde nerede köşe ya da taş kaçırdığına bakalım.` }
+    ? { result, outcome: 'win', title: 'Kazandın!', detail: count }
+    : { result, outcome: 'loss', title: 'Kaybettin', detail: count }
 }
 
 function pad(n: number): string {
@@ -144,40 +144,17 @@ export const reversiModule: GameModule<ReversiState> = {
   defaultLevel: 3,
   analysisDepth: 7,
   quickAnalysis: { depth: 5, maxMs: 300 },
-  phaseTips: {
-    opening: [
-      'Az taş çevir, ortada kal.',
-      'Kenarlara erken gitme; ortadaki küçük alanda kal.',
-      'Rakibe az hamle seçeneği bırakan hamleleri ara.',
-      'Çok taş çevirmek her zaman iyi değil; az ama güvenli çevir.',
-    ],
-    middlegame: [
-      'Köşeleri koru, rakibe az seçenek bırak.',
-      'Köşenin hemen yanındaki karelere oynama; rakibe köşeyi açar.',
-      'Kenar boyunca tek başına taş bırakma.',
-      'Rakibin hamle sayısını azaltan hamleler seni öne geçirir.',
-    ],
-    endgame: [
-      'Taşları say ve sona kadar hesapla.',
-      'Köşeler ve kenarlar artık çok değerli: fırsat bulunca al.',
-      'Son boş karelerde sıranın kimde olacağını hesapla.',
-      'Rakibini pas geçmeye zorlayacak hamleleri ara.',
-    ],
-  },
   errorTypes: [
-    { id: 'gave_corner', label: 'Rakibe köşe verme', tip: 'Boş köşenin yanındaki karelere (özellikle çaprazdakine) oynama.' },
-    { id: 'missed_corner', label: 'Köşe almayı kaçırma', tip: 'Her hamlede alabileceğin bir köşe var mı, bak.' },
-    { id: 'mobility', label: 'Rakibe çok seçenek bırakma', tip: 'Rakibe az oynayacak yer bırakan hamleleri seç.' },
-    { id: 'greedy', label: 'Erken çok taş çevirme', tip: 'Oyunun başında az taş çevir: çok çevirmek rakibe yer açar.' },
-    { id: 'endgame', label: 'Oyun sonu hatası', tip: 'Son hamlelerde sona kadar hesapla: en çok çeviren hamle her zaman iyi değildir.' },
-    { id: 'other', label: 'Diğer (plan hatası)', tip: 'Taşlarını içeride tut, köşelere dikkat et.' },
+    { id: 'gave_corner', label: 'Rakibe köşe verme' },
+    { id: 'missed_corner', label: 'Köşe almayı kaçırma' },
+    { id: 'mobility', label: 'Rakibe çok seçenek bırakma' },
+    { id: 'greedy', label: 'Erken çok taş çevirme' },
+    { id: 'endgame', label: 'Oyun sonu hatası' },
+    { id: 'other', label: 'Diğer (plan hatası)' },
   ],
   moveListLayout: 'list',
   computerDelayMs: 500,
-  warningLabel: {
-    title: 'Köşe uyarısı',
-    description: 'Rakibine köşe açacak bir hamle yaparsan hamlenin altında seni uyarır; istersen Geri al ile hamleni geri alırsın.',
-  },
+  warningTitle: 'Köşe uyarısı',
   rules: { title: 'Reversi nasıl oynanır?', items: RULES },
 
   newState: () => ({ position: initialPosition(), moves: [] }),

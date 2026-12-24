@@ -17,16 +17,9 @@ interface MoveListProps {
   /** Index of the highlighted ply, or -1 for none. */
   current?: number
   onSelect?: (ply: number) => void
-  emptyText?: string
 }
 
-export default function MoveList({
-  moves,
-  layout = 'pairs',
-  current = -1,
-  onSelect,
-  emptyText = 'Henüz hamle yok.',
-}: MoveListProps) {
+export default function MoveList({ moves, layout = 'pairs', current = -1, onSelect }: MoveListProps) {
   const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -40,11 +33,13 @@ export default function MoveList({
         list.scrollTop = top - list.clientHeight / 2
       }
     } else if (current < 0) {
+      // During a game the last move stays in view (on phones the list is one sliding line).
       list.scrollTop = list.scrollHeight
+      list.scrollLeft = list.scrollWidth
     }
   }, [moves.length, current])
 
-  if (moves.length === 0) return <div className="move-list empty">{emptyText}</div>
+  if (moves.length === 0) return <div className="move-list empty">Henüz hamle yok</div>
 
   const moveButton = (ply: number): ReactNode => {
     const move = moves[ply]

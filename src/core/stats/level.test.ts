@@ -1,17 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { botLevel, levelFromGames, nextLevelText, type LevelGame } from './level'
+import { botLevel, levelFromGames, type LevelGame } from './level'
 
 const games = (level: number, outcomes: string): LevelGame[] =>
   [...outcomes].map((c) => ({ level, outcome: c === 'W' ? 'win' : c === 'L' ? 'loss' : 'draw' }))
-const names = ['', 'Çok kolay', 'Kolay', 'Kolay+', 'Orta', 'Orta+', 'Zor', 'Çok zor', 'Usta']
-const nameOf = (level: number) => names[level]
 
 describe('level from wins against the bots', () => {
   it('starts with no level', () => {
     const state = botLevel([], 8)
     expect(state).toMatchObject({ level: 0, previous: 0, lossStreak: 0 })
     expect(state.next).toEqual({ level: 1, wins: 0, played: 0, winsNeeded: 3 })
-    expect(nextLevelText(state, nameOf)).toBe('Çok kolay botuyla henüz oynamadın; Çok kolay düzeyi için 3 galibiyet daha.')
   })
 
   it('goes up after beating a bot in 3 of the last 5 games against it', () => {
@@ -32,7 +29,6 @@ describe('level from wins against the bots', () => {
     const state = botLevel([...games(3, 'WWW'), ...games(4, 'LWLLWL')], 8)
     expect(state.level).toBe(3)
     expect(state.next).toMatchObject({ level: 4, wins: 2, played: 5 })
-    expect(nextLevelText(state, nameOf)).toBe('Orta botunu son 5 oyunda 2 kez yendin; Orta düzeyi için 2 galibiyet daha (yalnızca son 5 oyun sayılır).')
   })
 
   it('goes down after 3 losses in a row against bots at or below the level', () => {
@@ -65,6 +61,7 @@ describe('level from wins against the bots', () => {
       { source: 'play' as const, level: 2, result: '1-0', userSide: 'w' as const },
     ]
     expect(levelFromGames(records, 8)).toMatchObject({ level: 2, previous: 0 })
-    expect(nextLevelText(botLevel(games(8, 'WWW'), 8), nameOf)).toBe('En üst düzeydesin.')
+    // The strongest bot beaten: nothing left to reach.
+    expect(botLevel(games(8, 'WWW'), 8).next).toBeNull()
   })
 })

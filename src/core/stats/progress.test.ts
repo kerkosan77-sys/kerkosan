@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { blunderStats, blunderStatsByMode, formatDecimal, puzzleStats } from './progress'
-import { modeSummary } from '../records'
 import type { AttemptRecord, GameRecord } from '../../db/types'
 import type { GameAnalysis } from '../analysis/types'
 import { emptyCounts } from '../analysis/summary'
@@ -75,20 +74,6 @@ describe('blunderStatsByMode', () => {
 
   it('has no average for a mode without games', () => {
     expect(blunderStatsByMode([{ ...game(1, 2), mode: 'play' as const }]).learn.average).toBeNull()
-  })
-})
-
-describe('modeSummary', () => {
-  it('describes the mode and how much the coach helped', () => {
-    expect(modeSummary({ mode: 'play' })).toBe('Oynama modunda oynandı (yardımsız).')
-    expect(modeSummary({ mode: 'learn', coachStats: { warnings: 3, takebacks: 2 } })).toBe(
-      'Öğrenme modunda oynandı · Koç 3 kez uyardı, 2 kez geri aldın.',
-    )
-    expect(modeSummary({ mode: 'learn', coachStats: { warnings: 1, takebacks: 0 } })).toBe(
-      'Öğrenme modunda oynandı · Koç 1 kez uyardı, hiç geri almadın.',
-    )
-    expect(modeSummary({ mode: 'learn', coachStats: { warnings: 0, takebacks: 0 } })).toContain('uyarı vermedi')
-    expect(modeSummary({})).toBeNull()
   })
 })
 

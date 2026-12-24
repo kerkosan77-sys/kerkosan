@@ -87,9 +87,9 @@ function replay(record: string): { state: DamaState; terminal: ReadGame['termina
 }
 
 const DRAW_TEXT: Partial<Record<EndReason, string>> = {
-  one_each: 'İkinizin de birer taşı kaldı: oyun berabere.',
-  quiet: '32 hamle boyunca taş alınmadı: oyun berabere.',
-  repetition: 'Aynı pozisyon üç kez tekrarlandı: oyun berabere.',
+  one_each: 'İkinizin de birer taşı kaldı.',
+  quiet: '32 hamle boyunca taş alınmadı.',
+  repetition: 'Aynı pozisyon üç kez tekrarlandı.',
 }
 
 function endOf(state: DamaState, userSide: Side): GameEnd | null {
@@ -98,13 +98,13 @@ function endOf(state: DamaState, userSide: Side): GameEnd | null {
   if (!status) return null
   const { winner, reason } = status
   const result: GameEnd['result'] = winner === 'w' ? '1-0' : winner === 'b' ? '0-1' : '1/2-1/2'
-  if (winner === 'draw') return { result, outcome: 'draw', title: 'Berabere', detail: DRAW_TEXT[reason] ?? 'Oyun berabere.' }
+  if (winner === 'draw') return { result, outcome: 'draw', title: 'Berabere', detail: DRAW_TEXT[reason] ?? '' }
   if (winner === userSide) {
-    const detail = reason === 'no_pieces' ? 'Rakibinin bütün taşlarını aldın. Tebrikler!' : 'Rakibinin oynayacak hamlesi kalmadı. Tebrikler!'
+    const detail = reason === 'no_pieces' ? 'Rakibinin bütün taşlarını aldın.' : 'Rakibinin oynayacak hamlesi kalmadı.'
     return { result, outcome: 'win', title: 'Kazandın!', detail }
   }
   const detail = reason === 'no_pieces' ? 'Bütün taşların alındı.' : 'Oynayacak hamlen kalmadı.'
-  return { result, outcome: 'loss', title: 'Kaybettin', detail: `${detail} Analizde nerede taş kaptırdığına bakalım.` }
+  return { result, outcome: 'loss', title: 'Kaybettin', detail }
 }
 
 function pad(n: number): string {
@@ -166,41 +166,18 @@ export const damaModule: GameModule<DamaState> = {
   defaultLevel: 3,
   analysisDepth: 7,
   quickAnalysis: { depth: 5, maxMs: 300 },
-  phaseTips: {
-    opening: [
-      'Taşlarını birlikte ilerlet, arkalarını boş bırakma.',
-      'Kenardaki taşını tek başına öne sürme.',
-      'Arka sıranı erken boşaltma; rakibin dama olmasını zorlaştırır.',
-      'Taşlarını yan yana tut, aralarında boşluk bırakma.',
-    ],
-    middlegame: [
-      'Zorunlu alma tuzaklarına ve taş kaptırma tehditlerine dikkat et.',
-      'Hamleden önce rakibi hangi taşını almaya zorlayacağını düşün.',
-      'Bir taş verip iki taş alabileceğin fırsatları ara.',
-      'Taşını, arkası boş bir kareye ilerletme.',
-    ],
-    endgame: [
-      'Dama yapmaya çalış, rakibin dama olmasını engelle.',
-      'Daman varsa onu uzun çizgilerde kullan.',
-      'Taş sayısı azaldıkça her hamleyi sonuna kadar hesapla.',
-      'Rakibin son sıraya yaklaşan taşını durdurmak önceliğin olsun.',
-    ],
-  },
   errorTypes: [
-    { id: 'allowed_capture', label: 'Rakibe taş kaptırma', tip: 'Hamlenden sonra rakip taş alabilir mi, bak.' },
-    { id: 'allowed_trap', label: 'Zorunlu alma tuzağına düşme', tip: 'Rakibin verdiği taşı almadan önce sonrasını hesapla: zorunlu alma tuzak olabilir.' },
-    { id: 'allowed_promotion', label: 'Rakibe dama yaptırma', tip: 'Rakibin son sıraya yakın taşlarını durdur.' },
-    { id: 'missed_combination', label: 'Taş verip kazanma fırsatını kaçırma', tip: 'Bir taş verip rakibi zorunlu almaya sokacak fırsatları ara.' },
-    { id: 'missed_promotion', label: 'Dama yapma fırsatını kaçırma', tip: 'Dama olabilecek taşlarını ilerlet.' },
-    { id: 'endgame', label: 'Oyun sonu hatası', tip: 'Oyun sonunda damanı etkin kullan, taşlarını korumalı ilerlet.' },
-    { id: 'other', label: 'Diğer (plan hatası)', tip: 'Taşlarını yan yana tut, tek başına taş bırakma.' },
+    { id: 'allowed_capture', label: 'Rakibe taş kaptırma' },
+    { id: 'allowed_trap', label: 'Zorunlu alma tuzağına düşme' },
+    { id: 'allowed_promotion', label: 'Rakibe dama yaptırma' },
+    { id: 'missed_combination', label: 'Taş verip kazanma fırsatını kaçırma' },
+    { id: 'missed_promotion', label: 'Dama yapma fırsatını kaçırma' },
+    { id: 'endgame', label: 'Oyun sonu hatası' },
+    { id: 'other', label: 'Diğer (plan hatası)' },
   ],
   moveListLayout: 'pairs',
   computerDelayMs: 500,
-  warningLabel: {
-    title: 'Taş kaptırma uyarısı',
-    description: 'Rakibine taş kazandıracak ya da dama yaptıracak bir hamle yaparsan hamlenin altında seni uyarır; istersen Geri al ile hamleni geri alırsın.',
-  },
+  warningTitle: 'Taş kaptırma uyarısı',
   rules: { title: 'Dama nasıl oynanır?', items: RULES },
 
   newState: () => ({ position: initialPosition(), moves: [] }),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { continuationsOf, findOpening, isBookMove, openingLabels, openingMoveText, openingPositions, parentOf } from '../core/openings'
+import { continuationsOf, findOpening, isBookMove, numberedLabel, openingLabels, openingPositions, parentOf } from '../core/openings'
 import type { GameModule } from '../core/types'
 import { chessModule } from './chess'
 import { CHESS_OPENING_ROWS } from './chess/openings'
@@ -63,7 +63,8 @@ describe('chess book', () => {
   const italian = chess.openings!.list().find((o) => o.id === 'italyan')!
 
   it('writes the moves as in a score sheet', () => {
-    expect(openingMoveText(chess, italian)).toBe('1.e4 e5 2.♘f3 ♘c6 3.♗c4')
+    const text = openingLabels(chess, italian).map((label, i) => numberedLabel(chess, label, i))
+    expect(text.join(' ')).toBe('1.e4 e5 2.♘f3 ♘c6 3.♗c4')
   })
 
   it('counts moves along the lines as book, and leaves it once the game goes elsewhere', () => {

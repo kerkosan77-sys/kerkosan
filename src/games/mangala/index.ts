@@ -93,12 +93,12 @@ function endOf(position: Position, userSide: Side): GameEnd | null {
     return { result, outcome: 'draw', title: 'Berabere', detail: `İkinizin hazinesinde de ${mine} taş var.` }
   }
   return won === userSide
-    ? { result, outcome: 'win', title: 'Kazandın!', detail: `Hazinende ${mine} taş var, rakibinde ${theirs}. Tebrikler!` }
+    ? { result, outcome: 'win', title: 'Kazandın!', detail: `Hazinende ${mine} taş var, rakibinde ${theirs}.` }
     : {
         result,
         outcome: 'loss',
         title: 'Kaybettin',
-        detail: `Hazinende ${mine} taş var, rakibinde ${theirs}. Analizde nerede taş kaçırdığına bakalım.`,
+        detail: `Hazinende ${mine} taş var, rakibinde ${theirs}.`,
       }
 }
 
@@ -141,50 +141,27 @@ export const mangalaModule: GameModule<MangalaState> = {
   sideLabels: { w: 'Birinci oyuncu', b: 'İkinci oyuncu' },
   sideChoiceTitle: 'Kim başlasın?',
   sideChoices: [
-    { value: 'w', label: 'Ben başlayayım' },
-    { value: 'b', label: 'Bilgisayar başlasın' },
+    { value: 'w', label: 'Ben' },
+    { value: 'b', label: 'Bilgisayar' },
     { value: 'random', label: 'Rastgele' },
   ],
   levels: LEVELS,
   defaultLevel: 3,
   analysisDepth: 14,
   quickAnalysis: { depth: 10 },
-  phaseTips: {
-    opening: [
-      'İlk hamlelerde tekrar oynama fırsatlarını kullan.',
-      'Hamleden önce son taşın nereye düşeceğini say.',
-      'Son taşı hazineye düşen kuyuları, başka hamleden önce oyna.',
-      'Çok taşlı kuyunu erken boşaltma; taşların rakibin tarafına geçer.',
-    ],
-    middlegame: [
-      'Rakibin çift ve boş kuyu tehditlerine karşı kuyularını koru.',
-      'Rakibin tek sayıda taş olan kuyularını bul: son taşınla çift yapıp alabilirsin.',
-      'Son taşı kendi boş kuyuna düşürüp karşıdaki taşları almayı ara.',
-      'Hamleden sonra rakibin hangi kuyuna dokunabileceğine bak.',
-    ],
-    endgame: [
-      'Kalan taşları say, kuyularının ne zaman boşalacağını hesapla.',
-      'Kendi tarafı önce boşalan, rakibin kalan taşlarını kazanır: bunu hesaba kat.',
-      'Taşlar azaldıkça her hamlenin sonunu tek tek say.',
-      'Hazinende 24\'ten fazla taş varsa oyunu kazandın; riske girme.',
-    ],
-  },
   errorTypes: [
-    { id: 'allowed_capture', label: 'Rakibe taş kaptırma', tip: 'Kuyularında tek sayıda taş bırakma: rakip onları çift yapıp alabilir.' },
-    { id: 'allowed_extra_turn', label: 'Rakibe tekrar oynama fırsatı verme', tip: 'Hamlenden sonra rakip son taşını hazinesine düşürebilir mi, bak.' },
-    { id: 'missed_capture', label: 'Taş alma fırsatını kaçırma', tip: 'Her kuyunun son taşının nereye düştüğünü say: alabileceğin taş var mı?' },
-    { id: 'missed_extra_turn', label: 'Tekrar oynama fırsatını kaçırma', tip: 'Son taşı hazinene düşen kuyuları ara: tekrar oynamak güçlüdür.' },
-    { id: 'endgame', label: 'Oyun sonu hatası', tip: 'Oyun sonunda taşları say: kuyuları boşalan, rakibin kalan taşlarını alır.' },
-    { id: 'other', label: 'Diğer (plan hatası)', tip: 'Taşlarını güvende tut, rakibe fırsat verme.' },
+    { id: 'allowed_capture', label: 'Rakibe taş kaptırma' },
+    { id: 'allowed_extra_turn', label: 'Rakibe tekrar oynama fırsatı verme' },
+    { id: 'missed_capture', label: 'Taş alma fırsatını kaçırma' },
+    { id: 'missed_extra_turn', label: 'Tekrar oynama fırsatını kaçırma' },
+    { id: 'endgame', label: 'Oyun sonu hatası' },
+    { id: 'other', label: 'Diğer (plan hatası)' },
   ],
   moveListLayout: 'list',
   wideBoard: true,
   stonesPlaced: (position, move) => decode(position).pits[Number(move)] || 1,
   computerDelayMs: 1300,
-  warningLabel: {
-    title: 'Taş kaptırma uyarısı',
-    description: 'Rakibine çok taş kazandıracak bir hamle yaparsan hamlenin altında seni uyarır; istersen Geri al ile hamleni geri alırsın.',
-  },
+  warningTitle: 'Taş kaptırma uyarısı',
 
   newState: () => ({ position: initialPosition(), moves: [] }),
   stateFromRecord: (record) => replay(record).state,

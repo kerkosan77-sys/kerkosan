@@ -59,6 +59,3 @@ export function evalWin(game: Pick<GameModule, 'winPercent'>, e: Eval, userSide:
   const forFirst = e.kind === 'over' ? 50 + 50 * e.value : game.winPercent(e)
   return userSide === 'w' ? forFirst : 100 - forFirst
 }
-
-/** What the signs mean, shown once next to the numbers. */
-export const EVAL_HINT = '+ beyaz önde, − siyah önde · 1 puan ≈ 1 piyon'

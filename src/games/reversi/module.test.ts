@@ -44,7 +44,7 @@ describe('Reversi module', () => {
     const full = decode(`o ${Array(4).fill('xxxxxxxx').concat(Array(4).fill('oooooooo')).join('/')}`)
     full.board[63] = 1 // black 33, white 31
     const end = reversiModule.end({ position: full, moves: [] }, 'w')!
-    expect(end).toMatchObject({ outcome: 'win', result: '1-0', detail: 'Senin taşların: 33 · Rakibinin: 31. 2 farkla kazandın. Tebrikler!' })
+    expect(end).toMatchObject({ outcome: 'win', result: '1-0', detail: 'Senin taşların: 33 · Rakibinin: 31.' })
     expect(reversiModule.end({ position: full, moves: [] }, 'b')?.outcome).toBe('loss')
     expect(reversiModule.end(reversiModule.newState(), 'w')).toBeNull()
   })

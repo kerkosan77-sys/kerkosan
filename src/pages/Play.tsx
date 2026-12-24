@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Captures from '../components/Captures'
+import Confirm from '../components/Confirm'
 import EvalBar from '../components/EvalBar'
 import EvalChange from '../components/EvalChange'
 import MoveList from '../components/MoveList'
@@ -12,12 +13,22 @@ import { evalBarText, evalWords } from '../core/evalScore'
 import { CLASSIFICATION_INFO, isErrorClass } from '../core/classify'
 import { moveSound, sounds } from '../core/sound'
 import { cachedProgress, loadProgress } from '../core/stats/homeCache'
-import { pointsTotal, signed } from '../core/stats/points'
-import { WINDOW, WINS_NEEDED, levelFromGames, nextLevelText, type BotLevel } from '../core/stats/level'
+import { signed } from '../core/stats/points'
+import { levelFromGames } from '../core/stats/level'
 import { EngineCancelledError } from '../core/engine'
 import { prepareStart } from '../core/phaseStart'
-import { MODE_LABELS, START_PHASE_LABELS, dotColor, lossResult, newId, playerName, resignation, startNote } from '../core/records'
-import { opposite, type CoachWarning, type GameEnd, type GameModule, type GamePhase, type Level, type MoveRecord, type Side } from '../core/types'
+import { dotColor, lossResult, newId, playerName, resignation } from '../core/records'
+import {
+  PHASE_LABELS,
+  opposite,
+  type CoachWarning,
+  type GameEnd,
+  type GameModule,
+  type GamePhase,
+  type Level,
+  type MoveRecord,
+  type Side,
+} from '../core/types'
 import {
   clearSavedPlay,
   listGames,
@@ -69,33 +80,15 @@ interface Preparing {
   error: string | null
 }
 
-const START_OPTIONS: { value: GamePhase; label: string; note: string }[] = [
-  { value: 'opening', label: 'Oyun başı', note: 'Oyun en baştan başlar.' },
-  {
-    value: 'middlegame',
-    label: 'Oyun ortası',
-    note: 'İki bilgisayar oyunu baştan oynar; oyun ortasında, denk bir pozisyonda sıra sana geçer. Onların hamleleri puanına sayılmaz.',
-  },
-  {
-    value: 'endgame',
-    label: 'Oyun sonu',
-    note: 'İki bilgisayar taşlar azalana kadar oynar; oyun sonunda, denk bir pozisyonda sıra sana geçer. Hazırlamak birkaç saniye sürebilir.',
-  },
-]
+/** Where the game starts: the beginning, or a later part (two computers play up to it). */
+const START_OPTIONS: { value: GamePhase; label: string }[] = (['opening', 'middlegame', 'endgame'] as const).map((value) => ({
+  value,
+  label: PHASE_LABELS[value],
+}))
 
-const MODE_OPTIONS: { value: PlayMode; icon: string; title: string; text: string }[] = [
-  {
-    value: 'learn',
-    icon: '🎓',
-    title: 'Öğrenme modu',
-    text: 'Koç her hamleden önce kısa bir not verir, hamleleri analiz eder ve kimin önde olduğunu gösterir. Bir şey kaptıracak bir hamlede seni uyarır; hamleni geri alabilirsin.',
-  },
-  {
-    value: 'play',
-    icon: '♟',
-    title: 'Oynama modu',
-    text: 'Yardım yok, gerçek bir oyun gibi. Oyun yine kaydedilir ve analiz edilebilir.',
-  },
+const MODE_OPTIONS: { value: PlayMode; label: string }[] = [
+  { value: 'learn', label: '🎓 Öğrenme modu' },
+  { value: 'play', label: '♟ Oynama modu' },
 ]
 
 type Phase = 'loading' | 'setup' | 'preparing' | 'playing'
@@ -153,10 +146,8 @@ export default function Play({ game }: { game: GameModule }) {
   /** The bot level the player summary suggests (marked in the level list). */
   const [suggested, setSuggested] = useState<number | null>(null)
   const [endJob, setEndJob] = useState<AnalysisJob | null>(null)
-  /** The points total and level after the finished game, and the level before it. */
+  /** Said when the finished game moved the player to another level. */
   const [endRank, setEndRank] = useState<EndRank | null>(null)
-  /** The finished game (with its analysis) was saved to Google Drive. */
-  const [cloudSaved, setCloudSaved] = useState(false)
 
   // While a game is on, earlier games' analyses wait (the computer and the coach need the engines).
   useEffect(() => {
@@ -170,7 +161,6 @@ export default function Play({ game }: { game: GameModule }) {
   useEffect(() => {
     setEndJob(null)
     setEndRank(null)
-    setCloudSaved(false)
     if (!savedGameId) return
     let alive = true
     const stop = watchAnalysis(savedGameId, (job) => {
@@ -178,16 +168,17 @@ export default function Play({ game }: { game: GameModule }) {
       if (job.status === 'error') void autoSave()
       if (job.status !== 'done' && job.status !== 'unsupported') return
       // The finished game and its analysis go to Google Drive by themselves.
-      void autoSave().then((saved) => alive && setCloudSaved(saved))
-      // Two-player games change neither the points nor the level.
+      void autoSave()
+      // Two-player games do not change the level.
       if (duoRef.current) return
       listGames(game.id)
         .then((games) => {
           if (!alive) return
-          const { total } = pointsTotal(games)
-          const state = levelFromGames(games, Math.max(...game.levels.map((l) => l.id)))
-          const nameOf = (id: number) => game.levels.find((l) => l.id === id)?.name ?? `${id}. düzey`
-          setEndRank({ text: rankText(total, state, nameOf), up: state.level > state.previous })
+          const { level, previous } = levelFromGames(games, Math.max(...game.levels.map((l) => l.id)))
+          if (level === previous) return
+          const name = game.levels.find((l) => l.id === level)?.name
+          const up = level > previous
+          setEndRank({ text: up ? `🎉 ${name} düzeyine çıktın!` : name ? `${name} düzeyine indin` : 'Bir düzey indin', up })
         })
         .catch(() => undefined)
     })
@@ -392,14 +383,14 @@ export default function Play({ game }: { game: GameModule }) {
     if (!names) return
     setConfirmResign(false)
     if (loser === null) {
-      void finish({ result: '1/2-1/2', outcome: 'draw', title: 'Berabere', detail: 'Oyuncular oyunu berabere bitirdi.' })
+      void finish({ result: '1/2-1/2', outcome: 'draw', title: 'Berabere', detail: '' })
       return
     }
     void finish({
       result: lossResult(loser),
       outcome: 'win',
       title: `${names[opposite(loser)]} kazandı!`,
-      detail: `${names[loser]} teslim oldu.`,
+      detail: `${names[loser]} teslim oldu`,
     })
   }
 
@@ -571,190 +562,146 @@ export default function Play({ game }: { game: GameModule }) {
 
   if (phase === 'loading' || !settings) {
     return (
-      <div className="page">
+      <div className="page fit-page">
         <TopBar title={title} />
-        <p className="muted center">Yükleniyor…</p>
+        <p className="center">Yükleniyor…</p>
       </div>
     )
   }
 
   if (phase === 'setup') {
     const friend = settings.opponent === 'friend'
-    let savedSummary: string | null = null
+    let canResume = false
     if (saved) {
       try {
-        const history = game.history(game.stateFromRecord(saved.record))
-        const last = history[history.length - 1]
-        savedSummary = last ? `Son hamle: ${game.moveTitle(history.length - 1, last.side, last.label)}` : 'Henüz hamle yok'
+        game.stateFromRecord(saved.record)
+        canResume = true
       } catch {
-        savedSummary = null
+        // A saved game that cannot be read is not offered.
       }
     }
+    // The choices scroll between the title and "Oyunu başlat" when they do not all fit.
     return (
-      <div className="page">
+      <div className="page fit-page">
         <TopBar title={title} />
-        <div className="setup">
-          {saved && savedSummary && (
-            <section className="card resume-card">
-              <h2>Yarım kalan bir oyunun var</h2>
-              <p className="muted">
-                {savedSummary} ·{' '}
-                {saved.twoPlayer && saved.names
-                  ? `İki kişi: ${saved.names.w} – ${saved.names.b}`
-                  : `${levelOf(game, saved.level).name} · ${game.sideLabels[saved.userSide]}`}{' '}
-                · {MODE_LABELS[saved.mode ?? 'learn']}
-                {saved.prepPlies && saved.startPhase ? ` · ${START_PHASE_LABELS[saved.startPhase]}` : ''}
-              </p>
-              <div className="button-row">
-                <button
-                  type="button"
-                  className="btn primary"
-                  onClick={() =>
-                    startGame({
-                      side: saved.userSide,
-                      level: saved.level,
-                      mode: saved.mode ?? 'learn',
-                      record: saved.record,
-                      startedAt: saved.startedAt,
-                      stats: saved.coachStats,
-                      duo: saved.twoPlayer && saved.names ? saved.names : null,
-                      prep: saved.prepPlies && saved.startPhase ? { plies: saved.prepPlies, phase: saved.startPhase } : null,
-                    })
-                  }
-                >
-                  Devam et
-                </button>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    setSaved(null)
-                    void clearSavedPlay(game.id)
-                  }}
-                >
-                  Sil
-                </button>
-              </div>
-            </section>
-          )}
-
-          {game.rules && (
-            <details className="card rules-card" open={!saved}>
-              <summary>{game.rules.title}</summary>
-              <ol>
-                {game.rules.items.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ol>
-            </details>
-          )}
-
-          <section className="card">
-            <h2>Kiminle oynayacaksın?</h2>
-            <div className="segmented two" role="radiogroup" aria-label="Kiminle oynayacaksın?">
-              {OPPONENT_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={(settings.opponent ?? 'computer') === option.value}
-                  className={(settings.opponent ?? 'computer') === option.value ? 'selected' : ''}
-                  onClick={() => updateSettings({ opponent: option.value })}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            {friend && <p className="muted small opponent-note">Aynı cihazda sırayla oynarsınız: hamlesini yapan, cihazı diğerine verir.</p>}
-          </section>
-
-          {friend && <PlayerNames game={game} settings={settings} onChange={updateSettings} />}
-
-          {!friend && (
-          <section className="card">
-            <h2>Zorluk</h2>
-            <div className="level-list">
-              {game.levels.map((level) => (
-                <label key={level.id} className={`level-option${settings.level === level.id ? ' selected' : ''}`}>
-                  <input
-                    type="radio"
-                    name="level"
-                    checked={settings.level === level.id}
-                    onChange={() => updateSettings({ level: level.id })}
-                  />
-                  <span className="level-number">{level.id}</span>
-                  <span className="level-text">
-                    <strong>
-                      {level.name}
-                      {suggested === level.id && <span className="level-chip">Sana uygun</span>}
-                    </strong>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </section>
-          )}
-
-          {game.boardSizes && <BoardSizeChoice game={game} value={settings.boardSize} onChange={(boardSize) => updateSettings({ boardSize })} />}
-
-          {game.phaseStart && game.phaseOf && (
-            <StartPhaseChoice value={settings.startPhase ?? 'opening'} onChange={(startPhase) => updateSettings({ startPhase })} />
-          )}
-
-          {!friend && (
-          <section className="card">
-            <h2>{game.sideChoiceTitle}</h2>
-            <div className="segmented" role="radiogroup" aria-label={game.sideChoiceTitle}>
-              {game.sideChoices.map((choice) => (
-                <button
-                  key={choice.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={settings.sideChoice === choice.value}
-                  className={settings.sideChoice === choice.value ? 'selected' : ''}
-                  onClick={() => updateSettings({ sideChoice: choice.value })}
-                >
-                  {choice.label}
-                </button>
-              ))}
-            </div>
-          </section>
-          )}
-
-          <section className="card">
-            <h2>{friend ? 'Nasıl oynamak istersiniz?' : 'Nasıl oynamak istersin?'}</h2>
-            <div className="mode-options" role="radiogroup" aria-label="Oyun modu">
-              {MODE_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={settings.mode === option.value}
-                  className={`mode-option${settings.mode === option.value ? ' selected' : ''}`}
-                  onClick={() => updateSettings({ mode: option.value })}
-                >
-                  <span className="mode-icon" aria-hidden="true">
-                    {option.icon}
-                  </span>
-                  <span className="mode-text">
-                    <strong>{option.title}</strong>
-                    <small>{option.text}</small>
-                  </span>
-                </button>
-              ))}
-            </div>
-            {settings.mode === 'learn' && (
-              <div className="mode-details">
-                <p className="muted small">Öğrenme modunda açık olacaklar:</p>
-                <CoachToggles game={game} settings={settings} onChange={updateSettings} />
-              </div>
+        <div className="setup fit-body">
+          <div className="setup-choices scroll-list">
+            {saved && canResume && (
+              <section className="card resume-card">
+                <h2>Yarım kalan oyunun</h2>
+                <div className="button-row">
+                  <button
+                    type="button"
+                    className="btn primary"
+                    onClick={() =>
+                      startGame({
+                        side: saved.userSide,
+                        level: saved.level,
+                        mode: saved.mode ?? 'learn',
+                        record: saved.record,
+                        startedAt: saved.startedAt,
+                        stats: saved.coachStats,
+                        duo: saved.twoPlayer && saved.names ? saved.names : null,
+                        prep: saved.prepPlies && saved.startPhase ? { plies: saved.prepPlies, phase: saved.startPhase } : null,
+                      })
+                    }
+                  >
+                    Devam et
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                      setSaved(null)
+                      void clearSavedPlay(game.id)
+                    }}
+                  >
+                    Sil
+                  </button>
+                </div>
+              </section>
             )}
-            <p className="muted small mode-note">
-              {friend
-                ? 'Oyun kaydedilir ve iki oyuncunun hamleleri de analiz edilir. İki kişilik oyunlar puanına, düzeyine ve bulmacalarına sayılmaz.'
-                : 'İki modda da oyun kaydedilir; analizde hangi modda oynadığın görünür.'}
-            </p>
-          </section>
+
+            {game.rules && (
+              <details className="card rules-card">
+                <summary>{game.rules.title}</summary>
+                <ol>
+                  {game.rules.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ol>
+              </details>
+            )}
+
+            <Choice
+              title="Kiminle oynayacaksın?"
+              options={OPPONENT_OPTIONS}
+              value={settings.opponent ?? 'computer'}
+              onChange={(opponent) => updateSettings({ opponent })}
+            />
+
+            {friend && <PlayerNames game={game} settings={settings} onChange={updateSettings} />}
+
+            {!friend && (
+              <section className="card">
+                <h2>Zorluk</h2>
+                <div className="level-list">
+                  {game.levels.map((level) => (
+                    <label key={level.id} className={`level-option${settings.level === level.id ? ' selected' : ''}`}>
+                      <input
+                        type="radio"
+                        name="level"
+                        checked={settings.level === level.id}
+                        onChange={() => updateSettings({ level: level.id })}
+                      />
+                      <strong className="level-text">{level.name}</strong>
+                      {suggested === level.id && (
+                        <span className="level-star" role="img" aria-label="Sana uygun" title="Sana uygun">
+                          ★
+                        </span>
+                      )}
+                    </label>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {game.boardSizes && (
+              <Choice
+                title="Tahta boyutu"
+                options={game.boardSizes}
+                value={game.boardSizes.find((size) => size.value === settings.boardSize)?.value ?? game.boardSizes[0].value}
+                onChange={(boardSize) => updateSettings({ boardSize })}
+              />
+            )}
+
+            {game.phaseStart && game.phaseOf && (
+              <Choice
+                title="Nereden başlansın?"
+                options={START_OPTIONS}
+                value={settings.startPhase ?? 'opening'}
+                onChange={(startPhase) => updateSettings({ startPhase })}
+              />
+            )}
+
+            {!friend && (
+              <Choice
+                title={game.sideChoiceTitle}
+                options={game.sideChoices}
+                value={settings.sideChoice}
+                onChange={(sideChoice) => updateSettings({ sideChoice })}
+              />
+            )}
+
+            <Choice
+              title={friend ? 'Nasıl oynamak istersiniz?' : 'Nasıl oynamak istersin?'}
+              options={MODE_OPTIONS}
+              value={settings.mode}
+              onChange={(mode) => updateSettings({ mode })}
+            >
+              {settings.mode === 'learn' && <CoachToggles game={game} settings={settings} onChange={updateSettings} />}
+            </Choice>
+          </div>
 
           {engineState === 'error' && !friend && <p className="error-box">{errorText}</p>}
           <button type="button" className="btn primary big" onClick={handleStart}>
@@ -767,26 +714,18 @@ export default function Play({ game }: { game: GameModule }) {
 
   if (phase === 'preparing' && preparing) {
     return (
-      <div className="page">
+      <div className="page fit-page">
         <TopBar title={title} />
         <div className="setup prepare">
           <section className="card prepare-card" aria-live="polite">
-            <h2>{preparing.phase === 'endgame' ? 'Oyun sonu hazırlanıyor' : 'Oyun ortası hazırlanıyor'}</h2>
-            {preparing.error ? (
-              <p className="error-box">{preparing.error}</p>
-            ) : (
-              <p className="prepare-status">
-                <span className="prepare-spinner" aria-hidden="true" />
-                İki bilgisayar oynuyor… {preparing.plies > 0 && <strong>{preparing.plies}. hamle</strong>}
-              </p>
-            )}
+            <h2>
+              {!preparing.error && <span className="prepare-spinner" aria-hidden="true" />}
+              {PHASE_LABELS[preparing.phase]} hazırlanıyor
+            </h2>
+            {preparing.error && <p className="error-box">{preparing.error}</p>}
             <div className="prepare-board">
               <Board id="prepare-board" position={preparing.position} perspective={preparing.perspective} interactive={false} lastMove={preparing.lastMove} />
             </div>
-            <p className="muted small">
-              {preparing.phase === 'endgame' ? 'Taşlar azalınca' : 'Oyun ortasına gelince'}, denk bir pozisyonda sıra sana geçecek. Bilgisayarların
-              hamleleri analizde gri görünür ve puanına sayılmaz.
-            </p>
             <div className="button-row">
               {preparing.error && (
                 <button type="button" className="btn primary" onClick={handleStart}>
@@ -818,6 +757,7 @@ export default function Play({ game }: { game: GameModule }) {
   const canTakeBack =
     gameMode === 'learn' && !end && (duo ? undoStack.current.length > 0 : undoStack.current.some((earlier) => game.turn(earlier) === userSide))
   const userToMove = !end && !thinking && (Boolean(duo) || turn === userSide)
+  const canPass = userToMove && (Boolean(duo) || engineState === 'ready')
   const bottom = perspective
   const top = opposite(perspective)
   // Games counted at the end (Go): after a counted finish the user may correct dead stones.
@@ -839,7 +779,7 @@ export default function Play({ game }: { game: GameModule }) {
   return (
     <div className="page">
       <TopBar
-        title={title}
+        title={game.name}
         aside={
           !end && (
             <button
@@ -855,60 +795,49 @@ export default function Play({ game }: { game: GameModule }) {
                     : 'Oyunu bırak (kaybetmiş sayılırsın)'
               }
             >
-              🏳 {duo ? 'Bitir' : 'Teslim ol'}
+              <span className="resign-icon" aria-hidden="true">
+                🏳
+              </span>
+              {duo ? 'Bitir' : 'Teslim ol'}
             </button>
           )
         }
       />
       {confirmResign && !end && duo && (
-        <div className="confirm-overlay" role="dialog" aria-modal="true" aria-label="Oyunu bitir">
-          <div className="confirm-card">
-            <p>
-              {duo[turn]} teslim olursa {duo[opposite(turn)]} kazanır. İsterseniz oyunu berabere de bitirebilirsiniz. Oyun yine kaydedilir ve
-              analiz edilir.
-            </p>
-            <div className="button-row">
-              <button type="button" className="btn danger" onClick={() => endByPlayers(turn)}>
-                {duo[turn]} teslim oluyor
-              </button>
-              <button type="button" className="btn" onClick={() => endByPlayers(null)}>
-                Berabere bitir
-              </button>
-              <button type="button" className="btn" onClick={() => setConfirmResign(false)}>
-                Vazgeç
-              </button>
-            </div>
-          </div>
-        </div>
+        <Confirm text="Oyun nasıl bitsin?">
+          <button type="button" className="btn danger" onClick={() => endByPlayers(turn)}>
+            {duo[turn]} teslim oluyor
+          </button>
+          <button type="button" className="btn" onClick={() => endByPlayers(null)}>
+            Berabere bitir
+          </button>
+          <button type="button" className="btn" onClick={() => setConfirmResign(false)}>
+            Vazgeç
+          </button>
+        </Confirm>
       )}
       {confirmResign && !end && !duo && (
-        <div className="confirm-overlay" role="dialog" aria-modal="true" aria-label="Teslim ol">
-          <div className="confirm-card">
-            <p>Teslim olmak istediğine emin misin? Oyunu kaybetmiş sayılırsın; oyun yine kaydedilir ve analiz edilir.</p>
-            <div className="button-row">
-              <button
-                type="button"
-                className="btn danger"
-                onClick={() => {
-                  setConfirmResign(false)
-                  void finish(resignation(userSide))
-                }}
-              >
-                Evet, teslim ol
-              </button>
-              <button type="button" className="btn" onClick={() => setConfirmResign(false)}>
-                Vazgeç
-              </button>
-            </div>
-          </div>
-        </div>
+        <Confirm text="Teslim olmak istediğine emin misin?">
+          <button
+            type="button"
+            className="btn danger"
+            onClick={() => {
+              setConfirmResign(false)
+              void finish(resignation(userSide))
+            }}
+          >
+            Evet, teslim ol
+          </button>
+          <button type="button" className="btn" onClick={() => setConfirmResign(false)}>
+            Vazgeç
+          </button>
+        </Confirm>
       )}
       <div className={game.wideBoard ? 'game-layout wide' : 'game-layout'}>
         <div className="board-column">
           <div className="player-tag">
             <span className="player-dot" data-color={dotColor(game, top)} />
             {duo ? duo[top] : <>Bilgisayar · {level.name}</>}
-            {duo ? !end && turn === top && <span className="turn-chip">sırada</span> : thinking && <span className="thinking">düşünüyor…</span>}
             <Captures info={captures?.[top]} you={false} />
           </div>
           <div className="board-with-bar">
@@ -934,64 +863,60 @@ export default function Play({ game }: { game: GameModule }) {
           <div className="player-tag">
             <span className="player-dot" data-color={dotColor(game, bottom)} />
             {duo ? duo[bottom] : <>Sen · {game.sideLabels[userSide]}</>}
-            {duo && !end && turn === bottom && <span className="turn-chip">sırada</span>}
             <Captures info={captures?.[bottom]} you={!duo} />
-            <span className={`mode-chip ${gameMode}`}>{duo ? `👥 ${MODE_LABELS[gameMode]}` : MODE_LABELS[gameMode]}</span>
-            {prep && <span className="mode-chip phase-chip">{START_PHASE_LABELS[prep.phase]}</span>}
           </div>
         </div>
 
         <aside className="side-panel">
-          {end ? (
-            <section className={`end-panel ${end.outcome}`}>
-              <h2>{end.title}</h2>
-              <p>{end.detail}</p>
-              {scoringOpen && game.scoring && <p className="muted small">{game.scoring.help}</p>}
-              {endJob && <EndAnalysisStatus job={endJob} rank={endRank} cloudSaved={cloudSaved} duo={Boolean(duo)} />}
-              {savedGameId && (
+          {!end && (
+            <div className="status-row">
+              <div className={`status-box${errorText ? ' error' : ''}`}>{status}</div>
+              {gameMode === 'learn' && (
+                <button type="button" className={`btn${lastWarning ? ' primary' : ''}`} onClick={takeBack} disabled={!canTakeBack}>
+                  ↶ Geri al
+                </button>
+              )}
+              {duo && lastWarning && (
+                <button type="button" className="btn" onClick={clearWarning}>
+                  Devam et
+                </button>
+              )}
+              {passOption && (
+                <button type="button" className="btn" onClick={() => setConfirmPass(true)} disabled={!canPass || confirmPass}>
+                  Pas geç
+                </button>
+              )}
+              {game.territory && gameMode === 'learn' && (
                 <button
                   type="button"
-                  className="btn primary big"
-                  onClick={() => navigate(`${game.slug}/analiz/${savedGameId}`)}
+                  className={`btn territory-btn${showTerritory ? ' primary' : ''}`}
+                  aria-pressed={showTerritory}
+                  disabled={!canPass}
+                  onClick={() => setShowTerritory((on) => !on)}
                 >
-                  Bu oyunu analiz et
+                  {showTerritory ? 'Alanı gizle' : 'Alanı göster'}
                 </button>
               )}
-              <div className="button-row">
-                <button type="button" className="btn" onClick={() => setPhase('setup')}>
-                  Yeni oyun
-                </button>
-                <a className="btn" href="#/">
-                  Ana ekran
-                </a>
-              </div>
-            </section>
-          ) : (
-            <>
-              <div className={`status-box${errorText ? ' error' : ''}`}>{status}</div>
-              {prep && <p className="start-note">{startNote(prep.phase, prep.plies, Boolean(duo))}</p>}
-              {lastWarning && (
-                <p className="warning-note" role="status">
-                  ⚠️ {duo && history.length > 0 && `${duo[history[history.length - 1].side]}: `}
-                  {lastWarning.text}
-                </p>
-              )}
-              {gameMode === 'learn' && (
-                <div className="button-row takeback-row">
-                  <button type="button" className={`btn${lastWarning ? ' primary' : ''}`} onClick={takeBack} disabled={!canTakeBack}>
-                    ↶ Geri al
-                  </button>
-                  {duo && lastWarning && (
-                    <button type="button" className="btn" onClick={clearWarning}>
-                      Devam et
-                    </button>
-                  )}
-                </div>
-              )}
-              {passOption &&
-                userToMove &&
-                (Boolean(duo) || engineState === 'ready') &&
-                (confirmPass ? (
+            </div>
+          )}
+
+          <div className="panel-scroll">
+            {end ? (
+              <section className={`end-panel ${end.outcome}`}>
+                <h2>{end.title}</h2>
+                {end.detail && <p>{end.detail}</p>}
+                {scoringOpen && game.scoring && <p>{game.scoring.help}</p>}
+                {endJob && <EndAnalysisStatus job={endJob} rank={endRank} />}
+              </section>
+            ) : (
+              <>
+                {lastWarning && (
+                  <p className="warning-note" role="status">
+                    ⚠️ {duo && history.length > 0 && `${duo[history[history.length - 1].side]}: `}
+                    {lastWarning.text}
+                  </p>
+                )}
+                {passOption && confirmPass && canPass && (
                   <div className="confirm-row">
                     {passWarning && <p className="warning-note">⚠️ {passWarning.text}</p>}
                     <span>{passOption.confirm(state)}</span>
@@ -1011,50 +936,44 @@ export default function Play({ game }: { game: GameModule }) {
                       </button>
                     </div>
                   </div>
-                ) : (
-                  <div className="button-row pass-row">
-                    <button type="button" className="btn pass-btn" onClick={() => setConfirmPass(true)}>
-                      Pas geç
-                    </button>
-                    {game.territory && gameMode === 'learn' && (
-                      <button
-                        type="button"
-                        className={`btn territory-btn${showTerritory ? ' primary' : ''}`}
-                        aria-pressed={showTerritory}
-                        onClick={() => setShowTerritory((on) => !on)}
-                      >
-                        {showTerritory ? 'Alanı gizle' : 'Alanı göster'}
-                      </button>
-                    )}
-                  </div>
-                ))}
-              {territory && <p className="territory-text">{territory.text}</p>}
-              {gameMode === 'learn' && (settings.coachMode || settings.liveAnalysis) && engineState === 'ready' && (
-                <CoachPanel
-                  game={game}
-                  state={state}
-                  position={position}
-                  history={history}
-                  userSide={duo ? turn : userSide}
-                  names={duo}
-                  startPly={prepPlies}
-                  showTip={settings.coachMode && userToMove && !(duo && lastWarning)}
-                  coach={settings.liveAnalysis && judged ? coach : null}
-                />
+                )}
+                {territory && <p className="territory-text">{territory.text}</p>}
+                {gameMode === 'learn' && (settings.coachMode || settings.liveAnalysis) && engineState === 'ready' && (
+                  <CoachPanel
+                    game={game}
+                    state={state}
+                    position={position}
+                    history={history}
+                    userSide={duo ? turn : userSide}
+                    names={duo}
+                    startPly={prepPlies}
+                    showTip={settings.coachMode && userToMove && !(duo && lastWarning)}
+                    coach={settings.liveAnalysis && judged ? coach : null}
+                  />
+                )}
+                {gameMode === 'learn' && <CoachToggles game={game} settings={settings} onChange={updateSettings} />}
+              </>
+            )}
+          </div>
+
+          {end && (
+            <div className="button-row">
+              {savedGameId && (
+                <button type="button" className="btn primary" onClick={() => navigate(`${game.slug}/analiz/${savedGameId}`)}>
+                  Analiz et
+                </button>
               )}
-            </>
+              <button type="button" className="btn" onClick={() => setPhase('setup')}>
+                Yeni oyun
+              </button>
+            </div>
           )}
 
-          <MoveList
-            layout={game.moveListLayout}
-            moves={history.map((move, i) => ({ label: move.label, side: dotColor(game, move.side), muted: i < prepPlies }))}
-          />
-
-          {!end && gameMode === 'learn' && (
-            <details className="coach-settings">
-              <summary>Koç ayarları</summary>
-              <CoachToggles game={game} settings={settings} onChange={updateSettings} />
-            </details>
+          {history.length > 0 && (
+            <MoveList
+              layout={game.moveListLayout}
+              moves={history.map((move, i) => ({ label: move.label, side: dotColor(game, move.side), muted: i < prepPlies }))}
+            />
           )}
         </aside>
       </div>
@@ -1062,6 +981,7 @@ export default function Play({ game }: { game: GameModule }) {
   )
 }
 
+/** What the coach does in learning mode, under a heading that opens it. */
 function CoachToggles({
   game,
   settings,
@@ -1072,26 +992,14 @@ function CoachToggles({
   onChange: (patch: Partial<GameSettings>) => void
 }) {
   return (
-    <div className="toggle-list">
-      <Toggle
-        label="Koçun notu"
-        description="Her hamleden önce neye dikkat etmen gerektiğini kısaca söyler. Oynaman gereken hamleyi söylemez."
-        checked={settings.coachMode}
-        onChange={(coachMode) => onChange({ coachMode })}
-      />
-      <Toggle
-        label="Hamle analizi ve üstünlük çubuğu"
-        description="Her hamleden sonra hamlenin ne kadar iyi olduğunu anlatır; tahtanın yanındaki çubuk kimin önde olduğunu gösterir."
-        checked={settings.liveAnalysis}
-        onChange={(liveAnalysis) => onChange({ liveAnalysis })}
-      />
-      <Toggle
-        label={game.warningLabel.title}
-        description={game.warningLabel.description}
-        checked={settings.dangerWarning}
-        onChange={(dangerWarning) => onChange({ dangerWarning })}
-      />
-    </div>
+    <details className="coach-settings">
+      <summary>Koç ayarları</summary>
+      <div className="toggle-list">
+        <Toggle label="Koçun notu" checked={settings.coachMode} onChange={(coachMode) => onChange({ coachMode })} />
+        <Toggle label="Hamle analizi ve üstünlük çubuğu" checked={settings.liveAnalysis} onChange={(liveAnalysis) => onChange({ liveAnalysis })} />
+        <Toggle label={game.warningTitle} checked={settings.dangerWarning} onChange={(dangerWarning) => onChange({ dangerWarning })} />
+      </div>
+    </details>
   )
 }
 
@@ -1197,69 +1105,26 @@ interface EndRank {
   up: boolean
 }
 
-/**
- * The level after the game (the strongest bot beaten regularly) and what the next one needs, with a
- * cheer when the game moved the player up; then the points total.
- */
-function rankText(total: number, state: BotLevel, nameOf: (level: number) => string): string {
-  const points = ` Toplam ${total.toLocaleString('tr-TR')} puan.`
-  if (state.level > state.previous) {
-    return `🎉 Tebrikler, ${nameOf(state.level)} düzeyine çıktın: bu botu son ${WINDOW} oyunun en az ${WINS_NEEDED}'ünde yendin!${points}`
-  }
-  if (state.level < state.previous) {
-    return `Bir düzey indin${state.level > 0 ? ` (${nameOf(state.level)})` : ''}: acele etme, tekrar çıkarsın. ${nextLevelText(state, nameOf)}${points}`
-  }
-  const where = state.level > 0 ? `Düzeyin: ${nameOf(state.level)}.` : 'Henüz bir düzeyin yok.'
-  return `${where} ${nextLevelText(state, nameOf)}${points}`
-}
-
-/** Progress of the background analysis of the game that just ended, how many puzzles it saved, and the points level. */
-function EndAnalysisStatus({ job, rank, cloudSaved, duo }: { job: AnalysisJob; rank: EndRank | null; cloudSaved: boolean; duo: boolean }) {
+/** The background analysis of the game that just ended: its progress, then the points and puzzles it brought. */
+function EndAnalysisStatus({ job, rank }: { job: AnalysisJob; rank: EndRank | null }) {
   if (job.status === 'error') return <p className="end-analysis error">Analiz yapılamadı: {job.error}</p>
-  // Two-player games: no points, level or puzzles to tell about.
-  if (duo && (job.status === 'done' || job.status === 'unsupported')) {
+  if (job.status === 'done' || job.status === 'unsupported') {
+    const news = [
+      job.status === 'done' ? '✓ Analiz hazır' : '✓ Oyun kaydedildi',
+      job.points !== undefined && `${signed(job.points)} puan`,
+      Boolean(job.newPuzzles) && `${job.newPuzzles} yeni bulmaca`,
+    ]
     return (
       <div className="end-analysis done">
-        <p>
-          {job.status === 'done'
-            ? '✓ Analiz hazır: iki oyuncunun hamleleri de incelendi.'
-            : '✓ Oyun kaydedildi. Bu tahta boyutunda hamle analizi yapılmıyor.'}
-        </p>
-        {cloudSaved && <p className="end-cloud">☁️ Google Drive'a kaydedildi.</p>}
-      </div>
-    )
-  }
-  if (job.status === 'unsupported') {
-    return (
-      <div className="end-analysis done">
-        <p>
-          ✓ Oyun kaydedildi.{job.points !== undefined && ` Sonucundan ${signed(job.points)} puan.`} Bu tahta boyutunda hamle analizi
-          yapılmıyor.
-        </p>
-        {rank && <p className={`end-rank${rank.up ? ' level-up' : ''}`}>{rank.text}</p>}
-        {cloudSaved && <p className="end-cloud">☁️ Google Drive'a kaydedildi.</p>}
-      </div>
-    )
-  }
-  if (job.status === 'done') {
-    const n = job.newPuzzles ?? 0
-    return (
-      <div className="end-analysis done">
-        <p>
-          ✓ Analiz hazır.{job.points !== undefined && ` Bu oyundan ${signed(job.points)} puan.`}{' '}
-          {n > 0 ? `Hatalarından ${n} yeni bulmaca kaydedildi.` : 'Bu oyundan yeni bulmaca çıkmadı: büyük bir hata yapmadın.'}
-        </p>
-        {rank && <p className={`end-rank${rank.up ? ' level-up' : ''}`}>{rank.text}</p>}
-        {cloudSaved && <p className="end-cloud">☁️ Google Drive'a kaydedildi.</p>}
+        <p>{news.filter(Boolean).join(' · ')}</p>
+        {rank && <p className={rank.up ? 'level-up' : undefined}>{rank.text}</p>}
       </div>
     )
   }
   const pct = job.total > 0 ? Math.round((job.done / job.total) * 100) : 0
   return (
     <div className="end-analysis">
-      <p>
-        {duo ? 'Oyun analiz ediliyor…' : 'Oyun analiz ediliyor, hatalarından bulmacalar hazırlanıyor…'} {job.total > 0 ? `%${pct}` : ''}
-      </p>
+      <p>Analiz ediliyor… {job.total > 0 ? `%${pct}` : ''}</p>
       <div className="progress-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
         <div style={{ width: `${pct}%` }} />
       </div>
@@ -1297,61 +1162,42 @@ function PlayerNames({
           </label>
         ))}
       </div>
-      <p className="muted small">
-        {game.sideLabels.w} başlar. Analizde hamleler bu isimlerle görünür; isim yazmazsanız “{game.sideLabels.w}” ve “{game.sideLabels.b}”
-        yazılır.
-      </p>
     </section>
   )
 }
 
-/** Where the game starts: from the beginning, or from the middle or the end (two computers play up to it). */
-function StartPhaseChoice({ value, onChange }: { value: GamePhase; onChange: (phase: GamePhase) => void }) {
-  const current = START_OPTIONS.find((option) => option.value === value) ?? START_OPTIONS[0]
+/** One question before a game: a heading and its answers side by side. */
+function Choice<T extends string | number>({
+  title,
+  options,
+  value,
+  onChange,
+  children,
+}: {
+  title: string
+  options: { value: T; label: string }[]
+  value: T
+  onChange: (value: T) => void
+  children?: ReactNode
+}) {
   return (
     <section className="card">
-      <h2>Nereden başlansın?</h2>
-      <div className="segmented" role="radiogroup" aria-label="Nereden başlansın?">
-        {START_OPTIONS.map((option) => (
+      <h2>{title}</h2>
+      <div className={`segmented${options.length === 2 ? ' two' : ''}`} role="radiogroup" aria-label={title}>
+        {options.map((option) => (
           <button
             key={option.value}
             type="button"
             role="radio"
-            aria-checked={current.value === option.value}
-            className={current.value === option.value ? 'selected' : ''}
+            aria-checked={option.value === value}
+            className={option.value === value ? 'selected' : ''}
             onClick={() => onChange(option.value)}
           >
             {option.label}
           </button>
         ))}
       </div>
-      <p className="muted small board-size-note">{current.note}</p>
-    </section>
-  )
-}
-
-/** Board sizes (Go): small for learning, the full board for real games. */
-function BoardSizeChoice({ game, value, onChange }: { game: GameModule; value?: number; onChange: (size: number) => void }) {
-  const sizes = game.boardSizes ?? []
-  const current = sizes.find((s) => s.value === value) ?? sizes[0]
-  return (
-    <section className="card">
-      <h2>Tahta boyutu</h2>
-      <div className="segmented" role="radiogroup" aria-label="Tahta boyutu">
-        {sizes.map((size) => (
-          <button
-            key={size.value}
-            type="button"
-            role="radio"
-            aria-checked={current?.value === size.value}
-            className={current?.value === size.value ? 'selected' : ''}
-            onClick={() => onChange(size.value)}
-          >
-            {size.label}
-          </button>
-        ))}
-      </div>
-      {current && <p className="muted small board-size-note">{current.note}</p>}
+      {children}
     </section>
   )
 }

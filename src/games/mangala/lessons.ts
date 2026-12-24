@@ -46,7 +46,6 @@ export const MANGALA_LESSONS: Lesson[] = [
     id: 'sowing',
     icon: '🫘',
     title: 'Taşları dağıtmak',
-    summary: 'Bir kuyudaki taşları alıp sırayla dağıtırsın.',
     steps: [
       {
         text: 'Her oyuncunun 6 kuyusu ve sağında bir hazinesi var. Başta her kuyuda 4 taş bulunur. Alttaki sıra senin.',
@@ -72,7 +71,6 @@ export const MANGALA_LESSONS: Lesson[] = [
     id: 'extra-turn',
     icon: '🔁',
     title: 'Tekrar oynama hakkı',
-    summary: 'Son taşın hazinene düşerse bir daha oynarsın.',
     steps: [
       {
         text: 'Son taşın kendi hazinene düşerse bir kez daha oynarsın. Bu çok güçlüdür: rakip beklerken sen iki hamle yaparsın.',
@@ -99,7 +97,6 @@ export const MANGALA_LESSONS: Lesson[] = [
     id: 'even',
     icon: '✌️',
     title: 'Çift kuralı',
-    summary: 'Rakibin kuyusunu çift yaparsan oradaki taşları alırsın.',
     steps: [
       {
         text: 'Son taşın rakibin bir kuyusuna düşer ve oradaki taş sayısını çift yaparsa (2, 4, 6…), o kuyudaki bütün taşlar senin olur.',
@@ -121,7 +118,6 @@ export const MANGALA_LESSONS: Lesson[] = [
     id: 'empty',
     icon: '🕳️',
     title: 'Boş kuyu kuralı',
-    summary: 'Son taşın kendi boş kuyuna düşerse karşıdakileri alırsın.',
     steps: [
       {
         text: 'Son taşın kendi boş kuyuna düşerse ve karşısındaki rakip kuyusunda taş varsa, o taşların hepsini ve kendi taşını alırsın.',
@@ -141,7 +137,6 @@ export const MANGALA_LESSONS: Lesson[] = [
     id: 'defend',
     icon: '🛡️',
     title: 'Taşlarını korumak',
-    summary: 'Rakibin bir sonraki hamlesinde ne alabileceğine bak.',
     steps: [
       {
         text: 'Rakip bir sonraki hamlesinde 2. kuyundaki 3 taşı alabilir: 5. kuyusundaki 5 taşın sonuncusu oraya düşer ve sayıyı 4 yapar (çift).',
@@ -165,7 +160,6 @@ export const MANGALA_LESSONS: Lesson[] = [
     id: 'ending',
     icon: '🏁',
     title: 'Oyunun sonu',
-    summary: 'Kuyuları ilk boşalan, rakibin kalan taşlarını alır.',
     steps: [
       {
         text: 'Bir oyuncunun kuyularındaki taşlar bitince oyun biter. Kuyuları boşalan oyuncu, rakibinin kuyularında kalan bütün taşları alır. Sonunda hazinesinde çok taş olan kazanır.',

@@ -11,10 +11,6 @@ const module = {
   defaultLevel: 3,
   // The test positions are named after their phase.
   phaseOf: (position: string) => position as GamePhase,
-  errorTypes: [
-    { id: 'hung_piece', label: 'Taş bırakma' },
-    { id: 'other', label: 'Diğer' },
-  ],
 }
 
 let id = 0
@@ -47,12 +43,11 @@ describe('player summary', () => {
     const summary = playerSummary([duo, game(3, '0-1')], module)
     expect(summary.recent.map((g) => g.id)).not.toContain(duo.id)
     expect(summary.recent).toHaveLength(1)
-    expect(summary.topErrors).toEqual([])
   })
 
   it('starts from the default level without games', () => {
     const summary = playerSummary([], module)
-    expect(summary).toMatchObject({ level: null, recommended: 3, weakest: null, recent: [], topErrors: [] })
+    expect(summary).toMatchObject({ level: null, recommended: 3, weakest: null, recent: [] })
   })
 
   it('places the player by results against the bots and suggests the next bot', () => {
@@ -66,7 +61,7 @@ describe('player summary', () => {
     expect(down.level).toBe(4)
   })
 
-  it('finds the part of the game with the most errors and the commonest error types', () => {
+  it('finds the part of the game with the most errors', () => {
     const summary = playerSummary(
       [
         game(3, '0-1', {
@@ -91,14 +86,9 @@ describe('player summary', () => {
     expect(summary.phases.find((p) => p.phase === 'middlegame')).toMatchObject({ moves: 5, errors: 2, per10: 4 })
     // The endgame has only one move: too few to judge.
     expect(summary.weakest).toBe('middlegame')
-    expect(summary.topErrors).toEqual([
-      ['hung_piece', 2],
-      ['other', 1],
-    ])
     expect(summary.recent[0]).toMatchObject({ outcome: 'loss', level: 3, errors: 3 })
     // The moves cost points and the loss against level 3 costs 36: the total stays at zero.
     expect(summary.recent[0].points).toBe(0)
     expect(summary.points).toBe(0)
-    expect(summary.errorRate).toBeCloseTo((3 / 11) * 10, 5)
   })
 })

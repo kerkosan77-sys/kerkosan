@@ -76,7 +76,7 @@ describe('fetchRecentGames', () => {
     const error = await fetchRecentGames('kullanici', 10, failing).catch((e: unknown) => e)
     expect(error).toBeInstanceOf(ChessComError)
     expect((error as ChessComError).kind).toBe('network')
-    expect((error as ChessComError).message).toContain('PGN yapıştır')
+    expect((error as ChessComError).message).toContain('"PGN" sekmesine')
   })
 
   it('reports rate limiting', async () => {

@@ -71,7 +71,6 @@ export const REVERSI_LESSONS: Lesson[] = [
     id: 'flip',
     icon: '🔃',
     title: 'Taş çevirmek',
-    summary: 'Rakibin taşlarını iki taşının arasına al.',
     steps: [
       {
         text: 'Taşını öyle bir kareye koy ki rakibin taşları, yeni taşınla eski bir taşının arasında düz bir çizgide kalsın. Arada kalanlar senin rengine döner.',
@@ -97,7 +96,6 @@ export const REVERSI_LESSONS: Lesson[] = [
     id: 'corners',
     icon: '📐',
     title: 'Köşeler',
-    summary: 'Köşedeki taş bir daha çevrilemez.',
     steps: [
       {
         text: 'Köşedeki taş hiçbir zaman çevrilemez, çünkü onu iki taşın arasına alacak yer yoktur. Köşeler en değerli karelerdir.',
@@ -117,7 +115,6 @@ export const REVERSI_LESSONS: Lesson[] = [
     id: 'danger-squares',
     icon: '⚠️',
     title: 'Köşe yanındaki tehlike',
-    summary: 'Boş köşenin çaprazına oynama.',
     steps: [
       {
         text: 'Boş bir köşenin çaprazındaki kareye (b2, g2, b7, g7) oynamak çoğu zaman rakibe o köşeyi verir. Köşenin hemen yanındaki kareler de risklidir.',
@@ -138,7 +135,6 @@ export const REVERSI_LESSONS: Lesson[] = [
     id: 'mobility',
     icon: '🧭',
     title: 'Rakibe az hamle bırak',
-    summary: 'Seçeneği az kalan rakip kötü yerlere oynamak zorunda kalır.',
     steps: [
       {
         text: 'Hamleden sonra rakibin kaç oynayacak yeri kalıyor? Az seçenek bırakırsan rakip sonunda kötü bir kareye (örneğin köşenin yanına) oynamak zorunda kalır.',
@@ -157,7 +153,6 @@ export const REVERSI_LESSONS: Lesson[] = [
     id: 'endgame',
     icon: '🔢',
     title: 'Oyun sonu',
-    summary: 'Son hamlelerde taş sayısı önemlidir.',
     steps: [
       {
         text: 'Son hamlelerde artık köşeden çok taş sayısı önemlidir: oyun sonunda tahtada en çok taşı olan kazanır. Son birkaç kareyi sonuna kadar hesapla.',

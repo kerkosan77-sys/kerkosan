@@ -56,12 +56,13 @@ describe('the stored home-screen summary', () => {
     expect((await loadProgress(chess)).summary.points).toBe(90)
   })
 
-  it('is refreshed right after an analysis and points at the worst error of the latest game', async () => {
+  it('is refreshed right after an analysis', async () => {
     await clearAll()
     await saveGame(record('g1', '0-1', ['best', 'mistake', 'blunder', 'mistake']))
     const summary = await refreshSummary(chess)
-    expect(summary.lastMistake).toMatchObject({ gameId: 'g1', ply: 4, errorType: 'hung_piece' })
-    expect((await loadProgress(chess)).summary.lastMistake?.ply).toBe(4)
+    const errors = (phases: typeof summary.phases) => phases.reduce((sum, p) => sum + p.errors, 0)
+    expect(errors(summary.phases)).toBe(3)
+    expect(errors((await loadProgress(chess)).summary.phases)).toBe(3)
   })
 
   it('stays on its device: not in backups, and a sync that brings games changes the stamp', async () => {

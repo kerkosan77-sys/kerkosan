@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import ListHead from '../components/ListHead'
 import TopBar from '../components/TopBar'
 import TrainingTabs from '../components/TrainingTabs'
 import { LEVEL_TITLES, levelOf, stepPosition, type Lesson } from '../core/lessons'
@@ -40,79 +41,55 @@ export default function Lessons({ game, lessonId }: { game: GameModule; lessonId
   }
 
   return (
-    <div className="page">
+    <div className="page fit-page">
       <TopBar title={`${game.name} · Dersler`} />
       <TrainingTabs game={game} current="lessons" />
-      <LessonList game={game} lessons={lessons} done={done ?? []} />
+      <div className="narrow fit-body">
+        <LessonList game={game} lessons={lessons} done={done ?? []} />
+      </div>
     </div>
   )
 }
 
+/** The heading and the progress stay in place; the lessons scroll under them, level by level. */
 function LessonList({ game, lessons, done }: { game: GameModule; lessons: Lesson[]; done: string[] }) {
-  if (lessons.length === 0) return <p className="muted center">Bu oyun için henüz ders yok.</p>
+  if (lessons.length === 0) return <p className="center">Bu oyun için henüz ders yok.</p>
   const finished = lessons.filter((l) => done.includes(l.id)).length
   const next = lessons.find((l) => !done.includes(l.id))
   const levels = [...new Set(lessons.map(levelOf))].sort((x, y) => x - y)
   return (
-    <div className="lesson-list">
-      <section className="card lesson-progress">
-        <h2>{game.name} dersleri</h2>
-        <p className="muted">
-          Her ders birkaç dakika sürer: kısa açıklamalar ve tahtada küçük alıştırmalar. Sırayla gitmen önerilir.
-        </p>
-        <div className="progress-bar" role="progressbar" aria-valuenow={finished} aria-valuemin={0} aria-valuemax={lessons.length}>
-          <div style={{ width: `${(finished / lessons.length) * 100}%` }} />
-        </div>
-        <p className="small">
-          {finished === lessons.length ? 'Bütün dersleri bitirdin! Şimdi öğrendiklerini oyunda dene.' : `${finished} / ${lessons.length} ders tamamlandı`}
-        </p>
-      </section>
-
-      {levels.map((level) => {
-        const group = lessons.filter((l) => levelOf(l) === level)
-        const earlierDone = lessons.filter((l) => levelOf(l) < level).every((l) => done.includes(l.id))
-        return (
+    <section className="card scroll-box">
+      <ListHead title={`${game.name} dersleri`} done={finished} total={lessons.length} />
+      <div className="lesson-list scroll-list">
+        {levels.map((level) => (
           <section key={level} className="lesson-level">
             <h3>{LEVEL_TITLES[level] ?? `Seviye ${level}`}</h3>
-            {!earlierDone && <p className="muted small">Önce bir önceki seviyeyi bitirmen önerilir, ama istersen buradan da başlayabilirsin.</p>}
-            {group.map((lesson) => {
-              const i = lessons.indexOf(lesson)
-              const isDone = done.includes(lesson.id)
-              const isNext = lesson === next
-              return (
-                <a
-                  key={lesson.id}
-                  href={`#/${game.slug}/dersler/${lesson.id}`}
-                  className={`lesson-card${isNext ? ' next' : ''}${isDone ? ' done' : ''}`}
-                >
-                  <span className="lesson-number" aria-hidden="true">
-                    {isDone ? '✓' : i + 1}
-                  </span>
-                  <span className="lesson-icon" aria-hidden="true">
-                    {lesson.icon}
-                  </span>
-                  <span className="lesson-text">
-                    <strong>{lesson.title}</strong>
-                    <small>{lesson.summary}</small>
-                  </span>
-                  {isNext && <span className="lesson-chip">Sıradaki</span>}
-                  {isDone && <span className="lesson-chip done">Bitti</span>}
-                </a>
-              )
-            })}
+            {lessons
+              .filter((l) => levelOf(l) === level)
+              .map((lesson) => {
+                const isDone = done.includes(lesson.id)
+                const isNext = lesson === next
+                return (
+                  <a
+                    key={lesson.id}
+                    href={`#/${game.slug}/dersler/${lesson.id}`}
+                    className={`lesson-card${isNext ? ' next' : ''}${isDone ? ' done' : ''}`}
+                  >
+                    <span className="lesson-number" aria-hidden="true">
+                      {isDone ? '✓' : lessons.indexOf(lesson) + 1}
+                    </span>
+                    <span className="lesson-icon" aria-hidden="true">
+                      {lesson.icon}
+                    </span>
+                    <strong className="lesson-text">{lesson.title}</strong>
+                    {isNext && <span className="lesson-chip">Sıradaki</span>}
+                  </a>
+                )
+              })}
           </section>
-        )
-      })}
-
-      <div className="button-row">
-        <a className="btn" href={`#/${game.slug}/oyna`}>
-          Oyna
-        </a>
-        <a className="btn" href="#/">
-          Ana ekran
-        </a>
+        ))}
       </div>
-    </div>
+    </section>
   )
 }
 
@@ -213,14 +190,14 @@ function LessonPlayer({
 
   if (finished) {
     return (
-      <div className="page">
+      <div className="page fit-page">
         <TopBar title={title} backTo={`${game.slug}/dersler`} backLabel="Dersler" />
-        <section className="card center-card lesson-finished">
+        <section className="card center-card">
           <div className="big-icon" aria-hidden="true">
             🎉
           </div>
           <h2>Ders tamamlandı: {lesson.title}</h2>
-          <div className="lesson-recap">
+          <div className="lesson-recap scroll-list">
             <strong>Unutma:</strong>
             <ul>
               {lesson.recap.map((point) => (
@@ -263,7 +240,7 @@ function LessonPlayer({
           />
         </div>
 
-        <aside className="side-panel lesson-panel">
+        <aside className="side-panel">
           <div className="lesson-head">
             <span className="lesson-icon" aria-hidden="true">
               {lesson.icon}
@@ -276,15 +253,17 @@ function LessonPlayer({
             ))}
           </div>
 
-          <section className={`lesson-text-card${step.answers ? ' task' : ''}`}>
-            {step.answers && <span className="lesson-task-label">Sıra sende</span>}
-            <p>{step.text}</p>
-          </section>
+          <div className="panel-scroll">
+            {status === 'solved' && <p className="lesson-feedback good">✓ {step.success ?? 'Doğru!'}</p>}
+            {status === 'shown' && <p className="lesson-feedback shown">{step.success ?? 'Doğru hamle yeşil okla gösterildi.'}</p>}
+            {status === 'wrong' && <p className="lesson-feedback bad">✗ Bu değil. {step.hint ?? 'Tekrar dene.'}</p>}
+            {status === 'try' && tries > 0 && step.hint && <p className="lesson-feedback hint">İpucu: {step.hint}</p>}
 
-          {status === 'solved' && <p className="lesson-feedback good">✓ {step.success ?? 'Doğru!'}</p>}
-          {status === 'shown' && <p className="lesson-feedback shown">Doğru hamle yeşil okla gösterildi. {step.success ?? ''}</p>}
-          {status === 'wrong' && <p className="lesson-feedback bad">✗ Bu değil. {step.hint ?? 'Tekrar dene.'}</p>}
-          {status === 'try' && tries > 0 && step.hint && <p className="lesson-feedback hint">İpucu: {step.hint}</p>}
+            <section className={`lesson-text-card${step.answers ? ' task' : ''}`}>
+              {step.answers && <strong className="lesson-task-label">Sıra sende</strong>}
+              <p>{step.text}</p>
+            </section>
+          </div>
 
           <div className="button-row lesson-buttons">
             {index > 0 && (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chord, newBoard, neighbours, reveal, timeText, toggleFlag, withMines, type MineBoard } from './logic'
+import { chord, clockText, newBoard, neighbours, reveal, timeText, toggleFlag, withMines, type MineBoard } from './logic'
 import { deduce, findHint, reviewLoss } from './solver'
 
 /** A board from a picture: '*' is a mine, anything else is not. */
@@ -74,6 +74,8 @@ describe('Mayın Tarlası rules', () => {
   it('writes times in minutes and seconds', () => {
     expect(timeText(42.7)).toBe('42 sn')
     expect(timeText(185)).toBe('3 dk 05 sn')
+    expect(clockText(42.7)).toBe('0:42')
+    expect(clockText(725)).toBe('12:05')
   })
 })
 

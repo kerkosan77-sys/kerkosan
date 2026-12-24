@@ -62,7 +62,6 @@ export const REVERSI_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '⏭️',
     title: 'Rakibi pas geçirmek',
-    summary: 'Rakibin oynayacak yeri kalmazsa sen bir daha oynarsın.',
     steps: [
       {
         text: 'Rakibin oynayabileceği hiçbir kare kalmazsa pas geçmek zorunda kalır ve sen üst üste oynarsın. Oyun sonuna doğru bu çok güçlüdür.',
@@ -82,7 +81,6 @@ export const REVERSI_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '🤫',
     title: 'Sessiz hamle',
-    summary: 'Az ve içerideki taşları çevir, rakibe yer açma.',
     steps: [
       {
         text: 'Boş karelere değen taşlar rakibe oynayacak yer verir. Ustalar az taş çevirir ve kendi taşlarının boş karelere değmemesine çalışır: buna sessiz hamle denir.',
@@ -102,7 +100,6 @@ export const REVERSI_LESSONS_2: Lesson[] = [
     level: 2,
     icon: '🧠',
     title: 'Sona kadar hesap',
-    summary: 'Son hamlelerde en çok çeviren değil, sonunda en çok bırakan hamle iyidir.',
     steps: [
       {
         text: `8 boş kare kaldı. En çok taş çeviren hamle ${greedy}, ama bu hamle oyunu kaybettiriyor. Sonuna kadar hesaplayınca kazandıran tek bir hamle var.`,

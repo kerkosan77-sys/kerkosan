@@ -35,13 +35,6 @@ export function chessComOutcome(userResult: string): 'win' | 'loss' | 'draw' {
   return 'loss'
 }
 
-export const TIME_CLASS_LABELS: Record<string, string> = {
-  bullet: 'Bullet',
-  blitz: 'Blitz',
-  rapid: 'Hızlı',
-  daily: 'Günlük',
-}
-
 interface RawPlayer {
   username?: string
   result?: string
@@ -64,7 +57,7 @@ async function getJson(url: string, fetchImpl: typeof fetch, username: string): 
   } catch {
     throw new ChessComError(
       'Chess.com\'a bağlanılamadı. Bunun sebebi internet bağlantın ya da tarayıcının güvenlik kısıtlaması (CORS) olabilir. ' +
-        'Endişelenme: oyunu Chess.com\'dan PGN olarak kopyalayıp "PGN yapıştır" sekmesine yapıştırabilirsin.',
+        'Endişelenme: oyunu Chess.com\'dan PGN olarak kopyalayıp "PGN" sekmesine yapıştırabilirsin.',
       'network',
     )
   }

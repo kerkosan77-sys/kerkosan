@@ -50,7 +50,6 @@ export const GO_LESSONS: Lesson[] = [
     id: 'liberties',
     icon: '💨',
     title: 'Nefes',
-    summary: 'Taşın yanındaki boş noktalar onun nefesleridir.',
     steps: [
       {
         text: 'Taşlar çizgilerin kesiştiği noktalara konur ve bir daha yer değiştirmez. Bir taşın hemen yanındaki boş noktalar onun nefesleridir. Ortadaki taşın 4 nefesi var.',
@@ -76,7 +75,6 @@ export const GO_LESSONS: Lesson[] = [
     id: 'capture',
     icon: '✊',
     title: 'Taş yakalamak',
-    summary: 'Bir grubun bütün nefeslerini kapatırsan onu alırsın.',
     steps: [
       {
         text: 'Yan yana duran taşlar bir grup olur ve nefeslerini paylaşır. Grubun bütün nefeslerini kapatırsan bütün taşlarını birden alırsın.',
@@ -103,7 +101,6 @@ export const GO_LESSONS: Lesson[] = [
     id: 'escape',
     icon: '🏃',
     title: 'Atariden kaçmak',
-    summary: 'Tek nefesi kalan taşını büyüterek kurtar.',
     steps: [
       {
         text: 'Siyah taşının tek nefesi kaldı: atarideyiz. Beyaz sıradaki hamlesinde onu alabilir.',
@@ -126,7 +123,6 @@ export const GO_LESSONS: Lesson[] = [
     id: 'eyes',
     icon: '👀',
     title: 'İki göz',
-    summary: 'İki gözü olan grup hiç yakalanamaz.',
     steps: [
       {
         text: 'Siyah grubun içinde iki ayrı boş nokta var: A1 ve C1. Bunlara "göz" denir. Beyaz bu noktalara taş koyamaz, çünkü konan taşın hiç nefesi olmaz.',
@@ -151,7 +147,6 @@ export const GO_LESSONS: Lesson[] = [
     id: 'ko',
     icon: '🔄',
     title: 'Ko kuralı',
-    summary: 'Alınan taş hemen geri alınamaz.',
     steps: [
       {
         text: 'Beyazın D5 taşının tek nefesi kaldı. Onu E5 ile yakala.',
@@ -172,7 +167,6 @@ export const GO_LESSONS: Lesson[] = [
     id: 'territory',
     icon: '🗺️',
     title: 'Alan ve oyunun sonu',
-    summary: 'Amaç daha çok alan çevirmek.',
     steps: [
       {
         text: "Go'da amaç tahtada daha çok alan çevirmek. Oyun sonunda kendi taşların ve çevirdiğin boş noktalar sayılır. Beyaz ikinci oynadığı için 7,5 puan (komi) fazladan alır.",
