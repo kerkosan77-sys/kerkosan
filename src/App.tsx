@@ -7,6 +7,8 @@ import Play from './pages/Play'
 import Analysis from './pages/Analysis'
 import Puzzles from './pages/Puzzles'
 import Lessons from './pages/Lessons'
+import RoadMapPage from './pages/RoadMap'
+import TrainingPage from './pages/Training'
 import Openings from './pages/Openings'
 import Minesweeper from './pages/Minesweeper'
 import MergeGame from './pages/MergeGame'
@@ -38,17 +40,21 @@ export default function App() {
 
   switch (page) {
     case 'oyna':
-      return <Play key={game.id} game={game} />
+      return <Play key={`${game.id}/${param ?? ''}`} game={game} missionId={param} />
     case 'analiz': {
       const ply = extra !== undefined && /^\d+$/.test(extra) ? Number(extra) : undefined
       return <Analysis key={`${game.id}/${param ?? ''}/${extra ?? ''}`} game={game} gameId={param} initialPly={ply} />
     }
     case 'bulmaca':
-      return <Puzzles key={game.id} game={game} />
+      return <Puzzles key={`${game.id}/${param ?? ''}`} game={game} gameId={param} />
     case 'dersler':
       return <Lessons key={`${game.id}/${param ?? ''}`} game={game} lessonId={param} />
     case 'acilislar':
       return <Openings key={`${game.id}/${param ?? ''}`} game={game} openingId={param} />
+    case 'harita':
+      return game.training ? <RoadMapPage key={game.id} game={game} tab={param === 'analiz' ? 'analysis' : 'map'} /> : <Home />
+    case 'calisma':
+      return game.training && param ? <TrainingPage key={`${game.id}/${param}`} game={game} topicId={param} /> : <Home />
     default:
       return <Home />
   }

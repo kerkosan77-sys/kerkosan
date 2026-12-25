@@ -61,5 +61,7 @@ describe('notation helpers', () => {
     expect(joinTurkish(['şahına'])).toBe('şahına')
     expect(joinTurkish(['şahına', 'kalene'])).toBe('şahına ve kalene')
     expect(joinTurkish(['şahına', 'vezirine', 'kalene'])).toBe('şahına, vezirine ve kalene')
+    expect(joinTurkish(['piyona', 'piyona'])).toBe('iki piyona')
+    expect(joinTurkish(['kalene', 'vezirine', 'kalene'])).toBe('iki kalene ve vezirine')
   })
 })

@@ -26,6 +26,15 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   })
 }
 
+// A part of the app loaded later may be gone once a newer version is out: open that one instead (but
+// never over and over).
+window.addEventListener('vite:preloadError', () => {
+  const last = Number(sessionStorage.getItem('reloadedAt') ?? 0)
+  if (Date.now() - last < 60_000) return
+  sessionStorage.setItem('reloadedAt', String(Date.now()))
+  window.location.reload()
+})
+
 // In the installed app, ask the browser never to clear saved games to free up space.
 if (window.matchMedia?.('(display-mode: standalone)').matches) {
   navigator.storage?.persist?.().catch(() => undefined)

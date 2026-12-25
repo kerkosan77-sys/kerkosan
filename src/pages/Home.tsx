@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type ChangeEvent, type TouchEvent } from 'react'
 import FullscreenButton from '../components/FullscreenButton'
 import Modal from '../components/Modal'
+import NextStep, { FinishedStops } from '../components/NextStep'
+import PhaseBars from '../components/PhaseBars'
 import SoundButton from '../components/SoundButton'
-import { analyseMissing } from '../core/analysis/background'
+import { useTraining } from '../components/useTraining'
+import { analyseMissing, onAnalysed } from '../core/analysis/background'
 import {
   cameBackFromGoogle,
   cameBackQuietly,
@@ -28,8 +31,11 @@ import {
 import { cachedProgress, loadProgress, type Progress } from '../core/stats/homeCache'
 import { WINS_NEEDED, type BotLevel } from '../core/stats/level'
 import { setGameTheme } from '../core/theme'
+import { startPreparing } from '../core/training/prepare'
+import type { Stop } from '../core/training/roadmap'
+import type { Training } from '../core/training/store'
 import { navigate } from '../router'
-import { PHASE_LABELS, type GameModule } from '../core/types'
+import type { GameModule } from '../core/types'
 import { backupFileName, restoredText } from '../db/backup'
 import type { MergeStats, MineStats, SudokuStats } from '../db/types'
 import {
@@ -99,6 +105,9 @@ export default function Home() {
     }
   }, [dataVersion])
 
+  // A game analysed while the home screen is open changes its figures and the next step.
+  useEffect(() => onAnalysed(() => setDataVersion((v) => v + 1)), [])
+
   // The whole app takes the selected game's colour.
   useEffect(() => {
     if (selected) setGameTheme(selected.id)
@@ -153,6 +162,14 @@ export default function Home() {
   /** The selected game against the computer (null on the Mayın Tarlası tab). */
   const module = selected && !isSoloGame(selected) ? selected : null
   const current = module ? (progress[module.id] ?? null) : null
+  const [training] = useTraining(module, dataVersion)
+
+  // The next lessons' exercises are prepared while the app has nothing else to do.
+  useEffect(() => {
+    if (!module?.training) return
+    const timer = window.setTimeout(() => startPreparing(module), 4000)
+    return () => window.clearTimeout(timer)
+  }, [module, dataVersion])
 
   return (
     <div className="home-screen" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
@@ -195,12 +212,13 @@ export default function Home() {
         ))}
       </div>
 
-      <main className="home-main">
+      <main className={`home-main${module?.training ? ' with-road' : ''}`}>
         {selected?.id === 'minesweeper' && <MineHome />}
         {selected?.id === 'merge' && <MergeHome />}
         {selected?.id === 'sudoku' && <SudokuHome />}
         {module && (
           <>
+            {module.training && <RoadCard game={module} training={training} />}
             <nav className="home-buttons">
               <HomeButton href={`#/${module.slug}/oyna`} icon="♟" title="Oyna" className="play" />
               {module.lessons && module.lessons.length > 0 && (
@@ -392,19 +410,43 @@ function HomeButton({ href, icon, title, className = '', badge }: { href: string
   )
 }
 
-const levelName = (game: GameModule, id: number) => game.levels.find((l) => l.id === id)?.name ?? `Seviye ${id}`
+/** The stops of the road map in small, those done first, and the next thing to do. */
+function RoadCard({ game, training }: { game: GameModule; training: Training | null }) {
+  if (!training) return <section className="road-card" aria-busy="true" />
+  const { stops } = training.map
+  const settled = (stop: Stop) => stop.state === 'good' || stop.state === 'done'
+  const path = [...stops.filter(settled), ...stops.filter((stop) => !settled(stop))]
+  return (
+    <section className="road-card">
+      <a className="road-strip" href={`#/${game.slug}/harita`}>
+        <strong>Yol haritan</strong>
+        <span className="road-dots" aria-hidden="true">
+          {path.map((stop) => (
+            <span key={stop.topic.id} className={`road-dot ${stop.state}`}>
+              {settled(stop) ? '✓' : stop.topic.icon}
+            </span>
+          ))}
+        </span>
+        <span className="road-strip-arrow" aria-hidden="true">
+          ›
+        </span>
+      </a>
+      <FinishedStops training={training} />
+      <NextStep game={game} training={training} />
+    </section>
+  )
+}
 
-const oneDecimal = (value: number) => value.toLocaleString('tr-TR', { maximumFractionDigits: 1 })
+const levelName = (game: GameModule, id: number) => game.levels.find((l) => l.id === id)?.name ?? `Seviye ${id}`
 
 /**
  * The player's summary for the selected game: points, level, the bot to play and how often each
- * part of the game goes wrong (each game in detail is in Analiz).
+ * part of the game goes wrong (each game in detail is in Analiz; on phones the parts of games with
+ * a road map are left to its analysis page, where there is room for them).
  */
 function PlayerCard({ game, progress, onShowRanks }: { game: GameModule; progress: Progress | null; onShowRanks: () => void }) {
   if (!progress) return <section className="player-card" aria-busy="true" />
   const summary = progress.summary
-  const hasPhases = summary.phases.some((p) => p.moves > 0)
-  const top = Math.max(1, ...summary.phases.map((p) => p.per10))
   const state = summary.botLevel
   const levelProgress = state.next ? (WINS_NEEDED - state.next.winsNeeded) / WINS_NEEDED : 1
 
@@ -444,22 +486,7 @@ function PlayerCard({ game, progress, onShowRanks }: { game: GameModule; progres
         </div>
       </div>
 
-      {hasPhases && (
-        <div className="phase-block">
-          <h3>10 hamlede hata</h3>
-          <ul className="phase-bars">
-            {summary.phases.map((p) => (
-              <li key={p.phase} className={p.phase === summary.weakest ? 'weak' : ''}>
-                <span className="phase-name">{PHASE_LABELS[p.phase]}</span>
-                <span className="phase-bar">
-                  <span style={{ width: `${(p.per10 / top) * 100}%` }} />
-                </span>
-                <span className="phase-value">{p.moves === 0 ? '–' : oneDecimal(p.per10)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <PhaseBars summary={summary} />
     </section>
   )
 }

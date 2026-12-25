@@ -1,4 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type StoreNames } from 'idb'
+import { mergeTraining } from '../core/training/roadmap'
+import type { SavedSession } from '../core/training/session'
+import type { Exercise, GameSignals, TrainingState } from '../core/training/types'
 import type { GameId } from '../core/types'
 import type { SavedMerge } from '../games/merge/logic'
 import type { SavedSudoku } from '../games/sudoku/logic'
@@ -283,15 +286,43 @@ export async function markOpeningLearned(game: GameId, openingId: string): Promi
 const lessonList = (value: unknown): string[] =>
   Array.isArray((value as { done?: unknown })?.done) ? (value as { done: unknown[] }).done.filter((id): id is string => typeof id === 'string') : []
 
+// ---------- personal training ----------
+
+/** The road map's progress (sessions done, the stop being worked on, the test). */
+export const loadTrainingState = (game: GameId) => getValue<TrainingState>(`training:${game}`)
+export const saveTrainingState = (game: GameId, state: TrainingState) => setValue(`training:${game}`, state)
+
+/** The lesson, practice or test left in the middle. */
+export const loadSavedSession = (game: GameId) => getValue<SavedSession>(`session:${game}`)
+export const saveSavedSession = (game: GameId, session: SavedSession) => setValue(`session:${game}`, session)
+export const clearSavedSession = (game: GameId) => deleteValue(`session:${game}`)
+
+/** What the user's games say about each topic, worked out once per game (see core/training/store). */
+export interface StoredSignals {
+  /** The games' stamp it was worked out for. */
+  stamp: string
+  version: number
+  games: GameSignals[]
+}
+
+export const loadStoredSignals = (game: GameId) => getValue<StoredSignals>(`signals:${game}`)
+export const saveStoredSignals = (game: GameId, value: StoredSignals) => setValue(`signals:${game}`, value)
+
+/** The exercises made on this device for its user, not done yet. */
+export const loadExerciseStock = async (game: GameId): Promise<Exercise[]> => (await getValue<Exercise[]>(`exercises:${game}`)) ?? []
+export const saveExerciseStock = (game: GameId, exercises: Exercise[]) => setValue(`exercises:${game}`, exercises)
+
 // ---------- backup ----------
 
 /** Everything stored on this device, for the "Yedekle" button. */
 /**
- * Rows that belong to one device and never travel in a backup: the unfinished game (if it did, a game
- * finished or deleted here would come back from the Drive copy at the next sync, again and again) and
- * the stored home-screen summary with its stamp (worked out on each device from its own games).
+ * Rows that belong to one device and never travel in a backup: the unfinished game and lesson (if they
+ * did, one finished or deleted here would come back from the Drive copy at the next sync, again and again),
+ * the stored home-screen summary with its stamp and the signals (worked out on each device from its
+ * own games), and the exercises prepared here.
  */
-const deviceOnly = (key: string) => key.startsWith('currentGame:') || key.startsWith('gamesStamp:') || key.startsWith('summary:')
+const DEVICE_ONLY = ['currentGame:', 'session:', 'gamesStamp:', 'summary:', 'signals:', 'exercises:']
+const deviceOnly = (key: string) => DEVICE_ONLY.some((prefix) => key.startsWith(prefix))
 
 export async function exportBackup(): Promise<Backup> {
   const db = await getDB()
@@ -345,6 +376,9 @@ export async function importBackup(backup: Backup): Promise<{ games: number; puz
       // Lessons finished (and openings learned) on either device count as finished.
       const done = new Set([...lessonList(existing.value), ...lessonList(row.value)])
       await kvStore.put({ key: row.key, value: { done: [...done] } })
+    } else if (row.key.startsWith('training:')) {
+      // Sessions done on either device count on both.
+      await kvStore.put({ key: row.key, value: mergeTraining(existing.value as TrainingState, row.value as TrainingState) })
     }
   }
   await tx.done

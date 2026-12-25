@@ -17,7 +17,7 @@ const SQUARE_STYLES: Partial<Record<BoardMark['kind'], CSSProperties>> = {
 const squaresOf = (uci: string) => ({ from: uci.slice(0, 2), to: uci.slice(2, 4) })
 
 /** The chess board behind the shared board interface (move codes are UCI). */
-export default function ChessBoardView({ position, perspective, interactive, onMove, lastMove, marks = [], id }: BoardProps) {
+export default function ChessBoardView({ position, perspective, interactive, onMove, lastMove, marks = [], id, onSquare }: BoardProps) {
   // Props that stay the same from one redraw to the next, so the board itself is not drawn again.
   const marksKey = JSON.stringify(marks)
   const { arrows, squareStyles } = useMemo(() => {
@@ -43,6 +43,9 @@ export default function ChessBoardView({ position, perspective, interactive, onM
     (move: { from: string; to: string; promotion?: string }) => onMoveRef.current?.(`${move.from}${move.to}${move.promotion ?? ''}`) ?? false,
     [],
   )
+  const onSquareRef = useRef(onSquare)
+  onSquareRef.current = onSquare
+  const handleSquare = useCallback((square: string) => onSquareRef.current?.(square), [])
   const turn = (position.split(' ')[1] === 'b' ? 'b' : 'w') as Side
 
   return (
@@ -50,8 +53,9 @@ export default function ChessBoardView({ position, perspective, interactive, onM
       id={id}
       fen={position}
       orientation={perspective === 'w' ? 'white' : 'black'}
-      movableColor={interactive ? turn : null}
+      movableColor={interactive && !onSquare ? turn : null}
       onMove={handleMove}
+      onSquare={onSquare ? handleSquare : undefined}
       lastMove={last}
       arrows={arrows}
       squareStyles={squareStyles}

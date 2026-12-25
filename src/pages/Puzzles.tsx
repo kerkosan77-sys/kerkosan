@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import NextStep, { FinishedStops } from '../components/NextStep'
 import TopBar from '../components/TopBar'
+import { useTraining } from '../components/useTraining'
 import { EngineCancelledError } from '../core/engine'
 import { checkAnswer, engineEvaluator } from '../core/puzzles/checkAnswer'
 import { lineLabels } from '../core/analysis/evaluateMove'
@@ -9,6 +11,7 @@ import { explainTry } from '../core/puzzles/explainTry'
 import { moveSound, sounds } from '../core/sound'
 import { dayKey, mixedOrder, todaysPuzzles } from '../core/puzzles/daily'
 import { boxCounts, duePuzzles, schedule } from '../core/puzzles/leitner'
+import { mistakesToFix } from '../core/training/store'
 import { PHASE_LABELS, type BoardMark, type GameModule, type GamePhase } from '../core/types'
 import { autoSave } from '../core/cloud'
 import { addAttempt, getGame, listPuzzles, savePuzzle } from '../db/db'
@@ -23,7 +26,8 @@ const SECTIONS: { id: GamePhase; icon: string }[] = [
   { id: 'endgame', icon: '🏁' },
 ]
 
-export default function Puzzles({ game }: { game: GameModule }) {
+/** "#/<oyun>/bulmaca": the puzzles made from the user's games; "/bulmaca/<oyunun kimliği>": one game's mistakes to fix. */
+export default function Puzzles({ game, gameId }: { game: GameModule; gameId?: string }) {
   const [phase, setPhase] = useState<Phase>('loading')
   const [all, setAll] = useState<PuzzleRecord[]>([])
   const [queue, setQueue] = useState<PuzzleRecord[]>([])
@@ -34,12 +38,21 @@ export default function Puzzles({ game }: { game: GameModule }) {
   useEffect(() => {
     const engine = game.engine('coach')
     engine.start().catch(() => undefined)
+    let alive = true
     listPuzzles(game.id).then((puzzles) => {
+      if (!alive) return
       setAll(puzzles)
-      setPhase(puzzles.length === 0 ? 'empty' : 'menu')
+      if (gameId) {
+        const list = mistakesToFix(puzzles, gameId)
+        setQueue(list)
+        setPhase(list.length > 0 ? 'solving' : 'finished')
+      } else setPhase(puzzles.length === 0 ? 'empty' : 'menu')
     })
-    return () => engine.cancelAll()
-  }, [game])
+    return () => {
+      alive = false
+      engine.cancelAll()
+    }
+  }, [game, gameId])
 
   /** Puzzles saved before phases existed get theirs from the position. */
   const phaseOf = (puzzle: PuzzleRecord): GamePhase => puzzle.phase ?? game.phaseOf?.(puzzle.position, puzzle.ply) ?? 'middlegame'
@@ -80,13 +93,19 @@ export default function Puzzles({ game }: { game: GameModule }) {
     content = <EmptyBank game={game} />
   } else if (phase === 'menu') {
     content = <SectionMenu game={game} puzzles={all} phaseOf={phaseOf} onStart={begin} />
+  } else if (phase === 'finished' && gameId) {
+    content = <FixedScreen game={game} results={results} />
   } else if (phase === 'finished') {
     content = <FinishedScreen game={game} section={section} results={results} onBack={() => setPhase('menu')} />
   } else {
     const puzzle = queue[index]
     return (
       <div className="page">
-        <TopBar title={`Bulmaca ${index + 1} / ${queue.length}`} onBack={() => setPhase('menu')} backLabel="Bölümler" />
+        {gameId ? (
+          <TopBar title={`Hatanı düzelt ${index + 1} / ${queue.length}`} />
+        ) : (
+          <TopBar title={`Bulmaca ${index + 1} / ${queue.length}`} onBack={() => setPhase('menu')} backLabel="Bölümler" />
+        )}
         <PuzzleSolver
           key={puzzle.id}
           game={game}
@@ -101,7 +120,7 @@ export default function Puzzles({ game }: { game: GameModule }) {
 
   return (
     <div className="page fit-page">
-      <TopBar title={`${game.name} · Bulmaca`} />
+      <TopBar title={gameId ? 'Hatanı düzelt' : `${game.name} · Bulmaca`} />
       {content}
     </div>
   )
@@ -420,6 +439,44 @@ function FinishedScreen({ game, section, results, onBack }: { game: GameModule; 
           Oyun oyna
         </a>
       </div>
+    </section>
+  )
+}
+
+/** After the mistakes of a game: how it went, and what comes next. */
+function FixedScreen({ game, results }: { game: GameModule; results: AttemptResult[] }) {
+  // Read again: what was known before still has these mistakes as the next step.
+  const [training, fresh] = useTraining(game)
+  const firstTry = results.filter((r) => r === 'correct').length
+  return (
+    <section className="card center-card">
+      <div className="big-icon" aria-hidden="true">
+        🔧
+      </div>
+      <h2>{results.length > 0 ? 'Hatalarının üstünden geçtin' : 'Düzeltilecek hata kalmadı'}</h2>
+      {results.length > 0 && (
+        <p>
+          İlk denemede: <strong>{firstTry}</strong> / {results.length}
+        </p>
+      )}
+      {game.training ? (
+        training &&
+        fresh && (
+          <>
+            <FinishedStops training={training} />
+            <NextStep game={game} training={training} parts />
+          </>
+        )
+      ) : (
+        <div className="button-row">
+          <a className="btn primary" href={`#/${game.slug}/oyna`}>
+            Yeni oyun
+          </a>
+          <a className="btn" href={`#/${game.slug}/bulmaca`}>
+            Bulmacalar
+          </a>
+        </div>
+      )}
     </section>
   )
 }

@@ -1,5 +1,6 @@
 import type { Lesson } from './lessons'
 import type { OpeningSet } from './openings'
+import type { TrainingKit } from './training/types'
 import type { ComponentType } from 'react'
 
 export type GameId = 'chess' | 'mangala' | 'go' | 'dama' | 'reversi'
@@ -112,6 +113,8 @@ export interface BoardProps {
   id?: string
   /** End-of-game counting (Go): called when the user taps a point to mark stones dead or alive. */
   onMark?: (square: string) => void
+  /** Questions answered by touching a square ("Hangi taşın tehlikede?"): called with it; no piece moves then. */
+  onSquare?: (square: string) => void
 }
 
 export interface ExplainInput {
@@ -300,6 +303,8 @@ export interface GameModule<S = unknown> {
   lessons?: Lesson[]
   /** Well-known openings, for the "Açılışlar" part of the lessons (chess also uses them as its book). */
   openings?: OpeningSet
+  /** Personal training: the player's analysis by topic, the road map and the lessons made from it. */
+  training?: TrainingKit
   /** Optional extra ways to add games for analysis (PGN, online accounts). */
   ImportPanel?: ComponentType
 

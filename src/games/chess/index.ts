@@ -14,7 +14,9 @@ import { shouldWarn } from './logic/hanging'
 import { chessCaptures } from './logic/material'
 import { parseUci, playUci, uciToSan } from './logic/motifs'
 import { PIECE_WORDS, formatSan } from './logic/pieces'
+import { playChessAt } from './logic/playAt'
 import { winPercent } from './logic/winPercent'
+import { chessTraining } from './training/kit'
 import ChessBoardView from './ui/ChessBoardView'
 import ImportPanel from './ui/ImportPanel'
 
@@ -231,17 +233,7 @@ export const chessModule: GameModule<ChessState> = {
   end: (state, userSide) => detectGameEnd(state.game, userSide),
 
   readGame: readChessGame,
-  playAt(position, move) {
-    const played = playUci(position, move)
-    if (!played) return null
-    const after = new Chess(played.fen)
-    return {
-      position: played.fen,
-      label: formatSan(played.move.san),
-      turn: after.turn(),
-      ended: after.isCheckmate() ? 'win' : after.isDraw() ? 'draw' : null,
-    }
-  },
+  playAt: playChessAt,
   moveLabel: (position, move) => formatSan(uciToSan(position, move)),
   moveTitle: (ply, side, label) => `${Math.floor(ply / 2) + 1}${side === 'w' ? '.' : '...'} ${label}`,
 
@@ -263,6 +255,10 @@ export const chessModule: GameModule<ChessState> = {
   describeMove: describeChessMove,
   lessons: [...CHESS_LESSONS, ...CHESS_LESSONS_2],
   openings: CHESS_OPENINGS,
+  training: {
+    ...chessTraining,
+    createWorker: () => new Worker(new URL('./training/prepare.worker.ts', import.meta.url), { type: 'module' }),
+  },
   captures: (position) => chessCaptures(position),
   phaseOf: (position) => chessPhase(position),
   // About 60-120 moves to the endgame; at this depth they take a few seconds.

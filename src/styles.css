@@ -5308,3 +5308,821 @@ textarea:focus {
     text-align: center;
   }
 }
+
+/* ---------- personal training: road map, analysis, sessions ---------- */
+
+/* The three parts of a stop: learned, practised, shown in games. */
+.stop-parts {
+  display: flex;
+  gap: 4px;
+  width: 84px;
+  flex: none;
+}
+
+.stop-part {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.stop-part-bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+  overflow: hidden;
+}
+
+.stop-part.done .stop-part-bar {
+  background: var(--accent);
+}
+
+.stop-part.half .stop-part-bar {
+  background: linear-gradient(90deg, var(--accent) 50%, color-mix(in srgb, var(--text) 14%, transparent) 50%);
+}
+
+.stop-parts.labelled {
+  width: 100%;
+  max-width: 300px;
+}
+
+.stop-part-name {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stop-part.done .stop-part-name {
+  color: var(--text);
+}
+
+/* The one thing to do now: a button saying what to do, and what it is about. */
+.btn.next-step {
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.next-step-icon {
+  flex: none;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.next-step-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  line-height: 1.25;
+}
+
+.next-step-text strong {
+  font-size: 1.12rem;
+}
+
+.next-step-arrow {
+  flex: none;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.finished-stops {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+/* Home: the road in small and the next step. */
+.road-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: clamp(8px, 1.4vh, 12px);
+  min-height: 0;
+  padding: clamp(8px, 1.5vh, 14px) clamp(12px, 1.6vw, 18px);
+  border: 1px solid var(--accent);
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+
+.road-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.road-strip strong {
+  flex: none;
+}
+
+.road-strip-arrow {
+  flex: none;
+  color: var(--muted);
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.road-strip:hover .road-strip-arrow {
+  color: var(--text);
+}
+
+.road-dots {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.road-dots::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  left: 10px;
+  height: 2px;
+  background: var(--border);
+}
+
+.road-dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(17px, 5.1vw, 26px);
+  height: clamp(17px, 5.1vw, 26px);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: clamp(0.58rem, 2.8vw, 0.78rem);
+  line-height: 1;
+}
+
+.road-dot.next,
+.road-dot.later {
+  filter: grayscale(0.7);
+}
+
+.road-dot.good,
+.road-dot.done {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--accent) 45%, var(--surface));
+  font-weight: 800;
+}
+
+.road-dot.now {
+  border: 2px solid var(--accent-strong);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* The road map page: the map, and what is being prepared beside it (under it on phones). */
+.road-body {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.road-body > .road-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.next-step-card {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+.next-step-card .finished-stops {
+  margin-bottom: 12px;
+}
+
+.next-step-card > .stop-parts.labelled {
+  max-width: none;
+  margin-top: 12px;
+}
+
+.fit-body > .road-box {
+  padding: 8px;
+}
+
+.road {
+  margin: 0;
+  padding: 0 8px 0 0;
+  list-style: none;
+}
+
+.road-heading h2 {
+  margin: 0;
+  padding: 12px 10px 6px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.road-stop {
+  position: relative;
+}
+
+/* The road: a line running through the marks of the stops still ahead. */
+.road-stop:not(.good):not(.done):not(.road-end)::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  bottom: -50%;
+  left: 31px;
+  width: 2px;
+  background: var(--border);
+}
+
+.road-stop button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.road-stop button:hover,
+.road-stop button:focus-visible {
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  outline: none;
+}
+
+.road-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.road-stop.now button {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.road-stop.now .road-mark {
+  border-color: var(--accent-strong);
+}
+
+.road-stop.next .road-mark,
+.road-stop.later .road-mark {
+  filter: grayscale(0.6);
+}
+
+.road-stop.done .road-mark {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 800;
+}
+
+.road-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  line-height: 1.25;
+}
+
+.road-habit {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Scores of the analysis: the colour says good, middling or weak, the number how much. */
+.good {
+  --level: var(--good);
+}
+
+.mid {
+  --level: var(--warn);
+}
+
+.weak {
+  --level: var(--mistake);
+}
+
+.unknown {
+  --level: var(--muted);
+}
+
+.score-badge {
+  flex: none;
+  min-width: 40px;
+  padding: 3px 8px;
+  border-left: 4px solid var(--level);
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.skill-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skill {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 2.6em;
+  align-items: center;
+  gap: 5px 10px;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.skill:hover,
+.skill:focus-visible {
+  border-color: var(--border);
+  background: var(--surface-2);
+  outline: none;
+}
+
+.skill-icon {
+  grid-row: 1 / 3;
+  font-size: 1.5rem;
+  line-height: 1;
+  text-align: center;
+}
+
+.skill-name {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.skill-score {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.skill-bar {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  overflow: hidden;
+}
+
+.skill > .skill-bar {
+  grid-column: 2 / 4;
+}
+
+.skill-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--level);
+}
+
+.trend {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.trend.up {
+  color: #9fd67f;
+}
+
+.trend.down {
+  color: var(--mistake);
+}
+
+.skill-scroll > .phase-block {
+  margin-top: 14px;
+  padding: 12px 8px 4px;
+  border-top: 1px solid var(--border);
+}
+
+.skill-scroll .phase-bar {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+/* One topic in detail. */
+.topic-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding-right: 8px;
+}
+
+.topic-sheet h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.topic-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.topic-score > strong {
+  font-size: 1.9rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.topic-score > .skill-bar {
+  flex: 1 1 120px;
+  height: 10px;
+}
+
+.topic-status {
+  font-weight: 700;
+}
+
+.topic-figure {
+  color: var(--muted);
+}
+
+.habit-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.habit-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  line-height: 1.25;
+}
+
+.habit-list strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.habit-bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  overflow: hidden;
+}
+
+.habit-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.topic-examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 560px) {
+  .topic-examples {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.topic-examples a {
+  display: grid;
+  gap: 5px;
+  color: var(--text);
+  font-size: 0.92rem;
+  text-decoration: none;
+}
+
+.topic-examples a:hover strong {
+  color: var(--accent-strong);
+}
+
+/* The small boards only show a position: a tap opens it in the game's analysis. */
+.topic-example-board {
+  display: block;
+  overflow: hidden;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+/* What is being prepared for the user, and on computers the bots' game itself. */
+.prepare-status {
+  flex: none;
+}
+
+.prepare-status-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.prepare-status h2 {
+  margin: 0;
+}
+
+.prepare-status .progress-bar {
+  height: 8px;
+  margin: 8px 0 0;
+}
+
+.prepare-live {
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+@media (min-width: 900px) and (min-height: 521px) {
+  .road-page > .training-tabs {
+    max-width: 1000px;
+  }
+
+  .fit-page > .road-body {
+    flex-direction: row;
+    align-items: flex-start;
+    max-width: 1000px;
+  }
+
+  .road-body > .road-main {
+    max-height: 100%;
+  }
+
+  .road-body > .prepare-status {
+    width: min(340px, 34%);
+  }
+}
+
+/* Windows without room for the bots' game beside the map only count (see LIVE_BOARD in RoadMap). */
+@media (max-width: 899px), (max-height: 520px) {
+  .fit-body > .prepare-status {
+    padding: 9px 12px;
+  }
+
+  .prepare-status h2 {
+    font-size: 0.95rem;
+  }
+
+  .prepare-status .progress-bar {
+    height: 6px;
+    margin-top: 6px;
+  }
+}
+
+/* Phones held sideways: the next step beside the road instead of over it. */
+@media (max-height: 520px) and (min-aspect-ratio: 4/3) {
+  .road-page > .training-tabs,
+  .fit-page > .road-body {
+    max-width: none;
+  }
+
+  .road-main:has(> .next-step-card) {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .road-main > .next-step-card {
+    flex: 0 0 44%;
+  }
+
+  .road-main > .road-box {
+    flex: 1 1 0;
+    min-width: 0;
+    max-height: 100%;
+  }
+
+  .road-body > .prepare-status {
+    display: none;
+  }
+
+  .with-road > .player-card > .player-levels {
+    display: none;
+  }
+}
+
+/* Home with a road map: the next step above the buttons. */
+.home-main.with-road {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+/* The next step is the one button that stands out. */
+.with-road .big-button.play {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.with-road .big-button.play:hover {
+  background: var(--surface-2);
+  border-color: var(--accent);
+}
+
+.with-road .big-button.play .big-button-icon {
+  background: var(--accent-soft);
+  color: inherit;
+}
+
+@media (max-width: 899px) {
+  .with-road .phase-block {
+    display: none;
+  }
+}
+
+@media (min-width: 900px), (max-height: 520px) and (min-aspect-ratio: 4/3) {
+  .home-main.with-road {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .home-main.with-road > .home-buttons {
+    grid-column: 1;
+    grid-row: 1 / 3;
+  }
+
+  .home-main.with-road > .road-card {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .home-main.with-road > .player-card {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 600px) {
+  .road-stop button {
+    min-height: 54px;
+    padding-block: 5px;
+  }
+
+  .road-mark {
+    width: 38px;
+    height: 38px;
+    font-size: 1.1rem;
+  }
+
+  .road-stop:not(.good):not(.done):not(.road-end)::before {
+    left: 29px;
+  }
+
+  .road-stop .stop-parts {
+    width: 60px;
+  }
+}
+
+/* Sessions: questions answered by touching a square. */
+.board.tapping,
+.board.tapping * {
+  cursor: pointer;
+}
+
+.rule-card p {
+  font-size: 1.3rem;
+}
+
+.lesson-steps:has(> :nth-child(9)) {
+  gap: 4px;
+}
+
+.lesson-steps:has(> :nth-child(9)) .lesson-dot {
+  flex: 1 1 0;
+  width: auto;
+  max-width: 22px;
+}
+
+.center-card > .stop-parts.labelled {
+  align-self: center;
+}
+
+@media (max-width: 340px) {
+  .stop-part-name {
+    font-size: 0.7rem;
+  }
+}
+
+/* Mission games. */
+.mission-card .segmented {
+  width: 100%;
+}
+
+/* The mission stands beside the user's side; it gives way to the captured pieces. */
+.mission-tag {
+  min-width: 22px;
+  overflow: hidden;
+  color: var(--accent-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-tag:has(> .mission-tag) {
+  flex-wrap: nowrap;
+}
+
+.player-tag > .mission-tag ~ * {
+  flex: 0 0 auto;
+  max-width: calc(100% - 60px);
+}
+
+.mission-result {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.mission-result.good > strong {
+  color: #9fd67f;
+}
+
+.mission-result.bad > strong {
+  color: var(--warn);
+}
+
+/* Phones: once the game is over the result and what comes next need the room more than the board. */
+@media (max-width: 860px) and (min-height: 521px) {
+  .game-layout.ended:not(.wide) .board-with-bar {
+    width: min(100%, max(190px, calc(100dvh - 430px)));
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 860px) and (max-height: 740px) {
+  .game-layout.ended > .side-panel > .move-list {
+    display: none;
+  }
+}
+
+/* Short phones: closer rows in the lessons, so the answer fits under the question. */
+@media (max-width: 860px) and (max-height: 700px) {
+  .lesson-text-card {
+    padding: 8px 12px;
+  }
+
+  .lesson-text-card p {
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+
+  .lesson-task-label {
+    margin-bottom: 1px;
+    font-size: 0.92rem;
+  }
+
+  .lesson-feedback {
+    padding: 8px 12px;
+    font-size: 0.98rem;
+  }
+}
+
+/* After a game: what comes next across the row, the rest under it. */
+.end-buttons > .btn.primary:first-child:not(:last-child) {
+  flex: 1 1 100%;
+}

@@ -33,10 +33,16 @@ export const PIECE_WORDS: Record<PieceSymbol, PieceWords> = {
   k: { base: 'şah', yours: 'şahın', yoursAcc: 'şahını', yoursDat: 'şahına', yoursGen: 'şahının', acc: 'şahı', dat: 'şaha', theirs: 'şahı', yoursWith: 'şahınla' },
 }
 
-/** ["a", "b", "c"] -> "a, b ve c" */
+const COUNT_WORDS: Record<number, string> = { 2: 'iki', 3: 'üç', 4: 'dört' }
+
+/** ["a", "b", "c"] -> "a, b ve c"; ["piyona", "piyona"] -> "iki piyona" */
 export function joinTurkish(items: string[]): string {
-  if (items.length <= 1) return items.join('')
-  return `${items.slice(0, -1).join(', ')} ve ${items[items.length - 1]}`
+  const words = [...new Set(items)].map((item) => {
+    const count = items.filter((other) => other === item).length
+    return count > 1 ? `${COUNT_WORDS[count] ?? count} ${item}` : item
+  })
+  if (words.length <= 1) return words.join('')
+  return `${words.slice(0, -1).join(', ')} ve ${words[words.length - 1]}`
 }
 
 const FIGURINES: Record<string, string> = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘' }

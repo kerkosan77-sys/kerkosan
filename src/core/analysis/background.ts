@@ -64,8 +64,21 @@ export function holdAnalysis(): () => void {
   }
 }
 
+/** Whether games are being analysed, or analyses are held back because a game is being played. */
+export const analysisBusy = () => holds > 0 || working
+
 function whenFree(): Promise<void> {
   return holds === 0 ? Promise.resolve() : new Promise((resolve) => waiting.push(resolve))
+}
+
+const analysed = new Set<(game: GameModule) => void>()
+
+/** Calls `listener` whenever a game's analysis has been saved. Returns the unsubscribe function. */
+export function onAnalysed(listener: (game: GameModule) => void): () => void {
+  analysed.add(listener)
+  return () => {
+    analysed.delete(listener)
+  }
 }
 
 function update(job: AnalysisJob) {
@@ -167,6 +180,7 @@ async function run(game: GameModule, gameId: string): Promise<GameRecord | null>
     // The home screen's summary is worked out now, once, instead of every time the home screen opens.
     await refreshSummary(game).catch(() => undefined)
     update({ gameId, status: 'done', done: 1, total: 1, newPuzzles, points: gamePoints(updated).total })
+    for (const listener of analysed) listener(game)
     return updated
   } catch (error) {
     update({

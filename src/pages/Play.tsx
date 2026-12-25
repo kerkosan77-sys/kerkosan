@@ -4,6 +4,8 @@ import Confirm from '../components/Confirm'
 import EvalBar from '../components/EvalBar'
 import EvalChange from '../components/EvalChange'
 import MoveList from '../components/MoveList'
+import { FinishedStops } from '../components/NextStep'
+import StopParts from '../components/StopParts'
 import Toggle from '../components/Toggle'
 import TopBar from '../components/TopBar'
 import { useLiveCoach, type LiveCoach } from '../components/useLiveCoach'
@@ -18,6 +20,11 @@ import { levelFromGames } from '../core/stats/level'
 import { EngineCancelledError } from '../core/engine'
 import { prepareStart } from '../core/phaseStart'
 import { dotColor, lossResult, newId, playerName, resignation } from '../core/records'
+import { stepLink } from '../core/training/links'
+import { replayStart } from '../core/training/replay'
+import { gameResult } from '../core/training/roadmap'
+import { loadTraining, mistakesToFix, type Training } from '../core/training/store'
+import type { Topic } from '../core/training/types'
 import {
   PHASE_LABELS,
   opposite,
@@ -32,6 +39,7 @@ import {
 import {
   clearSavedPlay,
   listGames,
+  listPuzzles,
   loadGameSettings,
   loadSavedPlay,
   saveGame,
@@ -91,13 +99,26 @@ const MODE_OPTIONS: { value: PlayMode; label: string }[] = [
   { value: 'play', label: '♟ Oynama modu' },
 ]
 
+const SHORT_MODE_OPTIONS: { value: PlayMode; label: string }[] = [
+  { value: 'learn', label: '🎓 Öğrenme' },
+  { value: 'play', label: '♟ Oynama' },
+]
+
 type Phase = 'loading' | 'setup' | 'preparing' | 'playing'
 
 function levelOf(game: GameModule, id: number): Level {
   return game.levels.find((level) => level.id === id) ?? game.levels[0]
 }
 
-export default function Play({ game }: { game: GameModule }) {
+/** What the finished game left to do: its mistakes, and the user's training as it is now. */
+interface AfterGame {
+  mistakes: number
+  training: Training | null
+}
+
+/** "#/<oyun>/oyna"; "/oyna/<konu>": a mission game for a stop of the road map. */
+export default function Play({ game, missionId }: { game: GameModule; missionId?: string }) {
+  const mission = game.training?.topics.find((topic) => topic.id === missionId) ?? null
   const engine = game.engine('play')
   const Board = game.Board
   const [phase, setPhase] = useState<Phase>('loading')
@@ -148,6 +169,7 @@ export default function Play({ game }: { game: GameModule }) {
   const [endJob, setEndJob] = useState<AnalysisJob | null>(null)
   /** Said when the finished game moved the player to another level. */
   const [endRank, setEndRank] = useState<EndRank | null>(null)
+  const [after, setAfter] = useState<AfterGame | null>(null)
 
   // While a game is on, earlier games' analyses wait (the computer and the coach need the engines).
   useEffect(() => {
@@ -187,6 +209,20 @@ export default function Play({ game }: { game: GameModule }) {
       stop()
     }
   }, [savedGameId, game])
+
+  // Once it is analysed: its mistakes to fix, and what comes next on the road map.
+  const endStatus = endJob?.status
+  useEffect(() => {
+    setAfter(null)
+    if (!savedGameId || duoRef.current || !endStatus || endStatus === 'waiting' || endStatus === 'running') return
+    let alive = true
+    Promise.all([loadTraining(game), listPuzzles(game.id)])
+      .then(([training, puzzles]) => alive && setAfter({ training, mistakes: mistakesToFix(puzzles, savedGameId).length }))
+      .catch(() => alive && setAfter({ training: null, mistakes: 0 }))
+    return () => {
+      alive = false
+    }
+  }, [savedGameId, endStatus, game])
 
   // Learning mode: the coach's own engine looks at every position as the game goes.
   const liveState = stateRef.current
@@ -297,8 +333,23 @@ export default function Play({ game }: { game: GameModule }) {
     persist()
   }
 
+  /** A mission game: the bot that suits the user, from the part of the game the mission is about. */
+  async function startMission(topic: Topic) {
+    if (!settings) return
+    const choice = settings.sideChoice
+    const side: Side = choice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : choice
+    const options: StartOptions = { side, level: suggested ?? settings.level, mode: settings.mode }
+    if (topic.phase && topic.phase !== 'opening' && game.phaseStart && game.phaseOf) return prepare(options, topic.phase)
+    const replay = topic.replay ? await replayStart(game, topic).catch(() => null) : null
+    startGame({ ...options, ...replay })
+  }
+
   function handleStart() {
     if (!settings) return
+    if (mission) {
+      void startMission(mission)
+      return
+    }
     if (settings.opponent === 'friend') {
       const names = { w: playerName(settings.playerNames, 'w', game.sideLabels), b: playerName(settings.playerNames, 'b', game.sideLabels) }
       // Two players with the same name could not be told apart in the analysis.
@@ -580,6 +631,44 @@ export default function Play({ game }: { game: GameModule }) {
         // A saved game that cannot be read is not offered.
       }
     }
+    const resume = () =>
+      saved &&
+      startGame({
+        side: saved.userSide,
+        level: saved.level,
+        mode: saved.mode ?? 'learn',
+        record: saved.record,
+        startedAt: saved.startedAt,
+        stats: saved.coachStats,
+        duo: saved.twoPlayer && saved.names ? saved.names : null,
+        prep: saved.prepPlies && saved.startPhase ? { plies: saved.prepPlies, phase: saved.startPhase } : null,
+      })
+
+    if (mission) {
+      return (
+        <div className="page fit-page">
+          <TopBar title={`${game.name} · Görev`} backTo={`${game.slug}/harita`} backLabel="Yol haritası" />
+          <section className="card center-card mission-card">
+            <div className="big-icon" aria-hidden="true">
+              {mission.icon}
+            </div>
+            <h2>{mission.mission}</h2>
+            <p>Rakip: {levelOf(game, suggested ?? settings.level).name} bot</p>
+            <Segmented title="Nasıl oynamak istersin?" options={SHORT_MODE_OPTIONS} value={settings.mode} onChange={(mode) => updateSettings({ mode })} />
+            {engineState === 'error' && <p className="error-box">{errorText}</p>}
+            <button type="button" className="btn primary big" onClick={handleStart}>
+              Oyuna başla
+            </button>
+            {canResume && (
+              <button type="button" className="btn" onClick={resume}>
+                Yarım kalan oyuna dön
+              </button>
+            )}
+          </section>
+        </div>
+      )
+    }
+
     // The choices scroll between the title and "Oyunu başlat" when they do not all fit.
     return (
       <div className="page fit-page">
@@ -590,22 +679,7 @@ export default function Play({ game }: { game: GameModule }) {
               <section className="card resume-card">
                 <h2>Yarım kalan oyunun</h2>
                 <div className="button-row">
-                  <button
-                    type="button"
-                    className="btn primary"
-                    onClick={() =>
-                      startGame({
-                        side: saved.userSide,
-                        level: saved.level,
-                        mode: saved.mode ?? 'learn',
-                        record: saved.record,
-                        startedAt: saved.startedAt,
-                        stats: saved.coachStats,
-                        duo: saved.twoPlayer && saved.names ? saved.names : null,
-                        prep: saved.prepPlies && saved.startPhase ? { plies: saved.prepPlies, phase: saved.startPhase } : null,
-                      })
-                    }
-                  >
+                  <button type="button" className="btn primary" onClick={resume}>
                     Devam et
                   </button>
                   <button
@@ -833,7 +907,7 @@ export default function Play({ game }: { game: GameModule }) {
           </button>
         </Confirm>
       )}
-      <div className={game.wideBoard ? 'game-layout wide' : 'game-layout'}>
+      <div className={`game-layout${game.wideBoard ? ' wide' : ''}${end && !scoringOpen ? ' ended' : ''}`}>
         <div className="board-column">
           <div className="player-tag">
             <span className="player-dot" data-color={dotColor(game, top)} />
@@ -862,7 +936,7 @@ export default function Play({ game }: { game: GameModule }) {
           </div>
           <div className="player-tag">
             <span className="player-dot" data-color={dotColor(game, bottom)} />
-            {duo ? duo[bottom] : <>Sen · {game.sideLabels[userSide]}</>}
+            {duo ? duo[bottom] : mission && !end ? <strong className="mission-tag">{mission.icon} {mission.mission}</strong> : <>Sen · {game.sideLabels[userSide]}</>}
             <Captures info={captures?.[bottom]} you={!duo} />
           </div>
         </div>
@@ -907,6 +981,12 @@ export default function Play({ game }: { game: GameModule }) {
                 {end.detail && <p>{end.detail}</p>}
                 {scoringOpen && game.scoring && <p>{game.scoring.help}</p>}
                 {endJob && <EndAnalysisStatus job={endJob} rank={endRank} />}
+                {after?.training && savedGameId && (
+                  <>
+                    {mission && <MissionResult topic={mission} training={after.training} gameId={savedGameId} />}
+                    <FinishedStops training={after.training} />
+                  </>
+                )}
               </section>
             ) : (
               <>
@@ -957,13 +1037,18 @@ export default function Play({ game }: { game: GameModule }) {
           </div>
 
           {end && (
-            <div className="button-row">
+            <div className="button-row end-buttons">
+              {savedGameId && !duo && <NextButton game={game} gameId={savedGameId} after={after} onHere={() => setPhase('setup')} />}
               {savedGameId && (
-                <button type="button" className="btn primary" onClick={() => navigate(`${game.slug}/analiz/${savedGameId}`)}>
+                <button
+                  type="button"
+                  className={`btn${duo || (after && after.mistakes === 0 && !after.training) ? ' primary' : ''}`}
+                  onClick={() => navigate(`${game.slug}/analiz/${savedGameId}`)}
+                >
                   Analiz et
                 </button>
               )}
-              <button type="button" className="btn" onClick={() => setPhase('setup')}>
+              <button type="button" className="btn" onClick={() => (mission ? navigate(`${game.slug}/oyna`) : setPhase('setup'))}>
                 Yeni oyun
               </button>
             </div>
@@ -977,6 +1062,51 @@ export default function Play({ game }: { game: GameModule }) {
           )}
         </aside>
       </div>
+    </div>
+  )
+}
+
+/** After a game: its mistakes first, then whatever the road map says is next. */
+function NextButton({ game, gameId, after, onHere }: { game: GameModule; gameId: string; after: AfterGame | null; onHere: () => void }) {
+  if (!after) {
+    return (
+      <button type="button" className="btn primary" disabled>
+        Hataların aranıyor…
+      </button>
+    )
+  }
+  const link =
+    after.mistakes > 0
+      ? stepLink(game, { kind: 'fix', gameId, count: after.mistakes })
+      : after.training
+        ? stepLink(game, after.training.next, after.training.half)
+        : null
+  if (!link) return null
+  return (
+    <a
+      className="btn primary"
+      href={link.href}
+      // The same kind of game again is this very address: nothing would happen.
+      onClick={() => window.location.hash === link.href && onHere()}
+    >
+      {link.action}
+    </a>
+  )
+}
+
+/** How the mission of the finished game went, and how far its stop on the road map is. */
+function MissionResult({ topic, training, gameId }: { topic: Topic; training: Training; gameId: string }) {
+  const signals = training.signals.find((entry) => entry.gameId === gameId)
+  if (!signals) return null
+  const signal = signals.topics[topic.id]
+  const result = gameResult(topic, signal, signals.moves, training.state.topics[topic.id]?.target)
+  const stop = training.map.stops.find((entry) => entry.topic.id === topic.id)
+  return (
+    <div className={`mission-result ${result === null ? 'none' : result ? 'good' : 'bad'}`}>
+      <strong>
+        {result === null ? `${topic.icon} Bu oyunda sıra gelmedi` : result ? `✓ Görev tamam: ${topic.mission}` : `Bu sefer olmadı: ${topic.slip(signal?.missed ?? 0)}`}
+      </strong>
+      {stop && <StopParts stop={stop} labels />}
     </div>
   )
 }
@@ -1166,37 +1296,39 @@ function PlayerNames({
   )
 }
 
-/** One question before a game: a heading and its answers side by side. */
-function Choice<T extends string | number>({
-  title,
-  options,
-  value,
-  onChange,
-  children,
-}: {
+interface SegmentedProps<T extends string | number> {
   title: string
   options: { value: T; label: string }[]
   value: T
   onChange: (value: T) => void
-  children?: ReactNode
-}) {
+}
+
+/** Answers side by side, one of them chosen. */
+function Segmented<T extends string | number>({ title, options, value, onChange }: SegmentedProps<T>) {
+  return (
+    <div className={`segmented${options.length === 2 ? ' two' : ''}`} role="radiogroup" aria-label={title}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          role="radio"
+          aria-checked={option.value === value}
+          className={option.value === value ? 'selected' : ''}
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** One question before a game: a heading and its answers side by side. */
+function Choice<T extends string | number>({ children, ...choice }: SegmentedProps<T> & { children?: ReactNode }) {
   return (
     <section className="card">
-      <h2>{title}</h2>
-      <div className={`segmented${options.length === 2 ? ' two' : ''}`} role="radiogroup" aria-label={title}>
-        {options.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={option.value === value}
-            className={option.value === value ? 'selected' : ''}
-            onClick={() => onChange(option.value)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
+      <h2>{choice.title}</h2>
+      <Segmented {...choice} />
       {children}
     </section>
   )

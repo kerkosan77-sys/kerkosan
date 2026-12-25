@@ -17,6 +17,8 @@ interface BoardProps {
   /** Which color the user may move right now. null = board is read-only. */
   movableColor?: Color | null
   onMove?: (move: BoardMove) => boolean
+  /** Questions answered by touching a square: called with it. */
+  onSquare?: (square: string) => void
   lastMove?: { from: string; to: string } | null
   arrows?: Arrow[]
   squareStyles?: Record<string, CSSProperties>
@@ -63,6 +65,7 @@ function Board({
   orientation,
   movableColor = null,
   onMove,
+  onSquare,
   lastMove,
   arrows,
   squareStyles,
@@ -109,6 +112,7 @@ function Board({
   }
 
   function handleSquareClick({ piece, square }: SquareHandlerArgs) {
+    if (onSquare) onSquare(square)
     if (!canMove) return
     if (selected && targets.includes(square)) {
       tryMove(selected, square)
@@ -158,7 +162,7 @@ function Board({
 
   return (
     <div
-      className="board"
+      className={onSquare ? 'board tapping' : 'board'}
       onPointerDown={onPointerDown}
       onContextMenu={(event) => {
         // Squares handle their own right-clicks; off the squares it wipes the circles.

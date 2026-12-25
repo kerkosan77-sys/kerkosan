@@ -4,6 +4,7 @@ Kendi oyunlarından öğrenmek için kişisel bir akıl oyunları çalışma uyg
 
 Bilgisayara karşı beş oyun var: **Satranç**, **Mangala**, **Go**, **Dama** ve **Reversi**. Bir de tek başına oynanan **Mayın Tarlası**, **Sayı Birleştir** ve **Sudoku** var (bkz. aşağıda). Ana ekranın üstündeki sekmelerden oyun seçilir; bilgisayara karşı oynanan her oyunun aynı dört bölümü vardır:
 
+- **Yol haritası** (şimdilik yalnızca satrançta): Oyunlarını dokuz ayrı beceride inceler, hatalarının nedenini bulur, sana özel bir sıra ve sana özel dersler çıkarır, sıradaki adımı tek düğmeyle açar (bkz. "Yol haritası").
 - **Dersler:** Temel bilgileri bir kurs gibi adım adım öğreten kısa dersler: kısa açıklamalar ve tahtada "sıra sende" alıştırmaları. Satranç, Go ve Reversi'de yanında bir de **Açılışlar** bölümü vardır (bkz. aşağıda).
 
 - **Oyna:** Bilgisayara karşı, 8 zorluk seviyesinde. Koç modu her hamleden önce kısa bir hatırlatma gösterir, bir şey kaptıracak bir hamle yaparsan seni uyarır ve **↶ Geri al** ile hamleni geri alabilirsin. Satranç, Go ve Dama'da oyuncu adlarının yanında **alınan taşlar** görünür: satrançta her oyuncunun aldığı taşlar ve öndeki tarafın kaç puan önde olduğu (piyon 1, at ve fil 3, kale 5, vezir 9; ör. "♟♞ +4"), Go ve Dama'da kaç taş aldığı ("×5"). Analizde de tahtadaki hamleye göre değişir. Mangala ve Reversi'de gösterilmez.
@@ -127,7 +128,7 @@ Bundan sonra uygulamayı masaüstündeki ya da Başlat menüsündeki **Akıl Oyu
 npm test
 ```
 
-Kurallar (satranç, Mangala, Go, Dama ve Reversi), hamle sınıflandırması, taş bırakma, taş kaptırma ve atari tespitleri, açıklamalar, koç uyarıları, Mangala, Go, Dama ve Reversi motorları, Go sayımı ve SGF okuma/yazma, aralıklı tekrar, cevap kontrolü, Chess.com içe aktarma, eski verilerin taşınması ve ilerleme özeti için birim testleri çalışır. Go, Dama ve Reversi testlerinin bir kısmı gerçek motorla bütün analizi baştan sona çalıştırır.
+Kurallar (satranç, Mangala, Go, Dama ve Reversi), hamle sınıflandırması, taş bırakma, taş kaptırma ve atari tespitleri, açıklamalar, koç uyarıları, Mangala, Go, Dama ve Reversi motorları, Go sayımı ve SGF okuma/yazma, aralıklı tekrar, cevap kontrolü, oyuncu profili, yol haritası ve ders kurma, hazır alıştırmaların hepsi, Chess.com içe aktarma, eski verilerin taşınması ve ilerleme özeti için birim testleri çalışır. Go, Dama ve Reversi testlerinin bir kısmı gerçek motorla bütün analizi baştan sona çalıştırır.
 
 ## 5. Kalıcı bir sürüm oluşturmak (isteğe bağlı)
 
@@ -432,6 +433,45 @@ Ana ekranda her oyunun ilk düğmesi **Dersler**. Her ders birkaç dakika sürer
 
 Alıştırmaların doğru cevapları elle yazılmak yerine çoğu zaman oyunun kurallarından hesaplanır (örneğin "son taşı hazineye düşüren kuyular"). Birden fazla doğru hamle varsa hepsi kabul edilir. Dersler her oyunun `lessons.ts` dosyasındadır; testler her alıştırmanın geçerli bir doğru cevabı olduğunu denetler.
 
+## Yol haritası (satranç)
+
+Herkese aynı program yerine, **senin oyunlarının ayrıntılı analizinden** çıkan kişisel bir yol. Ana ekrandaki **Yol haritan** kartında sıradaki adım tek bir büyük düğmedir; kartın üstüne dokununca harita açılır. Şimdilik yalnızca satrançta var.
+
+### Analizim
+Son 20 analiz edilmiş oyunun dokuz beceride ölçülür; her birinin 0–100 arası bir puanı olur (75 ve üstü iyi, 50'nin altı zayıf). En zayıf olan en üstte durur.
+
+| Beceri | Ne ölçülür |
+| --- | --- |
+| 🛡️ Taşını koru | Rakibin kazanabileceği yerde taş bıraktığın hamleler. Öğrenme modunda koç uyarınca geri aldıkların da sayılır. |
+| 🎁 Bedava taşı al | Rakibin bıraktığı taşların kaçını aldığın |
+| 👑 Matı bul | Bir ya da iki hamlelik matların kaçını oynadığın |
+| 🏰 Mattan korun | Rakibin tek hamlelik mat tehditlerinin kaçını gördüğün |
+| 🍴 Çatalı gör | Düştüğün ve yapmadığın çatallar |
+| 🎯 Taktik bul | Öteki kaçan ve yenen taktikler |
+| 🌱 Oyuna iyi başla | İlk 10 hamlede atları ve filleri çıkarmak, rok yapmak (5 iş) |
+| 🏆 Öndeyken kazan | Kazanılmış oyunların kaçının gerçekten kazanıldığı |
+| 🏁 Oyun sonunu oyna | Oyun sonunda 10 hamledeki hata |
+
+Bir beceriye dokununca **neden olduğu** açılır: hataların arkasındaki alışkanlıklar ve sayıları ("Uzaktan gelen fil, kale, vezir", "Atın sıçraması", "Taşı saldırılan kareye koymak"…) ile kendi oyunlarından örnek pozisyonlar. İki kişi aynı puanı alsa da nedenleri farklıysa dersleri de farklı olur. ▲ ve ▼, son oyunlarının öncekilere göre nasıl değiştiğini gösterir.
+
+### Harita
+- **Sıra sana göre:** Seni en çok geri çeken beceri ilk duraktır (ne kadar zayıf, ne kadar temel, oyun başına neye mal oluyor). Harita her oyundan ve dersten sonra yeniden çizilir; çalıştığın durak bitene kadar yerinde kalır. İyi olduğun beceriler "Bunlar tamam" altındadır. Bir durağa dokunup **Buna çalış** ile sırayı kendin de değiştirebilirsin.
+- **Durağın üç parçası:** **Öğren** (ders: ilk denemede en az yarısı doğru), **Pekiştir** (daha zor alıştırmalar: en az %65'i doğru), **Oyunda göster** (durağa başladıktan sonraki son 3 oyunun 2'si iyi gitmeli). Üçü de dolunca durak biter; sonraki oyunlarında yine zayıflarsan kendiliğinden geri gelir.
+- **Sıradaki adım** dönüşümlüdür: ders → gerçek oyunda dene → o oyundaki hatalarını düzelt (en ağır 5 tanesi) → pekiştir → yine oyun.
+- **Hiç oyunun yoksa** 10 soruluk kısa bir testle başlar; istersen testi atlayıp haritadan bir durağı seçebilirsin.
+
+### Dersler ve görev oyunları
+- **Ders:** Kendi oyunundan bir hatan soru olarak gelir; o hatanın arkasındaki alışkanlığa karşı bir kural; "hangi taş?" soruları (kareye dokunursun) ve hamle alıştırmaları; sonunda yine kendi pozisyonun. Yanlışta neden olmadığı yazar, iki yanlıştan sonra **Çözümü göster** çıkar, yanlış yaptığın alıştırma sonda bir kez daha gelir. Zorluk son dersin nasıl geçtiğine göre değişir. Yarım bırakılan ders ya da test 3 gün içinde kaldığı sorudan devam eder; çok hatalı biten ders yeni sorularla tekrarlanır.
+- **Görev oyunu:** Sana uygun botla, tek bir şeye dikkat ederek oynarsın ("Taş bırakma!"). **Öndeyken kazan** görevi kendi oyunundan, kazancın kaçtığı yerden birkaç hamle önce başlar; **Oyun sonunu oyna** görevi hazır bir oyun sonundan. Oyun bitince görevin olup olmadığı yazar.
+
+### Sana özel bulmacalar: iki botun oyunu
+- **Nasıl bulunur:** Senin oyunlarından alınan pozisyonlardan iki bot birbirine karşı oynar. Her pozisyona bakılır; sıradaki üç durağında işe yarayacak olanlar seçilir ve motorla doğrulanır. Açık ve tek bir cevabı olmayan soru atılır. Derslerde önce bunlar, özellikle senin alışkanlığını gösterenler kullanılır.
+- **Kendiliğinden:** Uygulama açıkken, motor boşta kaldıkça. Bilgisayarda yol haritasının yanında botların oyunu canlı görünür. Telefonda ekrana 6 saniye dokunmayınca başlar, dokununca durur. Oyunun, analizin ve bulmaca kontrolün hep önce gelir; pil %20'nin altındaysa ve şarjda değilse beklenir.
+- **Uygulama kapalıyken hazırlanamaz:** Tarayıcılar kapalı bir web uygulamasının motor çalıştırmasına izin vermez; başka bir uygulamaya geçince de telefon bir süre sonra durdurur. O yüzden uygulama denetlenmiş yaklaşık 700 hazır alıştırmayla gelir ve ders her zaman açılır.
+- **Hazır alıştırmalar** da aynı yolla üretildi (bkz. `scripts/make-exercises/run.mjs`): `collect` iki botu oynatıp toplar, `write` hepsini daha derin bir aramayla denetleyip `src/games/chess/training/pool.ts` dosyasına yazar.
+
+Derslerin, biten durakların ve testin sonucu yedeğe ve Google eşitlemesine girer; hazırlanan alıştırmalar her cihazda ayrıdır.
+
 ## Bulmacalar (bütün oyunlarda aynı)
 
 - **Kendiliğinden oluşur ve kaydolur:** Bir oyun bittiği anda analizi arka planda başlar. Oyun bitti ekranında ilerleme görünür, sonunda kısaca ne çıktığı yazar ("✓ Analiz hazır · +12 puan · 2 yeni bulmaca"). Sayfadan çıksan da analiz sürer. Uygulama kapalıyken biten ya da hiç analiz edilmemiş oyunlar, ana ekran açılınca sırayla analiz edilir.
@@ -454,12 +494,12 @@ Alıştırmaların doğru cevapları elle yazılmak yerine çoğu zaman oyunun k
 - Kayıtların **kalıcı olması için uygulamayı kur** ve oyunlarını orada oyna (bkz. "Uygulama olarak kurmak"). Arada bir **💾 Verilerin → Yedekle** ile yedek almayı da unutma.
 
 ## Ana ekran
-Ana ekran her pencere boyutunda (telefon dahil) tek ekrana sığar, aşağı yukarı kaydırma gerekmez. Çok küçük ekranda ya da telefon yan tutulunca yalnızca oyuncu özeti kendi kutusunda kayar. Diğer sayfalar da büyütülmüş ekranda yana taşmaz: dar ekranda geri düğmesi yalnızca ← olur, uzun başlıklar "…" ile kısalır. Üstte oyun sekmeleri, solda büyük yeşil **Oyna** düğmesi ve altında **Dersler**, **Analiz**, **Bulmaca** düğmeleri, sağda **oyuncu özeti** vardır (telefonda özet düğmelerin altındadır ve kısadır).
+Ana ekran her pencere boyutunda (telefon dahil) tek ekrana sığar, aşağı yukarı kaydırma gerekmez. Çok küçük ekranda ya da telefon yan tutulunca yalnızca oyuncu özeti kendi kutusunda kayar. Diğer sayfalar da büyütülmüş ekranda yana taşmaz: dar ekranda geri düğmesi yalnızca ← olur, uzun başlıklar "…" ile kısalır. Üstte oyun sekmeleri, solda büyük yeşil **Oyna** düğmesi ve altında **Dersler**, **Analiz**, **Bulmaca** düğmeleri, sağda **oyuncu özeti** vardır (telefonda özet düğmelerin altındadır ve kısadır). Satrançta bunların üstünde **Yol haritan** kartı vardır: durakların ve sıradaki adım.
 
 **Oyuncu özeti** (seçili oyun için):
 - **Düzeyin:** Düzenli olarak yenebildiğin en güçlü bot (bkz. "Düzeyler") ve bir sonrakine doğru dolan çubuk. Dokununca bütün düzeyler, senin yerin ve bir sonraki düzey için kaç galibiyet gerektiği açılır.
 - **Sana uygun bot:** Aynı seviyede son 3 oyunun 2'sini kazandıysan bir üst seviye, 2'sini kaybettiysen bir alt seviye, yoksa aynı seviye önerilir. Oyna ekranında bu seviyenin yanında ★ görünür.
-- **10 hamlede hata:** Son 10 analiz edilmiş oyunda oyun başı, ortası ve sonunda 10 hamlede kaç hata ve büyük hata yaptığın; en zor aşama turuncu gösterilir.
+- **10 hamlede hata:** Son 10 analiz edilmiş oyunda oyun başı, ortası ve sonunda 10 hamlede kaç hata ve büyük hata yaptığın; en zor aşama turuncu gösterilir. Satrançta telefonda yer kalmadığı için **Yol haritan → Analizim** sayfasındadır.
 - Her oyunun ayrıntısı **Analiz**'dedir. **Verilerin** (yedekleme) ve **Uygulamayı kur** alttaki küçük düğmelerle açılan pencerelerdedir.
 
 **Hız:** Özet, bütün oyunların analizinden hesaplanır; bu, bir oyunun analizi bitince bir kez yapılır ve saklanır. Ana ekran açılırken saklanan özet kullanılır, yeni bir oyun gelmedikçe baştan hesaplanmaz. Google eşitlemesi de yalnızca uygulama açılınca ve her kayıttan sonra yapılır, ana ekrana her dönüşte yapılmaz.
@@ -557,6 +597,7 @@ Bulmaca düğmesinde o gün seni bekleyen bulmaca sayısı görünür.
 - **Go'da adil karşılaştırma:** Bu tür arama, sırası gelen taraf için biraz iyimserdir (9×9'da 2-4 alan). Bu yüzden Go analizinde senin hamlen motorun önerisiyle aynı şekilde ölçülür: en iyi hamleden sonraki pozisyon da ayrıca incelenir. Böylece iyi hamleler yanlışlıkla "hata" sayılmaz. Bulmaca cevapları da aynı yolla kontrol edilir.
 - **Go'da ölü taş ve sayım:** Ölü taşlar, tahtanın şekli (iki göz için yeri olmayan ve rakip tarafından çevrilmiş gruplar) ile rastgele oyunların sonunda taşın kime kaldığı birlikte değerlendirilerek tahmin edilir. Karışık pozisyonlarda yanılabilir; bu yüzden oyun sonunda dokunarak düzeltilebilir.
 - **Dama ve Reversi motorları:** İkisi de uygulamaya özel yazılmış ortak bir alfa-beta aramasını kullanır (derinleşen arama, daha önce hesaplanan pozisyonları hatırlama, PVS). Dama'da alma zorunlu olduğu için alma sürerken arama derinlik sınırında durmaz; Reversi'de oyun sonu yaklaşınca arama son hamleye kadar iner ve sonuç kesinleşir. En güçlü seviyelerde düşünme süresi sınırlıdır (Dama 3,5 sn, Reversi 3 sn).
+- **Yol haritası:** Her oyunun analizinden dokuz becerinin sinyalleri (fırsat, kaçırma, alışkanlık, bedel) bir kez hesaplanıp saklanır (`games/chess/training/signals.ts`); profil ve harita bunlardan her seferinde yeniden kurulur (`core/training/profile.ts`, `roadmap.ts`). Botların oyunu ayrı bir Web Worker'da yürür, aramaları analiz motoruna sayfa üzerinden sorar; böylece sen oynarken ya da analiz sürerken bekletilir.
 - **Taş bırakma / kaptırma tespitleri** gerçek kurallarla hesaplanır. Koç uyarıları yalnızca daha güvenli bir hamle varsa çıkar; kurtarılamayan bir durum için her hamlede seni rahatsız etmez.
 
 ## Google ile eşitleme (farklı cihazlar)
@@ -621,10 +662,13 @@ src/
     analysis/         genel analiz döngüsü ve oyun özeti
     puzzles/          bulmaca üretimi, Leitner tekrarı, cevap kontrolü
     stats/            ana ekrandaki ilerleme özeti
+    training/         yol haritası: oyuncu profili, durakların sırası, ders kurma, botların
+                      oyunundan alıştırma çıkarma ve boş zamanda hazırlama
   games/
     registry.ts       oyun listesi (ana ekran sekmeleri)
     chess/            satranç modülü: Stockfish, taş bırakma ve taktik tespitleri,
-                      açıklamalar, PGN ve Chess.com içe aktarma, tahta
+                      açıklamalar, PGN ve Chess.com içe aktarma, tahta;
+                      training/: dokuz beceri, alışkanlıklar, alıştırma bulma ve hazır alıştırmalar
     mangala/          Mangala modülü: kurallar, arama motoru ve Web Worker'ı, seviyeler,
                       açıklamalar, bulmaca ipuçları, koç, tahta
     go/               Go modülü: kurallar ve sayım, hızlı tahta ve Monte Carlo araması,
@@ -635,7 +679,7 @@ src/
     reversi/          Reversi modülü: kurallar, motor ve Web Worker, seviyeler,
                       açıklamalar, koç ve bulmaca ipuçları, SVG tahta
   db/                 IndexedDB katmanı, eski verilerin otomatik taşınması, yedekleme
-  pages/              Ana ekran, Oyna, Analiz, Bulmaca (seçili oyunun modülünü kullanır)
+  pages/              Ana ekran, Yol haritası, Çalışma, Oyna, Analiz, Bulmaca (seçili oyunun modülünü kullanır)
   components/         hamle listesi, analiz ekranı, oyun listesi gibi ortak parçalar
 scripts/copy-stockfish.mjs   Stockfish dosyalarını public/ klasörüne kopyalar
 src/games/<oyun>/lessons.ts  o oyunun 1. seviye dersleri, lessons2.ts 2. seviye dersleri
@@ -643,11 +687,12 @@ src/games/<oyun>/lessons.ts  o oyunun 1. seviye dersleri, lessons2.ts 2. seviye 
 scripts/start-app.mjs        çift tıklanan başlatıcının işi: kurar, gerekirse hazırlar, başlatır, açar
 Uygulamayı Başlat.cmd        çift tıklanınca uygulamayı başlatır
 scripts/offline-app.ts       build sırasında uygulamanın internetsiz çalışmasını sağlayan sw.js dosyasını yazar
+scripts/make-exercises/      iki botu oynatıp uygulamayla gelen hazır alıştırmaları üretir ve denetler
 scripts/make-icons.mjs       uygulama simgelerini çizer (public/icons/)
 public/manifest.webmanifest  uygulamanın adı, simgeleri ve renkleri (kurulum için)
 ```
 
-Yeni bir oyun eklemek için `games/<oyun>/` altında `GameModule` arayüzünü (kurallar, motor, açıklamalar, koç, tahta) uygulayıp `games/registry.ts` listesine eklemek yeterli; Oyna, Analiz, Bulmaca ve ilerleme ekranları hazır gelir.
+Yeni bir oyun eklemek için `games/<oyun>/` altında `GameModule` arayüzünü (kurallar, motor, açıklamalar, koç, tahta) uygulayıp `games/registry.ts` listesine eklemek yeterli; Oyna, Analiz, Bulmaca ve ilerleme ekranları hazır gelir. Oyuna yol haritası da eklemek için modülün `training` alanına bir `TrainingKit` (beceriler, sinyaller, alıştırma bulma) vermek yeterlidir.
 
 ## Lisans notu
 

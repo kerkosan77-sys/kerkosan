@@ -4,7 +4,7 @@ import { chessModule } from '../../games/chess'
 import { getGame, listPuzzles, saveGame } from '../../db/db'
 import type { GameRecord } from '../../db/types'
 import type { EngineLine, GameEngine, GameModule, Score } from '../types'
-import { analysisJob, queueAnalysis, watchAnalysis, type AnalysisJob } from './background'
+import { analysisBusy, analysisJob, holdAnalysis, onAnalysed, queueAnalysis, watchAnalysis, type AnalysisJob } from './background'
 
 const cp = (value: number): Score => ({ kind: 'cp', value })
 const line = (pv: string[], score: Score): EngineLine => ({ score, pv })
@@ -56,6 +56,24 @@ describe('background analysis', () => {
     expect(seen[0]).toBe('waiting')
     expect(seen).toContain('running')
     expect(seen[seen.length - 1]).toBe('done')
+  })
+
+  it('says when a game was analysed, and that the engine is needed meanwhile', async () => {
+    await saveGame({ ...(await getGame('bg1'))!, id: 'bg2', analysis: undefined })
+    const told: string[] = []
+    const stop = onAnalysed((game) => told.push(game.id))
+    expect(analysisBusy()).toBe(false)
+    const job = queueAnalysis(module, 'bg2')
+    expect(analysisBusy()).toBe(true)
+    await job
+    expect(told).toEqual(['chess'])
+    expect(analysisBusy()).toBe(false)
+    stop()
+    // While the user plays, the engine is theirs.
+    const release = holdAnalysis()
+    expect(analysisBusy()).toBe(true)
+    release()
+    expect(analysisBusy()).toBe(false)
   })
 
   it('reports a game that does not exist', async () => {
